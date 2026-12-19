@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AOU Planner
 
-## Getting Started
+<p align="center"><strong>An academic planning workspace for Arab Open University students.</strong></p>
 
-First, run the development server:
+<p align="center"><a href="https://aou-planner.vercel.app">Live application</a> · <a href="https://github.com/AhmedKhaledHussein/aou-planner">Source repository</a></p>
 
-```bash
+## Overview
+
+AOU Planner is a study and academic-progress workspace designed around the needs of Arab Open University students. It brings course planning, progress tracking, and study organization into one responsive web application.
+
+## Features
+
+The application supports academic planning and progress workflows. Available screens and capabilities are defined by the current implementation; always verify course information and university requirements against official AOU sources.
+
+## Technology stack
+
+- Next.js 16
+- React 19
+- TypeScript
+- Tailwind CSS 4
+- React Hook Form and Zod for form workflows
+- Recharts for data visualization
+- Framer Motion for interface motion
+- jsPDF and html2canvas for document/export workflows
+- Lucide React icons
+
+## Run locally
+
+Requires Node.js and npm.
+
+~~~bash
+git clone https://github.com/AhmedKhaledHussein/aou-planner.git
+cd aou-planner
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+~~~
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Validation
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+~~~bash
+npm run lint
+npm run build
+~~~
 
-## Learn More
+## Deployment
 
-To learn more about Next.js, take a look at the following resources:
+The live application is hosted at https://aou-planner.vercel.app. Configure any required environment variables in the deployment provider and never commit secrets.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**AOU Planner** — plan your learning, track your progress.
