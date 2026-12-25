@@ -12,12 +12,13 @@ type Row = [
   semester: number,
 ];
 
-// Computer Science study plan, 131 credit hours.
+// Computer Science study plan, 131 credit hours. The published plan puts EL099 before MST129, but the course
+// catalogue names no prerequisite and students register it from their first term, so it is open to everyone here.
 const ROWS: Row[] = [
   ["EL111", "English Communication Skills I", "مهارات التواصل بالإنجليزية 1", 3, 1, ["EL099"], 1, 1],
   ["GR118", "Life Skills and Coexistence", "المهارات الحياتية والتعايش", 3, 1, [], 1, 1],
   ["GT101", "Computing Essentials", "أساسيات الحوسبة", 3, 1, [], 1, 1],
-  ["MST129", "Applied Calculus", "التفاضل والتكامل التطبيقي", 4, 3, ["EL099"], 1, 1],
+  ["MST129", "Applied Calculus", "التفاضل والتكامل التطبيقي", 4, 3, [], 1, 1],
   ["AR113", "Arabic Communication Skills", "مهارات التواصل بالعربية", 3, 1, [], 1, 2],
   ["EL112", "English Communication Skills II", "مهارات التواصل بالإنجليزية 2", 3, 1, ["EL111"], 1, 2],
   ["MT131", "Discrete Mathematics", "الرياضيات المتقطعة", 4, 3, ["EL111"], 1, 2],
