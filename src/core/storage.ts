@@ -61,7 +61,9 @@ const stateSchema = z.object({
  * the hours it was really made with. Someone still in the setup gets the new hours of their mode.
  */
 const SHARE = { fast: 1, balanced: 8 / 9, gpa: 2 / 3 };
-function upgrade(s: PlannerState): PlannerState {
+function upgrade(saved: PlannerState): PlannerState {
+  // Plans saved before MST129 was opened to every English level still hold its old prerequisite.
+  const s = { ...saved, courses: saved.courses.map((c) => (c.code === "MST129" && c.prereqs.join() === "EL099" ? { ...c, prereqs: [] } : c)) };
   const { mode, maxHours, summerMaxHours, exact } = s.settings;
   if (exact) return s;
   const real = (hours: number) => Math.max(3, Math.round(hours * SHARE[mode]));

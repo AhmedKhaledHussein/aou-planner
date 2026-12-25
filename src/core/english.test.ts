@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { ENGLISH, isExtra, LEVELS, placeInEnglish } from "./english";
 import { recommend } from "./fastest";
 import { gpa, hoursBy, neededFor, projectGpa } from "./grades";
-import { buildPlan, withMode } from "./planner";
-import { freshState, KEY, load, salvage } from "./storage";
+import { buildPlan, missingPrereqs, withMode } from "./planner";
+import { freshState, KEY, load, parseBackup, salvage } from "./storage";
 import { withGrade } from "./store";
 import { pack, unpack } from "./transfer";
 import type { Course, PlannerState } from "./types";
@@ -98,6 +98,23 @@ describe("English levels", () => {
     const moved = { ...s, pins: { EL099: late, EL111: late, EL112: late } };
     expect(spots(moved, 3)).toEqual([0, 1]);
     expect(buildPlan(moved, NOW).terms.find((t) => t.term === late)!.courses.map((c) => c.course.code)).toContain("EL112");
+  });
+});
+
+describe("MST129", () => {
+  it("is open from the first term at every English level, in new and saved plans", () => {
+    for (const level of LEVELS) {
+      const s = placeInEnglish(freshState(), level);
+      const old = edit({ ...s, onboarded: true }, "MST129", { prereqs: ["EL099"] });
+      for (const state of [s, parseBackup(JSON.stringify(old))!]) {
+        expect(missingPrereqs(get(state, "MST129")!, state.courses)).toEqual([]);
+      }
+    }
+  });
+
+  it("keeps prerequisites the student set", () => {
+    const own = edit(freshState(), "MST129", { prereqs: ["MT132"] });
+    expect(get(parseBackup(JSON.stringify(own))!, "MST129")!.prereqs).toEqual(["MT132"]);
   });
 });
 
