@@ -8,7 +8,7 @@ import { termLabel } from "@/core/terms";
 import type { PlannerState } from "@/core/types";
 import { DeferredNote } from "./DeferredFinals";
 import { Credits } from "./Footer";
-import { CapIcon } from "./icons";
+import { LogoMark } from "./Logo";
 import { CLASS, MODE } from "./labels";
 import { useLang } from "./prefs";
 
@@ -48,7 +48,7 @@ export function PlanSheet({ state, plan, notes }: { state: PlannerState; plan: P
       <tfoot aria-hidden><tr><td className="h-[11mm] p-0" /></tr></tfoot>
       <tbody><tr><td className="px-[12mm] py-0 align-top">
         <header className="flex items-center gap-3 rounded-2xl bg-brand px-5 py-4 text-white">
-          <span className="grid size-11 place-items-center rounded-xl bg-white/20"><CapIcon className="size-7" /></span>
+          <span className="grid size-11 place-items-center rounded-xl bg-white/20"><LogoMark className="size-7" /></span>
           <div className="flex-1">
             <h1 className="text-[16pt] font-semibold leading-normal">{tr("خطتي الدراسية لحد التخرّج", "My study plan to graduation")}</h1>
             <p className="mt-0.5 text-[9pt]">{tr("بكالوريوس علوم الحاسب، الجامعة العربية المفتوحة", "BSc Computer Science, Arab Open University")}</p>

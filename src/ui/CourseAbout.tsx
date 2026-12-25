@@ -75,7 +75,7 @@ function Links({ title, links }: { title: string; links: { title: string; url: s
       <h3 className="font-medium">{title}</h3>
       <ul className="mt-1">
         {links.map((l) => (
-          <li key={l.url}><a href={l.url} target="_blank" rel="noopener noreferrer" className="block py-1.5 text-brand underline decoration-brand/30 underline-offset-4 hover:decoration-brand"><bdi>{l.title}</bdi></a></li>
+          <li key={l.url}><a href={l.url} target="_blank" rel="noopener noreferrer" className="block py-2.5 text-brand underline decoration-brand/30 underline-offset-4 hover:decoration-brand"><bdi>{l.title}</bdi></a></li>
         ))}
       </ul>
     </section>

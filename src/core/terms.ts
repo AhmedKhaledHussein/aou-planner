@@ -24,10 +24,14 @@ export function nextTerm(t: TermIndex, includeSummer: boolean): TermIndex {
 /** When a final deferred in term `t` can be sat: the next term, or after spring either summer or fall. */
 export const deferredExamTerms = (t: TermIndex): TermIndex[] => (seasonOf(t) === 1 ? [t + 1, t + 2] : [t + 1]);
 
-const NAMES = { ar: ["خريف", "ربيع", "صيف"], en: ["Fall", "Spring", "Summer"] };
+const NAMES = { ar: ["الترم الأول", "الترم التاني", "الترم الصيفي"], en: ["Fall", "Spring", "Summer"] };
 
-/** Labelled by calendar year: the spring of academic year 2026/27 is "Spring 2027". */
+/**
+ * Arabic numbers the terms, so it needs the academic year: "الترم التاني 2026/27".
+ * English names the season, so the calendar year is enough: "Spring 2027".
+ */
 export function termLabel(t: TermIndex, lang: "ar" | "en"): string {
-  const year = Math.floor(t / 3) + (seasonOf(t) === 0 ? 0 : 1);
+  const start = Math.floor(t / 3);
+  const year = lang === "ar" ? `${start}/${String((start + 1) % 100).padStart(2, "0")}` : start + (seasonOf(t) === 0 ? 0 : 1);
   return `${NAMES[lang][seasonOf(t)]} ${year}`;
 }

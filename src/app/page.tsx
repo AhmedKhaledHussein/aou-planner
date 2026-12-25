@@ -108,7 +108,7 @@ export default function Home() {
         <StatCard title={tr("المعدل التراكمي", "Current CGPA")} icon={GpaIcon} tone="brand"
           value={grades.cgpa === null ? "—" : <CountUp value={grades.cgpa} digits={2} />}
           hint={grades.cgpa === null ? tr("لسه مفيش درجات", "No grades yet") : tr(...CLASS[classify(grades.cgpa)])} />
-        <StatCard title={tr("التخرّج المتوقع", "Estimated graduation")} icon={CalendarIcon} index={1} tone="brand" value={plan.finish === null ? "—" : termLabel(plan.finish, lang)} hint={plan.finish === null ? undefined : count(termsLeft, "term")} />
+        <StatCard title={tr("التخرّج المتوقع", "Estimated graduation")} icon={CalendarIcon} index={1} tone="brand" value={plan.finish === null ? "—" : <span className="block text-base leading-snug sm:text-lg">{termLabel(plan.finish, lang)}</span>} hint={plan.finish === null ? undefined : count(termsLeft, "term")} />
         <StatCard title={tr("ساعات خلصت", "Completed hours")} className="max-sm:hidden" icon={DoneIcon} index={2} tone="ok" value={<CountUp value={hours.done} />} hint={count(courses.filter((c) => c.status === "done").length, "course")} />
         <StatCard title={tr("ساعات باقية", "Remaining hours")} className="max-sm:hidden" icon={ClockIcon} index={3} tone="warn" value={<CountUp value={hours.remaining} />} hint={count(courses.filter((c) => c.status !== "done").length, "course")} />
       </div>
@@ -120,7 +120,7 @@ export default function Home() {
       {shown && (
         <section>
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="flex items-center gap-2 font-semibold"><CoursesIcon className="size-5 text-brand" aria-hidden />{now ? tr(`مواد ${termLabel(shown.term, lang)}`, `${termLabel(shown.term, lang)} courses`) : tr(`المقترح لـ ${termLabel(shown.term, lang)}`, `Recommended for ${termLabel(shown.term, lang)}`)}</h2>
+            <h2 className="flex items-center gap-2 font-semibold"><CoursesIcon className="size-5 text-brand" aria-hidden />{now ? tr(`مواد ${termLabel(shown.term, lang)}`, `${termLabel(shown.term, lang)} courses`) : tr(`المقترح في ${termLabel(shown.term, lang)}`, `Recommended for ${termLabel(shown.term, lang)}`)}</h2>
             <span className="text-sm text-muted">{count(shown.courses.length, "course")} · {count(shown.hours, "hour")}</span>
           </div>
           {now && <p className="mb-3 text-sm text-muted">{tr("لما النتيجة تظهر اكتب الدرجة هنا، والخطة والمعدل هيتحدّثوا لوحدهم.", "When results are out, enter each grade here and the plan and GPA update.")}</p>}

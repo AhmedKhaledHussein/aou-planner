@@ -22,7 +22,7 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
           key={o.value}
           className={clsx(
             "flex min-h-10 flex-1 items-center justify-center whitespace-nowrap rounded-xl px-2 text-sm font-medium transition-[background-color,color,box-shadow] duration-200 has-focus-visible:outline-2 has-focus-visible:outline-brand",
-            options.length > 4 && "max-sm:min-w-[30%]",
+            options.length > 4 && "max-sm:min-w-[30%] max-[359px]:px-1 max-[359px]:text-xs",
             o.value === value ? "bg-surface text-brand shadow-sm" : "text-muted hover:text-ink",
           )}
         >
@@ -96,7 +96,9 @@ export function GradeInput({ grade, label, onCommit }: {
         value={text}
         onChange={(e) => setDraft({ from: saved, text: e.target.value })}
         onBlur={commit}
-        onKeyDown={(e) => e.key === "Enter" && commit()}
+        enterKeyHint="done"
+        // Leaving the field saves it, and puts the phone keyboard away.
+        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
       />
       <MarkLetter text={text} />
       </span>

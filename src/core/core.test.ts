@@ -139,11 +139,13 @@ describe("terms", () => {
     expect(deferredExamTerms(SPRING_27 + 1)).toEqual([SPRING_27 + 2]);
   });
 
-  it("maps dates to terms and calendar years", () => {
+  it("maps dates to terms and names them", () => {
     expect(termLabel(termAt(NOW), "en")).toBe("Fall 2026");
     expect(termLabel(termAt(new Date(2027, 0, 10)), "en")).toBe("Fall 2026");
     expect(termLabel(termAt(new Date(2027, 2, 1)), "en")).toBe("Spring 2027");
-    expect(termLabel(termAt(new Date(2027, 6, 1)), "ar")).toBe("صيف 2027");
+    expect(termLabel(termAt(NOW), "ar")).toBe("الترم الأول 2026/27");
+    expect(termLabel(termAt(new Date(2027, 2, 1)), "ar")).toBe("الترم التاني 2026/27");
+    expect(termLabel(termAt(new Date(2027, 6, 1)), "ar")).toBe("الترم الصيفي 2026/27");
   });
 });
 

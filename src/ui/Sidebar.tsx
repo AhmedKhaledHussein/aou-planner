@@ -8,15 +8,8 @@ import { planOf } from "@/core/store";
 import { termLabel } from "@/core/terms";
 import type { PlannerState } from "@/core/types";
 import { CapIcon, ChevronIcon, type Icon } from "./icons";
+import { Logo } from "./Logo";
 import { setCollapsed, useCollapsed, useLang } from "./prefs";
-
-export function Logo() {
-  return (
-    <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-brand text-brand-ink shadow-md shadow-brand/30">
-      <CapIcon className="size-6" />
-    </span>
-  );
-}
 
 interface NavLink { href: string; icon: Icon; ar: string; en: string }
 

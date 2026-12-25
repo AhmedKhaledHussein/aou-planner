@@ -142,12 +142,12 @@ export default function PlanPage() {
           </label>
           <label className="flex min-h-11 items-center gap-2.5 font-medium max-sm:flex-row-reverse max-sm:justify-between">
             <input type="checkbox" className="size-5 accent-brand" checked={settings.includeSummer} onChange={(e) => set({ includeSummer: e.target.checked })} />
-            {tr("بدرس في الصيف", "I take summer terms")}
+            {tr("بدرس في الترم الصيفي", "I take summer terms")}
           </label>
           {settings.includeSummer && (
             <div className="max-sm:flex max-sm:items-center max-sm:justify-between">
-              <p className="font-medium sm:mb-1.5">{tr("أقصى ساعات في الصيف", "Most hours in summer")}</p>
-              <Stepper label={tr("أقصى ساعات في الصيف", "Most hours in summer")} value={settings.summerMaxHours} min={3} max={18} onChange={(summerMaxHours) => set({ summerMaxHours })} />
+              <p className="font-medium sm:mb-1.5">{tr("أقصى ساعات في الترم الصيفي", "Most hours in summer")}</p>
+              <Stepper label={tr("أقصى ساعات في الترم الصيفي", "Most hours in summer")} value={settings.summerMaxHours} min={3} max={18} onChange={(summerMaxHours) => set({ summerMaxHours })} />
             </div>
           )}
         </div>

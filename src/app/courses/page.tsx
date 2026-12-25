@@ -39,7 +39,7 @@ export default function CoursesPage() {
     (!q || [c.code, c.name, courseName(c, lang)].some((s) => s.toLowerCase().includes(q))),
   );
   const groups = [...new Set(shown.map((c) => c.year * 10 + c.semester))].sort((a, b) => a - b);
-  const semester = (s: number) => [tr("الترم الأول", "first term"), tr("الترم التاني", "second term"), tr("ترم الصيف", "summer term")][s - 1];
+  const semester = (s: number) => [tr("الترم الأول", "first term"), tr("الترم التاني", "second term"), tr("الترم الصيفي", "summer term")][s - 1];
 
   return (
     <>
@@ -142,7 +142,7 @@ export default function CoursesPage() {
                           <DifficultyBadge difficulty={c.difficulty} />
                         </span>
                         <span className="mt-0.5 block text-sm max-sm:leading-snug sm:mt-1 sm:text-muted">{name}</span>
-                        <span className="mt-0.5 block truncate text-xs text-muted sm:hidden">
+                        <span className="mt-0.5 block text-xs leading-relaxed text-muted sm:hidden">
                           {count(c.hours, "hour")} · {locked
                             ? <span className="text-bad">{tr("محتاجة", "Needs")} {list(waiting.map((w) => shortCode(w, lang)))}</span>
                             : <span className={c.status === "done" ? "text-ok-text" : c.status === "failed" ? "text-bad" : c.status === "deferred" ? "text-warn-text" : "text-brand"}>{c.status === "todo" ? tr("تقدر تسجّلها", "Ready to register") : tr(...STATUS[c.status])}</span>}
@@ -187,7 +187,7 @@ export default function CoursesPage() {
     </div>
     {/* On small screens the result sits far above the course being tried, so it is repeated here. */}
     {guesses.length > 0 && projected !== null && (
-      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 flex items-center justify-between gap-4 border-t border-line bg-sunken px-4 py-2 md:hidden">
+      <div className="fixed inset-x-3 bottom-[calc(var(--dock-top)+8px)] z-10 mx-auto flex max-w-md items-center justify-between gap-4 rounded-2xl border border-line bg-surface px-4 py-2 shadow-lg shadow-ink/5 md:hidden">
         <p className="text-sm">{tr("المعدل المتوقع", "Projected GPA")} <b className="ms-1 text-lg tabular-nums">{projected.toFixed(2)}</b></p>
         <button type="button" className="min-h-11 px-2 text-sm font-medium underline" onClick={() => setExpected({})}>{tr("امسح", "Clear")}</button>
       </div>
