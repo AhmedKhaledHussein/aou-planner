@@ -4,7 +4,7 @@ import { isExempt, isExtra } from "@/core/english";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { courseName, shortCode } from "@/core/catalog";
 import { contentOf } from "@/core/content";
-import { slotOf } from "@/core/electives";
+import { isOpenSlot, slotOf } from "@/core/electives";
 import { formatGrade, parseGrade } from "@/core/grades";
 import { metAfter, missingPrereqs, OPENS_AT, unlocks } from "@/core/planner";
 import { currentTerm, deleteCourse, pinCourse, planOf, saveCourse, withGrade } from "@/core/store";
@@ -131,6 +131,7 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
     if (state.courses.some((c) => c.code.toLowerCase() === code.toLowerCase() && c.code !== course?.code)) {
       return setError(tr(`المادة ${code} موجودة أصلًا.`, `${code} is already in your courses.`));
     }
+    if (course && isOpenSlot(draft) && draft.status !== "todo") return setError(tr("اختار المادة الاختيارية من القايمة الأول.", "Choose the elective course from the list first."));
     let next: Course = { ...draft, code, name: draft.name.trim() || code };
     const slot = course && slotOf(course);
     if (slot && code !== slot) next.slot = slot;

@@ -169,7 +169,7 @@ export default function CoursesPage() {
                           <GradeInput grade={c.grade} label={`${tr("درجة", "Grade for")} ${name}`} onCommit={(grade) => setGrade(c.code, grade)} />
                         ) : (
                           <select
-                            className={clsx("field w-24! shrink-0 sm:w-28! border-dashed! px-2!", !expected[c.code] && "text-muted!")}
+                            className={clsx("field w-24! shrink-0 sm:w-28! border-dashed! ps-2.5! pe-7!", !expected[c.code] && "text-muted!")}
                             aria-label={`${tr("التقدير المتوقع في", "Expected grade for")} ${name}`}
                             value={expected[c.code] ?? ""}
                             onChange={(e) => setExpected((x) => {

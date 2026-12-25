@@ -4,16 +4,16 @@ import { clsx } from "clsx";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { courseName, shortCode } from "@/core/catalog";
-import { checkExempt, isExempt, isExtra, placeInEnglish, type EnglishLevel } from "@/core/english";
+import { checkExempt, ENGLISH, isExempt, isExtra, placeInEnglish, type EnglishLevel } from "@/core/english";
 import { classify, gpa, hoursBy } from "@/core/grades";
 import { missingPrereqs, OPENS_AT, unlocks } from "@/core/planner";
 import { KEY } from "@/core/storage";
-import { adviceOf, askToKeep, currentTerm, planOf, setGrade, setState, updateSettings } from "@/core/store";
+import { adviceOf, askToKeep, currentTerm, saveCourse, planOf, setGrade, setState, updateSettings } from "@/core/store";
 import { deferredExamTerms, termLabel } from "@/core/terms";
 import type { Course, Mode, PlannerState, Status } from "@/core/types";
 import { GradeInput, Stepper } from "./controls";
 import { electivesFor, isOpenSlot, slotOf } from "@/core/electives";
-import { ElectiveSelect } from "./ElectivePicker";
+import { ElectiveDialog } from "./ElectivePicker";
 import { NoGrade, useLevels } from "./EnglishLevel";
 import { CapIcon, CheckIcon, CoursesIcon, DevicesIcon, GpaIcon, HourglassIcon, LockIcon, RocketIcon, ScalesIcon, SparkIcon, TargetIcon, type Icon } from "./icons";
 import { CLASS, MODE, MODE_HINT } from "./labels";
@@ -95,6 +95,13 @@ const settle = (s: PlannerState): PlannerState => {
   return stuck.length ? setStatus(new Set(stuck.map((c) => c.code)), "todo")(s) : s;
 };
 
+/** What was picked for this term belongs to an earlier answer. A course being retaken goes back to failed. */
+const unregister = (s: PlannerState): PlannerState => {
+  const now = s.courses.filter((c) => c.status === "registered");
+  const codes = (failed: boolean) => new Set(now.filter((c) => (c.grade?.letter === "F") === failed).map((c) => c.code));
+  return setStatus(codes(false), "todo")(setStatus(codes(true), "failed")(s));
+};
+
 export function Onboarding({ state }: { state: PlannerState }) {
   const { lang, tr, count, list } = useLang();
   const router = useRouter();
@@ -125,9 +132,21 @@ export function Onboarding({ state }: { state: PlannerState }) {
   const isNew = (s: PlannerState) => level === FIRST_TERM && !place.past && !s.courses.some((c) => c.grade || c.status === "failed" || c.status === "deferred");
   const asking = ASKING.filter((s) => !(PAST.includes(s) && isNew(state)));
 
+  // The placement test decides a new student's English course, so it is taken for them.
+  const placed = isNew(state) && settings.english ? ENGLISH[settings.english - 1] : undefined;
+  const enrol = step === "now" && courses.some((c) => c.code === placed && c.status === "todo") ? placed : undefined;
+  useEffect(() => {
+    if (enrol) setState(setStatus(new Set([enrol]), "registered"));
+  }, [enrol]);
+
+  /** The elective place waiting for its course, and what to do with it then. */
+  const [choosing, setChoosing] = useState<{ code: string; then: (code: string) => void } | null>(null);
+  const forStep: Partial<Record<Step, Status[]>> = { done: ["done"], missed: ["failed", "deferred"], now: ["registered"] };
+  const unnamed = courses.filter((c) => isOpenSlot(c) && forStep[step]?.includes(c.status));
+
   const go = (by: number) => {
     // Only when the answer is new, or the student's own corrections would be undone.
-    if (by > 0 && step === "level" && level !== place.filled) setState(reach(level));
+    if (by > 0 && step === "level" && level !== place.filled) setState((s) => reach(level)(unregister(s)));
     if (by > 0 && step !== "now") setState(settle);
     let to = STEPS.indexOf(step) + by;
     while (PAST.includes(STEPS[to]) && isNew(state)) to += by;
@@ -154,7 +173,18 @@ export function Onboarding({ state }: { state: PlannerState }) {
     (!isOpenSlot(c) || c.status !== "todo" || electivesFor(slotOf(c)!).some((e) => e.listed && ready({ prereqs: e.prereqs ?? [] }))));
   const fresh = isNew(state);
   const open = reachable.filter((c) => c.status !== "deferred");
-  const own = (c: Course) => !fresh || at(c) === FIRST_TERM;
+  const own = (c: Course) => !fresh || at(c) === FIRST_TERM || c.code === placed;
+  /** Ticking an elective place asks for its course first. */
+  const tick = (c: Course, then: (code: string) => void) => (isOpenSlot(c) ? setChoosing({ code: c.code, then }) : then(c.code));
+  const electiveButton = (c: Course) => slotOf(c) && (
+    <span className="basis-full pb-2.5 ps-2">
+      <button type="button" onClick={() => setChoosing({ code: c.code, then: () => {} })}
+        className={clsx("min-h-11 w-full rounded-xl border px-3 text-sm font-medium transition-colors", isOpenSlot(c) ? "border-warn/50 bg-warn-soft text-warn-text" : "border-line bg-surface hover:bg-sunken")}>
+        {isOpenSlot(c) ? tr("اختار المادة", "Choose the course") : tr("غيّر المادة", "Change the course")}
+      </button>
+    </span>
+  );
+  const chosenFor = courses.find((c) => c.code === choosing?.code);
   const openGroups = [
     { title: tr("مواد الترم الأول", "First term courses"), courses: open.filter(own) },
     { title: tr("تقدر تسجّلها كمان", "Also open to you"), courses: open.filter((c) => !own(c)) },
@@ -188,7 +218,7 @@ export function Onboarding({ state }: { state: PlannerState }) {
             {levels.map(({ level: value, title, text }) => (
               <Choice key={title} name="english" checked={!!place.english && settings.english === value} mark={value && value < 6 ? String(value) : undefined} icon={value ? CapIcon : HourglassIcon} title={title} text={text}
                 onPick={() => {
-                  setState((s) => placeInEnglish(s, value as EnglishLevel | undefined));
+                  setState((s) => placeInEnglish(unregister(s), value as EnglishLevel | undefined));
                   // The terms before the student's own have to be ticked again for the levels just added.
                   setPlace((p) => ({ ...p, english: true, filled: 0 }));
                 }} />
@@ -254,9 +284,9 @@ export function Onboarding({ state }: { state: PlannerState }) {
                     return (
                       <Row key={slotOf(c) ?? c.code} course={c} on={c.status === "done"} bad={failed}
                         text={failed ? tr("درجة رسوب، هتلاقيها في الخطوة الجاية", "A failing grade, see the next step") : undefined}
-                        onChange={(on) => setState(on ? finish([c.code]) : setStatus(new Set([c.code]), "todo"))}>
+                        onChange={(on) => (on ? tick(c, (code) => setState(finish([code]))) : setState(setStatus(new Set([c.code]), "todo")))}>
                         {isExempt(c) ? <NoGrade course={c} /> : (c.status === "done" || failed) && <GradeInput grade={c.grade} label={`${tr("درجة", "Grade for")} ${courseName(c, lang)}`} onCommit={(g) => setGrade(c.code, g)} />}
-                        {c.status === "done" && <ElectiveSelect courses={courses} course={c} onPick={(code) => setState(finish([code]))} />}
+                        {c.status === "done" && electiveButton(c)}
                       </Row>
                     );
                   })}
@@ -309,6 +339,7 @@ export function Onboarding({ state }: { state: PlannerState }) {
                     </select>
                   </label>
                 )}
+                {(failed || deferred) && slotOf(c) && <div className="mt-3 flex">{electiveButton(c)}</div>}
               </div>
             );
           })}
@@ -317,7 +348,7 @@ export function Onboarding({ state }: { state: PlannerState }) {
     },
     now: {
       title: fresh ? tr("هتسجّل إيه في أول ترم؟", "What are you taking in your first term?") : tr("مسجّل أنهي مواد دلوقتي؟", "Which courses are you taking now?"),
-      hint: fresh ? tr("دي المواد اللي تقدر تسجّلها وإنت لسه بادئ. لو لسه ماسجّلتش، كمّل عادي وهنرشّحلك.", "These are open to you as a new student. If you have not registered yet, carry on and we will suggest some.") : tr(`دي المواد المفتوحة ليك في ${term}. لو مش مسجّل حاجة، كمّل عادي.`, `These are open to you in ${term}. If you are not registered, carry on.`),
+      hint: fresh ? placed ? tr("مستواك في الإنجليزي متحدد لوحده. علّم على باقي المواد اللي هتسجّلها معاه.", "Your English level is already chosen. Tick the other courses you are taking with it.") : tr("دي المواد اللي تقدر تسجّلها وإنت لسه بادئ. علّم على اللي هتسجّله.", "These are open to you as a new student. Tick the ones you are taking.") : tr(`دي المواد المفتوحة ليك في ${term}. لو مش مسجّل حاجة، كمّل عادي.`, `These are open to you in ${term}. If you are not registered, carry on.`),
       body: (
         <>
           <p aria-live="polite" className={clsx("mb-3 text-sm font-medium", registered.length ? "text-brand" : "text-muted")}>
@@ -330,9 +361,9 @@ export function Onboarding({ state }: { state: PlannerState }) {
                 {fresh && <h2 className="mb-2.5 text-lg font-semibold">{g.title}</h2>}
                 <div className="grid gap-2 md:grid-cols-2">
                   {g.courses.map((c) => (
-                    <Row key={slotOf(c) ?? c.code} course={c} on={c.status === "registered"} text={c.grade?.letter === "F" ? tr("بتعيدها", "Retake") : undefined}
-                      onChange={(on) => setState(setStatus(new Set([c.code]), on ? "registered" : c.grade?.letter === "F" ? "failed" : "todo"))}>
-                      {c.status === "registered" && <ElectiveSelect ready courses={courses} course={c} />}
+                    <Row key={slotOf(c) ?? c.code} course={c} on={c.status === "registered"} locked={c.code === placed} text={c.code === placed ? tr("مستواك في الإنجليزي، إجباري", "Your English level, required") : c.grade?.letter === "F" ? tr("بتعيدها", "Retake") : undefined}
+                      onChange={(on) => (on ? tick(c, (code) => setState(setStatus(new Set([code]), "registered"))) : setState(setStatus(new Set([c.code]), c.grade?.letter === "F" ? "failed" : "todo")))}>
+                      {c.status === "registered" && electiveButton(c)}
                     </Row>
                   ))}
                 </div>
@@ -408,14 +439,21 @@ export function Onboarding({ state }: { state: PlannerState }) {
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
           <p className="flex-1 text-sm font-medium" aria-live="polite">
-            {number >= 3 && !fresh && tr(`${hours.done} من ${hours.total} ساعة خلصت`, `${hours.done} of ${hours.total} hours done`)}
+            {unnamed.length > 0 ? <span className="text-warn-text">{tr("حدّد مادتك الاختيارية الأول", "Choose your elective first")}</span> : number >= 3 && !fresh && tr(`${hours.done} من ${hours.total} ساعة خلصت`, `${hours.done} of ${hours.total} hours done`)}
           </p>
           <button type="button" className="btn btn-quiet" onClick={() => go(-1)}>{tr("رجوع", "Back")}</button>
-          <button type="button" className="btn btn-main" disabled={(step === "level" && !level) || (step === "english" && !place.english)} onClick={() => go(1)}>
+          <button type="button" className="btn btn-main" disabled={unnamed.length > 0 || (step === "level" && !level) || (step === "english" && !place.english)} onClick={() => go(1)}>
             {step === "taste" ? tr("جهّز خطتي", "Prepare my plan") : tr("اللي بعده", "Next")}
           </button>
         </div>
       </div>
+      {choosing && chosenFor && (
+        <ElectiveDialog courses={courses} course={chosenFor} ready={step !== "done"} onClose={() => setChoosing(null)}
+          onSave={(chosen) => {
+            saveCourse(chosenFor.code, chosen);
+            choosing.then(chosen.code);
+          }} />
+      )}
     </main>
   );
 }
@@ -565,13 +603,14 @@ function Name({ course, text }: { course: Course; text?: string }) {
   );
 }
 
-function Row({ course, on, bad, text, onChange, children }: { course: Course; on: boolean; bad?: boolean; text?: string; onChange: (on: boolean) => void; children?: ReactNode }) {
+function Row({ course, on, bad, locked, text, onChange, children }: { course: Course; on: boolean; bad?: boolean; /** Decided for the student. */ locked?: boolean; text?: string; onChange: (on: boolean) => void; children?: ReactNode }) {
   return (
     <div className={clsx("flex flex-wrap items-center gap-x-2 rounded-2xl border pe-2 transition-[background-color,border-color] duration-200 has-focus-visible:outline-2 has-focus-visible:outline-brand", bad ? "border-bad/40 bg-bad-soft" : on ? "border-brand/40 bg-brand-soft" : "border-line bg-surface hover:bg-sunken")}>
       <label className="flex min-h-15 min-w-0 flex-1 items-center gap-3 py-2 ps-3">
-        <input type="checkbox" className="size-5 shrink-0 accent-brand" checked={on} onChange={(e) => onChange(e.target.checked)} />
+        <input type="checkbox" className="size-5 shrink-0 accent-brand" checked={on} disabled={locked} onChange={(e) => onChange(e.target.checked)} />
         <span className="min-w-0 flex-1"><Name course={course} text={text} /></span>
       </label>
+      {locked && <LockIcon className="size-4 shrink-0 text-brand" aria-hidden />}
       {children}
     </div>
   );

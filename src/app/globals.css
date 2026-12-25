@@ -147,6 +147,19 @@
   .field {
     @apply min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-base text-ink transition-[border-color,box-shadow] focus:border-brand focus:ring-4 focus:ring-brand/15 focus:outline-none pointer-fine:sm:text-sm;
   }
+  /* Browsers draw their own arrow, and Safari a whole box, so every list gets the same one. */
+  select.field {
+    appearance: none;
+    padding-inline-end: 2rem;
+    text-overflow: ellipsis;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23858b98' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9.5 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-size: 1rem;
+    background-position: right 0.65rem center;
+  }
+  select.field:dir(rtl) {
+    background-position: left 0.65rem center;
+  }
   .panel {
     @apply rounded-[18px] border border-line bg-surface;
     box-shadow: var(--shadow-panel);

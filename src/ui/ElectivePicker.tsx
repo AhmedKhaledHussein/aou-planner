@@ -1,31 +1,37 @@
 "use client";
 
 import { clsx } from "clsx";
-import { useState } from "react";
-import { shortCode } from "@/core/catalog";
+import { useEffect, useRef, useState } from "react";
+import { courseName, shortCode } from "@/core/catalog";
 import { choose, electiveOf, electivesFor, isOpenSlot, slotOf, type Elective } from "@/core/electives";
 import { missingPrereqs } from "@/core/planner";
-import { saveCourse } from "@/core/store";
 import type { Course } from "@/core/types";
-import { CheckIcon } from "./icons";
+import { CloseIcon } from "./icons";
 import { useLang } from "./prefs";
 
 /** The courses a student can put in an elective place, or their own if it is not in the list. */
-export function ElectivePicker({ courses, course, draft, onChange }: { courses: Course[]; course: Course; draft: Course; onChange: (next: Course) => void }) {
+export function ElectivePicker({ courses, course, draft, ready, required, onChange }: {
+  courses: Course[]; course: Course; draft: Course; onChange: (next: Course) => void;
+  /** Only courses that can be taken now. */
+  ready?: boolean;
+  /** Always open, inside a dialog of its own, and cannot be left empty. */
+  required?: boolean;
+}) {
   const { lang, tr, list } = useLang();
   const slot = slotOf(course)!;
   const picked = !isOpenSlot(draft);
-  const [open, setOpen] = useState(!picked);
+  const [open, setOpen] = useState(!picked || !!required);
   const [other, setOther] = useState(picked && !electiveOf(draft));
   const all = electivesFor(slot);
 
   const option = (e: Elective) => {
     const taken = courses.some((c) => c.code === e.code && c.code !== course.code);
     const waiting = missingPrereqs({ code: e.code, prereqs: e.prereqs ?? [] } as Course, courses);
+    const off = taken || (ready && waiting.length > 0);
     const on = !other && draft.code === e.code;
     return (
-      <label key={e.code} className={clsx("flex gap-3 rounded-xl border p-3 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-brand", taken ? "opacity-55" : "cursor-pointer", on ? "border-brand bg-brand-soft" : "border-line hover:bg-sunken")}>
-        <input type="radio" name="elective" className="mt-0.5 size-5 shrink-0 accent-brand" checked={on} disabled={taken}
+      <label key={e.code} className={clsx("flex gap-3 rounded-xl border p-3 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-brand", off ? "opacity-55" : "cursor-pointer", on ? "border-brand bg-brand-soft" : "border-line hover:bg-sunken")}>
+        <input type="radio" name="elective" className="mt-0.5 size-5 shrink-0 accent-brand" checked={on} disabled={off}
           onChange={() => {
             setOther(false);
             onChange(choose(draft.slot || isOpenSlot(draft) ? draft : { ...draft, slot }, e));
@@ -45,8 +51,8 @@ export function ElectivePicker({ courses, course, draft, onChange }: { courses: 
   const group = "mb-2 mt-4 text-xs font-semibold text-muted";
   const more = all.filter((e) => !e.listed);
   return (
-    <section aria-label={tr("المادة الاختيارية", "Elective course")} className="rounded-2xl border border-brand/30 p-3.5">
-      <div className="flex items-center justify-between gap-3">
+    <section aria-label={tr("المادة الاختيارية", "Elective course")} className={clsx(!required && "rounded-2xl border border-brand/30 p-3.5")}>
+      <div className={clsx("flex items-center justify-between gap-3", required && "sr-only")}>
         <h3 className="font-semibold">{open ? tr("اختار مادتك", "Choose your course") : tr("المادة الاختيارية", "Elective course")}</h3>
         {!open && <button type="button" className="btn btn-quiet" onClick={() => setOpen(true)}>{tr("غيّر المادة", "Change")}</button>}
       </div>
@@ -77,7 +83,7 @@ export function ElectivePicker({ courses, course, draft, onChange }: { courses: 
               </div>
             )}
           </div>
-          {picked && (
+          {picked && !required && (
             <button type="button" className="btn btn-quiet mt-2 w-full" onClick={() => {
               setOther(false);
               onChange(choose({ ...draft, slot }, null));
@@ -89,29 +95,47 @@ export function ElectivePicker({ courses, course, draft, onChange }: { courses: 
   );
 }
 
-/** The same choice in one line, for the first setup. `ready` leaves out courses whose prerequisites are not finished. */
-export function ElectiveSelect({ courses, course, ready, onPick }: { courses: Course[]; course: Course; ready?: boolean; onPick?: (code: string) => void }) {
+/** Whether an elective place holds a course that can be saved. */
+const isNamed = (draft: Course, course: Course, courses: Course[]) =>
+  !isOpenSlot(draft) && !!draft.code.trim() && !!draft.name.trim() &&
+  !courses.some((c) => c.code !== course.code && c.code.toLowerCase() === draft.code.trim().toLowerCase());
+
+/** Asks for the course before an elective place is ticked in the first setup. Closing it leaves things as they were. */
+export function ElectiveDialog({ courses, course, ready, onSave, onClose }: { courses: Course[]; course: Course; ready: boolean; onSave: (chosen: Course) => void; onClose: () => void }) {
   const { lang, tr } = useLang();
-  const slot = slotOf(course);
-  if (!slot) return null;
-  const own = !isOpenSlot(course) && !electiveOf(course);
+  const ref = useRef<HTMLDialogElement>(null);
+  const [draft, setDraft] = useState(course);
+  useEffect(() => {
+    ref.current?.showModal();
+  }, []);
+  const leave = () => {
+    ref.current?.setAttribute("data-closing", "");
+    setTimeout(onClose, 150);
+  };
   return (
-    <label className="flex basis-full items-center gap-2 pb-2 ps-2 text-xs text-muted">
-      {!isOpenSlot(course) && <CheckIcon className="size-4 shrink-0 text-ok" aria-hidden />}
-      <select className="field min-w-0 flex-1 text-sm!" aria-label={tr("اختار المادة", "Choose the course")} value={isOpenSlot(course) ? "" : course.code}
-        onChange={(e) => {
-          const next = choose(course, electivesFor(slot).find((x) => x.code === e.target.value) ?? null);
-          saveCourse(course.code, next);
-          onPick?.(next.code);
-        }}>
-        <option value="">{tr("أنهي مادة؟ (ممكن بعدين)", "Which course? (can wait)")}</option>
-        {own && <option value={course.code}>{course.name}</option>}
-        {electivesFor(slot).map((x) => (
-          <option key={x.code} value={x.code} disabled={courses.some((c) => c !== course && c.code === x.code) || (ready && missingPrereqs({ code: x.code, prereqs: x.prereqs ?? [] } as Course, courses).length > 0)}>
-            {x.code} · {lang === "ar" ? x.ar : x.name}
-          </option>
-        ))}
-      </select>
-    </label>
+    <dialog ref={ref} aria-labelledby="elective-title" onClose={onClose}
+      onCancel={(e) => {
+        e.preventDefault();
+        leave();
+      }}
+      onClick={(e) => e.target === ref.current && leave()}
+      className="sheet m-auto max-h-[88dvh] w-[min(36rem,100vw)] overflow-hidden rounded-3xl bg-surface p-0 text-ink shadow-2xl max-sm:mb-0 max-sm:max-w-none max-sm:rounded-b-none">
+      <form className="flex max-h-[88dvh] flex-col" onSubmit={(e) => {
+        e.preventDefault();
+        if (!isNamed(draft, course, courses)) return;
+        onSave({ ...draft, code: draft.code.trim(), name: draft.name.trim() });
+        leave();
+      }}>
+        <header className="flex items-center justify-between gap-4 border-b border-line p-5 short:py-2.5">
+          <h2 id="elective-title" className="text-lg font-semibold">{lang === "ar" ? `اختار مادة ${courseName(choose(course, null), "ar")}` : `Choose your ${courseName(choose(course, null), "en").toLowerCase()}`}</h2>
+          <button type="button" onClick={leave} aria-label={tr("اقفل", "Close")} className="-m-2 grid size-11 shrink-0 place-items-center rounded-xl hover:bg-sunken"><CloseIcon className="size-5" /></button>
+        </header>
+        <div className="overflow-y-auto overscroll-contain p-4"><ElectivePicker required ready={ready} courses={courses} course={course} draft={draft} onChange={setDraft} /></div>
+        <footer className="flex gap-2 border-t border-line p-4 pb-[max(1rem,env(safe-area-inset-bottom))] short:py-2">
+          <button type="submit" className="btn btn-main flex-1" disabled={!isNamed(draft, course, courses)}>{tr("اختار المادة دي", "Use this course")}</button>
+          <button type="button" className="btn btn-quiet" onClick={leave}>{tr("إلغاء", "Cancel")}</button>
+        </footer>
+      </form>
+    </dialog>
   );
 }
