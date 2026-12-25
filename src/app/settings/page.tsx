@@ -1,151 +1,76 @@
 "use client";
 
-import { Settings, Sun, Moon, Globe, Award, BookOpen } from "lucide-react";
-import { useTheme } from "@/lib/theme-provider";
-import { useLanguage } from "@/lib/language-provider";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { useCourseStore } from "@/store/useCourseStore";
-import { toast } from "sonner";
+import { useRouter } from "next/navigation";
+import type { ReactNode } from "react";
+import { SCALE } from "@/core/grades";
+import { freshState } from "@/core/storage";
+import { setState } from "@/core/store";
+import { downloadBackup } from "@/ui/backup";
+import { TONES } from "@/ui/bits";
+import { notify } from "@/ui/notify";
+import { Segmented } from "@/ui/controls";
+import { setLang, setTheme, useLang, useTheme, type Lang, type Theme } from "@/ui/prefs";
+import { RestoreButton } from "@/ui/RestoreButton";
+import { usePlannerState } from "@/ui/Shell";
+import { AppearanceIcon, BackupIcon, CalculatorIcon, DownloadIcon, LanguageIcon, TrashIcon, type Icon } from "@/ui/icons";
 
 export default function SettingsPage() {
-  const { theme, toggleTheme } = useTheme();
-  const { t, language, setLanguage, isRTL } = useLanguage();
-  const { resetCourses } = useCourseStore();
+  const state = usePlannerState();
+  const { lang, tr } = useLang();
+  const theme = useTheme();
+  const router = useRouter();
 
-  const handleReset = () => {
-    if (window.confirm(t("settings.reset.confirm"))) {
-      resetCourses();
-      toast.success(t("settings.reset.success"));
-    }
+  const reset = () => {
+    const undo = setState(() => freshState());
+    router.push("/");
+    notify("removed", tr("بدأت من جديد", "Started over"), { text: tr("مسحنا المواد والدرجات والخطة.", "Your courses, grades and plan were cleared."), undo, duration: 15000 });
   };
 
   return (
-    <div className="min-h-screen bg-[var(--background)]">
-      <main className="mx-auto max-w-3xl px-4 sm:px-6 py-6 space-y-6">
-        <div className="flex items-center gap-2 mb-6">
-          <Settings className="h-5 w-5 text-[var(--primary)]" />
-          <h1 className="text-xl font-semibold text-[var(--foreground)]">{t("settings.title")}</h1>
-        </div>
+    <div className="mx-auto max-w-3xl">
+      <h1 className="text-2xl font-semibold ltr:tracking-tight">{tr("الإعدادات", "Settings")}</h1>
+      <div className="panel rise mt-5 divide-y divide-line px-5">
+        <Row icon={LanguageIcon} title={tr("اللغة", "Language")}>
+          <Segmented<Lang> label={tr("اللغة", "Language")} value={lang} onChange={setLang} options={[{ value: "ar", label: "العربية" }, { value: "en", label: "English" }]} />
+        </Row>
+        <Row icon={AppearanceIcon} title={tr("المظهر", "Appearance")}>
+          <Segmented<Theme> label={tr("المظهر", "Appearance")} value={theme} onChange={setTheme}
+            options={[{ value: "system", label: tr("مثل الجهاز", "Match device") }, { value: "light", label: tr("فاتح", "Light") }, { value: "dark", label: tr("داكن", "Dark") }]} />
+        </Row>
+        <Row icon={BackupIcon} title={tr("نسخة احتياطية", "Backup")} hint={tr("بياناتك محفوظة في هذا المتصفح فقط. نزّل نسخة لتنقلها إلى جهاز آخر أو تحميها من الضياع.", "Your data lives only in this browser. Download a copy to move it to another device or keep it safe.")}>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn btn-quiet" onClick={() => downloadBackup(state)}><DownloadIcon className="size-4" aria-hidden />{tr("تنزيل نسخة", "Download a backup")}</button>
+            <RestoreButton />
+          </div>
+        </Row>
+        <Row icon={TrashIcon} danger title={tr("البدء من جديد", "Start over")} hint={tr("يمسح المواد والدرجات والخطة، ويعيد شاشة البداية.", "Clears your courses, grades and plan, and shows the setup again.")}>
+          <button type="button" className="btn border border-bad text-bad hover:bg-bad-soft" onClick={reset}>{tr("مسح بياناتي", "Clear my data")}</button>
+        </Row>
+      </div>
 
-        {/* Appearance */}
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("settings.appearance.title")}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between py-2">
-              <div className="flex items-center gap-3">
-                {theme === "light" ? (
-                  <Sun className="h-5 w-5 text-[var(--warning)]" />
-                ) : (
-                  <Moon className="h-5 w-5 text-[var(--info)]" />
-                )}
-                <div>
-                  <p className="text-sm font-medium text-[var(--foreground)]">{t("settings.theme.label")}</p>
-                  <p className="text-xs text-[var(--muted-foreground)]">
-                    {theme === "light" ? t("settings.theme.light") : t("settings.theme.dark")}
-                  </p>
-                </div>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={toggleTheme}
-                className="text-xs"
-              >
-                {theme === "light" ? t("settings.switch.dark") : t("settings.switch.light")}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Language */}
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("settings.language.title")}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between py-2">
-              <div className="flex items-center gap-3">
-                <Globe className="h-5 w-5 text-[var(--primary)]" />
-                <div>
-                  <p className="text-sm font-medium text-[var(--foreground)]">{t("settings.interface.language")}</p>
-                  <p className="text-xs text-[var(--muted-foreground)]">
-                    {language === "en" ? "English" : "العربية"}
-                  </p>
-                </div>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setLanguage(language === "en" ? "ar" : "en");
-                  toast.success(language === "en" ? t("settings.switched.ar") : t("settings.switched.en"));
-                }}
-                className="text-xs"
-              >
-                {language === "en" ? t("settings.switch.ar") : t("settings.switch.en")}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Academic */}
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("settings.academic.title")}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between py-2">
-              <div className="flex items-center gap-3">
-                <Award className="h-5 w-5 text-[var(--primary)]" />
-                <div>
-                  <p className="text-sm font-medium text-[var(--foreground)]">{t("settings.study.plan.label")}</p>
-                  <p className="text-xs text-[var(--muted-foreground)]">
-                    {t("settings.study.plan.desc")}
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center justify-between py-2">
-              <div className="flex items-center gap-3">
-                <BookOpen className="h-5 w-5 text-[var(--primary)]" />
-                <div>
-                  <p className="text-sm font-medium text-[var(--foreground)]">{t("settings.total.courses")}</p>
-                  <p className="text-xs text-[var(--muted-foreground)]">{t("settings.total.courses.desc", { count: 27 })}</p>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Data */}
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("settings.data.title")}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between py-2">
-              <div>
-                <p className="text-sm font-medium text-[var(--foreground)]">{t("settings.reset.title")}</p>
-                <p className="text-xs text-[var(--muted-foreground)]">
-                  {t("settings.reset.desc")}
-                </p>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleReset}
-                className="text-xs text-[var(--danger)] border-[var(--danger)] hover:bg-[var(--danger-muted)]"
-              >
-                {t("settings.reset.button")}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </main>
+      <section className="panel rise mt-5 p-5" style={{ "--i": 2 } as React.CSSProperties}>
+      <h2 className="flex items-center gap-3 font-semibold"><span className={`grid size-11 place-items-center rounded-2xl ${TONES.brand}`}><CalculatorIcon className="size-6" /></span>{tr("كيف يُحسب المعدل", "How the GPA is worked out")}</h2>
+      <p className="mt-2 text-sm text-muted">{tr("نقاط كل مادة × ساعاتها، مقسومة على مجموع الساعات. الرسوب يُحسب صفرًا حتى تعيد المادة، ثم تحل الدرجة الجديدة محله.", "Points for each course × its hours, divided by total hours. A failure counts as zero until you retake the course, then the new grade replaces it.")}</p>
+      <table className="mt-4 w-full max-w-sm text-sm">
+        <thead><tr className="border-b border-line text-start text-muted">
+          {[tr("التقدير", "Letter"), tr("من", "From"), tr("النقاط", "Points")].map((h) => <th key={h} className="py-2 text-start font-medium">{h}</th>)}
+        </tr></thead>
+        <tbody>{SCALE.map((s) => <tr key={s.letter} className="border-b border-line tabular-nums"><td className="py-2 font-semibold"><bdi>{s.letter}</bdi></td><td>{s.min}</td><td>{s.points.toFixed(2)}</td></tr>)}</tbody>
+      </table>
+      </section>
+      <p className="mt-6 text-sm text-muted">{tr("هذا المخطِّط غير رسمي. راجع المتطلبات والساعات مع الجامعة قبل التسجيل.", "This is an unofficial planner. Check requirements and hours with the university before you register.")}</p>
     </div>
   );
 }
 
+function Row({ icon: Glyph, danger, title, hint, children }: { icon: Icon; danger?: boolean; title: string; hint?: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3 py-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
+      <div className="flex items-start gap-3.5">
+        <span className={`grid size-11 shrink-0 place-items-center rounded-2xl ${TONES[danger ? "bad" : "brand"]}`}><Glyph className="size-6" /></span>
+        <div className={hint ? "" : "self-center"}><h2 className="font-semibold">{title}</h2>{hint && <p className="mt-1 text-sm text-muted">{hint}</p>}</div>
+      </div>
+      <div className="shrink-0">{children}</div>
+    </section>
+  );
+}

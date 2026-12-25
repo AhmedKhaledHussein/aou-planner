@@ -1,320 +1,149 @@
 "use client";
 
-import { useMemo } from "react";
+import { clsx } from "clsx";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import {
-  GraduationCap,
-  BookOpen,
-  Target,
-  CheckCircle2,
-  Clock,
-  TrendingUp,
-  ArrowRight,
-  Bot,
-  Lightbulb,
-  BookMarked,
-  Sparkles,
-} from "lucide-react";
-import { Course } from "@/types/course";
-import { useCourseStore } from "@/store/useCourseStore";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { StatCard } from "@/components/dashboard/StatCard";
-import { ProgressBar } from "@/components/dashboard/ProgressBar";
-import { ProgressRing } from "@/components/dashboard/ProgressRing";
-import { AIAssistant } from "@/components/roadmap/AIAssistant";
-import { cn } from "@/lib/utils";
-import { useLanguage } from "@/lib/language-provider";
+import { courseName, shortCode } from "@/core/catalog";
+import { classify, gpa, hoursBy, neededFor } from "@/core/grades";
+import { unlocks } from "@/core/planner";
+import { currentTerm, planOf, register, setGrade } from "@/core/store";
+import { termLabel } from "@/core/terms";
+import { DegreeCard } from "@/ui/DegreeCard";
+import { DifficultyBadge, StatCard } from "@/ui/bits";
+import { CountUp } from "@/ui/motion";
+import { notify } from "@/ui/notify";
+import { GradeInput } from "@/ui/controls";
+import { useOpenCourse } from "@/ui/CourseDialog";
+import { CLASS } from "@/ui/labels";
+import { useLang } from "@/ui/prefs";
+import { usePlannerState } from "@/ui/Shell";
+import { CalendarIcon, CapIcon, ClockIcon, CoursesIcon, DoneIcon, GpaIcon, SparkIcon } from "@/ui/icons";
 
 export default function Home() {
-  const { t } = useLanguage();
-  const router = useRouter();
-  const {
-    courses,
-    updateCourse,
-    getStats,
-    checkPrerequisites,
-    getCourseStatus,
-    getGPAInfo,
-    currentGPA,
-    generatedSemesters,
-    roadmapMode,
-    maxCredits,
-  } = useCourseStore();
+  const state = usePlannerState();
+  const { lang, tr, count, list, letter } = useLang();
+  const open = useOpenCourse();
+  const { courses, settings } = state;
+  const plan = planOf(state);
+  const hours = hoursBy(courses);
+  const grades = gpa(courses);
+  const target = neededFor(courses, settings.targetGpa);
 
-  const stats = useMemo(() => getStats(), [getStats, courses]);
-  const gpaInfo = useMemo(() => getGPAInfo(), [getGPAInfo]);
+  const now = plan.terms.find((t) => t.registered);
+  const next = plan.terms.find((t) => !t.registered && t.courses.length);
+  const over = now && now.term < currentTerm();
+  const ahead = plan.terms.filter((t) => t.courses.length);
+  const termsLeft = ahead.length;
 
-  // Registered courses (current semester)
-  const registeredCourses = useMemo(
-    () => courses.filter((c) => c.status === "Registered"),
-    [courses]
-  );
+  const registerNext = () => {
+    if (!next) return;
+    const undo = register(next.courses.map((c) => c.course.code), next.term);
+    notify("success", tr(`تم تسجيل مواد ${termLabel(next.term, lang)}`, `Registered for ${termLabel(next.term, lang)}`), {
+      text: list(next.courses.map((c) => shortCode(c.course.code, lang))),
+      undo,
+    });
+  };
 
-  // Recommended next courses
-  const recommendedCourses = useMemo(() => {
-    return courses
-      .filter((c) => c.status === "Not Started")
-      .filter((c) => {
-        if (!c.prerequisites || c.prerequisites.length === 0) return true;
-        return c.prerequisites.every((preq) => {
-          const preqCourse = courses.find((p) => p.code === preq);
-          return preqCourse?.status === "Completed";
-        });
-      })
-      .slice(0, 4);
-  }, [courses]);
+  const headline = !hours.remaining
+    ? tr("أنهيت كل موادك. مبارك التخرّج!", "You finished every course. Congratulations!")
+    : over
+      ? tr(`انتهى ${termLabel(now.term, lang)}. أدخل درجاتك`, `${termLabel(now.term, lang)} is over. Enter your grades`)
+      : now && now.term > currentTerm()
+        ? tr(`سجّلت مواد ${termLabel(now.term, lang)}`, `You are registered for ${termLabel(now.term, lang)}`)
+        : now
+          ? tr(`أنت الآن في ${termLabel(now.term, lang)}`, `You are in ${termLabel(now.term, lang)}`)
+          : next
+            ? tr(`سجّل ${count(next.courses.length, "course")} في ${termLabel(next.term, lang)}`, `Register for ${count(next.courses.length, "course")} in ${termLabel(next.term, lang)}`)
+            : tr("خطتك تحتاج مراجعة", "Your plan needs a look");
+  const shown = now ?? next;
 
   return (
-    <div className="min-h-screen bg-[var(--background)]">
-      <main className="mx-auto max-w-5xl px-4 sm:px-6 py-6 space-y-6">
-        {/* Page Header */}
-        <div className="space-y-3">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card)]/80 px-3 py-1 text-xs font-medium text-[var(--primary)] shadow-sm">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>{t("dashboard.study.momentum")}</span>
-          </div>
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-semibold ltr:tracking-tight">{tr("نظرة عامة على دراستك", "Academic overview")}</h1>
+        <p className="mt-1 text-sm text-muted">{tr(`أكملت ${hours.done} من ${hours.total} ساعة معتمدة`, `${hours.done} of ${hours.total} credit hours completed`)}</p>
+      </div>
+
+      <section className="rise relative isolate overflow-hidden rounded-3xl border border-brand/20 bg-linear-to-br from-brand/12 via-surface to-ok/12 p-5 shadow-(--shadow-panel) sm:p-6">
+        <span aria-hidden className="drift absolute -start-16 -top-24 -z-10 size-64 rounded-full bg-brand/15 blur-3xl" />
+        <span aria-hidden className="drift absolute -bottom-28 end-10 -z-10 size-56 rounded-full bg-ok/15 blur-3xl [animation-direction:alternate-reverse]" />
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold text-[var(--foreground)] tracking-tight">
-              {t("dashboard.academic.overview")}
-            </h1>
-            <p className="text-sm text-[var(--muted-foreground)] mt-1">
-              {stats.progressPercentage < 100
-                ? t("dashboard.credit.hours.completed", { completed: stats.completedHours, total: stats.totalHours })
-                : t("dashboard.all.completed")}
-            </p>
+            <p className="flex items-center gap-2 text-sm font-semibold text-brand"><SparkIcon className="twinkle size-5" aria-hidden />{tr("خطوتك القادمة", "Next best move")}</p>
+            <h2 className="mt-2 text-xl font-semibold sm:text-2xl">{headline}</h2>
+            {!!hours.remaining && (
+              <p className="mt-1 text-sm text-muted">
+                {plan.finish !== null
+                  ? tr(`على هذه الخطة تتخرّج في ${termLabel(plan.finish, lang)}، بعد ${count(termsLeft, "term")}.`, `On this plan you graduate in ${termLabel(plan.finish, lang)}, after ${count(termsLeft, "term")}.`)
+                  : tr("بعض المواد لا يمكن ترتيبها. افتح الخطة لمعرفة السبب.", "Some courses cannot be scheduled. Open the plan to see why.")}
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {!now && next && <button type="button" className="btn btn-main" onClick={registerNext}>{tr("سجّلت هذه المواد", "I registered for these")}</button>}
+            <Link href="/plan" className="btn btn-quiet">{tr("افتح خطتي", "Open my plan")}</Link>
           </div>
         </div>
-
-        <Card className="overflow-hidden border-[var(--primary)]/15 bg-gradient-to-br from-[var(--primary)]/10 via-[var(--card)] to-[var(--success)]/10">
-          <CardContent className="p-5 sm:p-6">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-              <div className="max-w-2xl">
-              <p className="text-sm font-semibold text-[var(--primary)]">{t("dashboard.next.best.move")}</p>
-                <h2 className="mt-2 text-xl font-semibold text-[var(--foreground)] tracking-tight">
-                  {recommendedCourses[0] ? t("dashboard.keep.momentum", { code: recommendedCourses[0].code }) : t("dashboard.on.track")}
-                </h2>
-                <p className="mt-2 text-sm text-[var(--muted-foreground)]">
-                  {t("dashboard.review.semester")}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button size="sm" onClick={() => router.push("/courses")}>{t("dashboard.open.courses")}</Button>
-                <Button variant="outline" size="sm" onClick={() => router.push("/ai-advisor")}>{t("dashboard.ask.ai")}</Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Stats Row - 6 key metrics */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-          <StatCard
-            title={t("dashboard.current.cgpa")}
-            value={currentGPA.toFixed(2)}
-            icon={TrendingUp}
-            accent="info"
-          />
-          <StatCard
-            title={t("dashboard.completed.hours")}
-            value={stats.completedHours}
-            icon={CheckCircle2}
-            accent="success"
-          />
-          <StatCard
-            title={t("dashboard.remaining.hours")}
-            value={stats.remainingHours}
-            icon={Clock}
-            accent="warning"
-          />
-          <StatCard
-            title={t("dashboard.completion")}
-            value={`${stats.progressPercentage}%`}
-            icon={Target}
-            accent="info"
-          />
-          <StatCard
-            title={t("dashboard.completed.count")}
-            value={`${stats.completedCourses}`}
-            icon={BookOpen}
-            subtitle={t("dashboard.of") + " " + stats.totalCourses}
-            accent="success"
-          />
-          <StatCard
-            title={t("dashboard.remaining.count")}
-            value={`${stats.remainingCourses}`}
-            icon={BookMarked}
-            subtitle={t("dashboard.courses.left")}
-            accent="warning"
-          />
-        </div>
-
-        {/* Progress Section */}
-        <Card className="glass-panel border-[var(--border)]/80">
-          <CardContent className="p-5">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
-              <div className="shrink-0">
-                <ProgressRing
-                  percentage={stats.progressPercentage}
-                  size={96}
-                  strokeWidth={6}
-                  valueLabel={`${stats.completedHours}/${stats.totalHours}`}
-                />
-              </div>
-              <div className="flex-1 w-full">
-                <h3 className="text-sm font-medium text-[var(--foreground)] mb-3">
-                  {t("dashboard.degree.progress")}
-                </h3>
-                <ProgressBar
-                  completed={stats.completedHours}
-                  total={stats.totalHours}
-                />
-                <div className="grid grid-cols-3 gap-3 mt-4 text-center">
-                  <div className="p-2 rounded-[var(--radius-sm)] bg-[var(--success-muted)] soft-ring">
-                    <p className="text-sm font-semibold text-[var(--success)]">{stats.completedHours}</p>
-                    <p className="text-[10px] text-[var(--muted-foreground)]">{t("dashboard.earned")}</p>
-                  </div>
-                  <div className="p-2 rounded-[var(--radius-sm)] bg-[var(--info-muted)] soft-ring">
-                    <p className="text-sm font-semibold text-[var(--info)]">{stats.registeredHours}</p>
-                    <p className="text-[10px] text-[var(--muted-foreground)]">{t("dashboard.in.progress")}</p>
-                  </div>
-                  <div className="p-2 rounded-[var(--radius-sm)] bg-[var(--warning-muted)] soft-ring">
-                    <p className="text-sm font-semibold text-[var(--warning)]">{stats.remainingHours}</p>
-                    <p className="text-[10px] text-[var(--muted-foreground)]">{t("dashboard.remaining")}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Current Semester */}
-        {registeredCourses.length > 0 && (
-          <section>
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <BookOpen className="h-4.5 w-4.5 text-[var(--primary)]" />
-                <h2 className="text-sm font-semibold text-[var(--foreground)]">{t("dashboard.current.semester")}</h2>
-              </div>
-              <span className="text-xs text-[var(--muted-foreground)]">
-                {registeredCourses.length} {t("dashboard.current.semester.courses")} · {registeredCourses.reduce((s, c) => s + c.hours, 0)} {t("dashboard.current.semester.credits")}
-              </span>
-            </div>
-            <div className="space-y-2">
-              {registeredCourses.map((course) => (
-                <div
-                  key={course.code}
-                  className="flex items-center justify-between px-4 py-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)]/80 shadow-sm"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--info-muted)] text-[var(--info)]">
-                      <BookOpen className="h-3.5 w-3.5" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-[var(--foreground)] truncate">
-                        {course.code}
-                      </p>
-                      <p className="text-xs text-[var(--muted-foreground)] truncate">
-                        {course.name}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-xs text-[var(--muted-foreground)]">{course.hours} {t("common.hours")}</span>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[var(--info-muted)] text-[var(--info)]">
-                      {t("dashboard.registered.badge")}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
+        {ahead.length > 0 && plan.finish !== null && (
+          <ol aria-label={tr("الطريق إلى التخرّج", "The road to graduation")} className="mt-6 flex">
+            {ahead.map((t, i) => (
+              <li key={t.term} className="rise relative flex min-w-0 flex-1 flex-col items-center gap-1.5 text-center" style={{ "--i": i + 3 } as React.CSSProperties}>
+                {i > 0 && <span aria-hidden className="absolute end-1/2 top-[13px] h-0.5 w-full bg-brand/25" />}
+                <span className={clsx("relative grid size-7 place-items-center rounded-full border-2 text-xs font-semibold", t.term === plan.finish ? "border-ok bg-ok-soft text-ok-text" : i === 0 ? "border-brand bg-brand text-brand-ink ring-4 ring-brand/15" : "border-brand/30 bg-surface text-brand")}>
+                  {t.term === plan.finish ? <CapIcon className="size-4" aria-hidden /> : i + 1}
+                </span>
+                <span className={clsx("text-[11px] leading-tight text-muted", i > 0 && i < ahead.length - 1 && "max-sm:sr-only")}>{termLabel(t.term, lang)}</span>
+              </li>
+            ))}
+          </ol>
         )}
+      </section>
 
-        {/* Recommended Courses */}
-        {recommendedCourses.length > 0 && (
-          <section>
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <Lightbulb className="h-4.5 w-4.5 text-[var(--warning)]" />
-                <h2 className="text-sm font-semibold text-[var(--foreground)]">{t("dashboard.recommended.courses")}</h2>
-              </div>
-              <Link
-                href="/roadmap"
-                className="text-xs font-medium text-[var(--primary)] hover:text-[var(--primary)]/80 transition-colors inline-flex items-center gap-1"
-              >
-                {t("dashboard.full.roadmap")}
-                <ArrowRight className="h-3 w-3" />
-              </Link>
-            </div>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {recommendedCourses.map((course) => (
-                <div
-                  key={course.code}
-                  className="flex items-center justify-between px-4 py-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)]/80 shadow-sm"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-[var(--foreground)]">{course.code}</p>
-                    <p className="text-xs text-[var(--muted-foreground)] truncate">{course.name}</p>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className="text-[10px] text-[var(--muted-foreground)]">{course.hours} {t("common.hours")}</span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[var(--success-muted)] text-[var(--success)]">
-                        {t("dashboard.available.badge")}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--success-muted)]">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-[var(--success)]" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard title={tr("المعدل التراكمي", "Current CGPA")} icon={GpaIcon} tone="brand"
+          value={grades.cgpa === null ? "—" : <CountUp value={grades.cgpa} digits={2} />}
+          hint={grades.cgpa === null ? tr("لم تُدخل درجات بعد", "No grades yet") : tr(...CLASS[classify(grades.cgpa)])} />
+        <StatCard title={tr("التخرّج المتوقع", "Estimated graduation")} icon={CalendarIcon} index={1} tone="brand" value={plan.finish === null ? "—" : termLabel(plan.finish, lang)} hint={plan.finish === null ? undefined : count(termsLeft, "term")} />
+        <StatCard title={tr("ساعات مكتملة", "Completed hours")} icon={DoneIcon} index={2} tone="ok" value={<CountUp value={hours.done} />} hint={count(courses.filter((c) => c.status === "done").length, "course")} />
+        <StatCard title={tr("ساعات باقية", "Remaining hours")} icon={ClockIcon} index={3} tone="warn" value={<CountUp value={hours.remaining} />} hint={count(courses.filter((c) => c.status !== "done").length, "course")} />
+      </div>
 
-        {/* Quick Links */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
-          <Link
-            href="/courses"
-            className="flex items-center gap-2 px-4 py-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)]/80 text-sm text-[var(--foreground)] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)]"
-          >
-            <BookOpen className="h-4 w-4 text-[var(--primary)]" />
-            <span>{t("dashboard.links.courses")}</span>
-          </Link>
-          <Link
-            href="/roadmap"
-            className="flex items-center gap-2 px-4 py-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)]/80 text-sm text-[var(--foreground)] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)]"
-          >
-            <GraduationCap className="h-4 w-4 text-[var(--primary)]" />
-            <span>{t("dashboard.links.roadmap")}</span>
-          </Link>
-          <Link
-            href="/transcript"
-            className="flex items-center gap-2 px-4 py-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)]/80 text-sm text-[var(--foreground)] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)]"
-          >
-            <TrendingUp className="h-4 w-4 text-[var(--primary)]" />
-            <span>{t("dashboard.links.gpa")}</span>
-          </Link>
-          <Link
-            href="/graduation"
-            className="flex items-center gap-2 px-4 py-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--card)]/80 text-sm text-[var(--foreground)] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)]"
-          >
-            <Target className="h-4 w-4 text-[var(--primary)]" />
-            <span>{t("dashboard.links.graduation")}</span>
-          </Link>
-        </div>
-      </main>
+      <DegreeCard courses={courses} />
 
-      {/* AI Assistant - Floating Button */}
-      <AIAssistant
-        courses={courses}
-        semesters={generatedSemesters}
-        mode={roadmapMode}
-        currentGPA={currentGPA}
-        maxCredits={maxCredits}
-      />
+      {shown && (
+        <section>
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="flex items-center gap-2 font-semibold"><CoursesIcon className="size-5 text-brand" aria-hidden />{now ? tr(`مواد ${termLabel(shown.term, lang)}`, `${termLabel(shown.term, lang)} courses`) : tr(`المقترح في ${termLabel(shown.term, lang)}`, `Recommended for ${termLabel(shown.term, lang)}`)}</h2>
+            <span className="text-sm text-muted">{count(shown.courses.length, "course")} · {count(shown.hours, "hour")}</span>
+          </div>
+          {now && <p className="mb-3 text-sm text-muted">{tr("عند ظهور النتيجة اكتب الدرجة هنا، وستُحدَّث الخطة والمعدل.", "When results are out, enter each grade here and the plan and GPA update.")}</p>}
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {shown.courses.map(({ course: c }, i) => {
+              const opens = unlocks(c.code, courses).filter((u) => u.status !== "done");
+              return (
+                <li key={c.code} style={{ "--i": i + 5 } as React.CSSProperties} className="panel lift rise flex min-w-0 items-center justify-between gap-3 p-4">
+                  <button type="button" onClick={() => open(c.code)} className="min-w-0 flex-1 text-start">
+                    <span className="flex items-center gap-2"><b className="truncate text-sm font-semibold">{shortCode(c.code, lang)}</b><DifficultyBadge difficulty={c.difficulty} /></span>
+                    <span className="mt-1 block truncate text-sm">{courseName(c, lang)}</span>
+                    <span className="block text-xs text-muted">{count(c.hours, "hour")}{opens.length > 0 && ` · ${tr("تفتح", "unlocks")} ${list(opens.map((u) => shortCode(u.code, lang)))}`}</span>
+                  </button>
+                  {now && <GradeInput label={`${tr("درجة", "Grade for")} ${courseName(c, lang)}`} onCommit={(g) => setGrade(c.code, g)} />}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {(grades.missing > 0 || (grades.cgpa !== null && target.kind === "needed")) && (
+        <section className="panel flex flex-wrap items-center justify-between gap-4 p-5">
+          <p className="text-sm text-muted">
+            {grades.missing > 0
+              ? tr(`${count(grades.missing, "course")} مكتملة بلا درجة، فلا تدخل في معدلك.`, `${count(grades.missing, "course")} completed without a grade, so not in your GPA.`)
+              : target.kind === "needed" && tr(`للتخرّج بمعدل ${settings.targetGpa.toFixed(2)} تحتاج متوسط ${target.average.toFixed(2)} (${letter(target.letter)}) في المواد الباقية.`, `To graduate with ${settings.targetGpa.toFixed(2)} you need to average ${target.average.toFixed(2)} (${letter(target.letter)}) from here.`)}
+          </p>
+          <Link href="/courses" className="btn btn-quiet">{grades.missing ? tr("أكمل الدرجات", "Add grades") : tr("الدرجات والتوقعات", "Grades and projections")}</Link>
+        </section>
+      )}
     </div>
   );
 }
-

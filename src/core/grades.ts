@@ -1,0 +1,139 @@
+import type { Course, Grade, Letter } from "./types";
+
+/**
+ * Points, failures, rounding and classes follow the AOU Bachelor Degree Award
+ * Requirements Bylaws (articles 19, 20, 23 and 29 of the Egypt edition, 2018).
+ * The mark ranges are from the Saudi branch guide "How to Calculate Your GPA?".
+ */
+export const SCALE: { letter: Letter; min: number; points: number }[] = [
+  { letter: "A", min: 90, points: 4 },
+  { letter: "B+", min: 82, points: 3.5 },
+  { letter: "B", min: 74, points: 3 },
+  { letter: "C+", min: 66, points: 2.5 },
+  { letter: "C", min: 58, points: 2 },
+  { letter: "D", min: 50, points: 1.5 },
+  { letter: "F", min: 0, points: 0 },
+];
+
+export type Classification = "excellent" | "veryGood" | "good" | "fair" | "belowMinimum";
+
+const CLASSES: { id: Classification; min: number }[] = [
+  { id: "excellent", min: 3.67 },
+  { id: "veryGood", min: 3 },
+  { id: "good", min: 2.33 },
+  { id: "fair", min: 2 },
+  { id: "belowMinimum", min: 0 },
+];
+
+/** Only minimums are compared, so 89.5 is a B+ rather than falling between two ranges. */
+export function letterFor(numeric: number): Letter {
+  return SCALE.find((s) => numeric >= s.min)?.letter ?? "F";
+}
+
+export function pointsFor(letter: Letter): number {
+  return SCALE.find((s) => s.letter === letter)!.points;
+}
+
+/** Rounds halves up. 2.175 is stored as 2.17499…, so the stray digits go before rounding. */
+export function round2(n: number): number {
+  return Math.round(Number((n * 100).toFixed(6))) / 100;
+}
+
+/** Classifies the same two-decimal figure the student sees. */
+export function classify(cgpa: number): Classification {
+  const shown = round2(cgpa);
+  return CLASSES.find((c) => shown >= c.min)!.id;
+}
+
+/** Accepts "85", "٨٥", "87.5", "B+", "b", "fail". Null when it is not a grade. */
+export function parseGrade(input: string): Grade | null {
+  const text = input
+    .trim()
+    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace("٫", ".")
+    .toUpperCase();
+  if (/^\d{1,3}(\.\d+)?$/.test(text)) {
+    const numeric = Number(text);
+    return numeric <= 100 ? { numeric, letter: letterFor(numeric) } : null;
+  }
+  if (text === "FAIL") return { letter: "F" };
+  const match = SCALE.find((s) => s.letter === text);
+  return match ? { letter: match.letter } : null;
+}
+
+export function formatGrade(grade?: Grade): string {
+  if (!grade) return "";
+  return grade.numeric === undefined ? grade.letter : String(grade.numeric);
+}
+
+export interface GpaSummary {
+  /** Null until there is at least one grade: "no grades" is not a GPA of zero. */
+  cgpa: number | null;
+  points: number;
+  hours: number;
+  /** Completed courses that still have no grade. */
+  missing: number;
+}
+
+/** A failure stands until a retake is graded, so registering for it again does not lift the GPA. */
+const stillFailed = (c: Course) =>
+  c.status === "failed" || ((c.status === "registered" || c.status === "withdrawn") && c.grade?.letter === "F");
+
+export function gpa(courses: Course[]): GpaSummary {
+  let points = 0;
+  let hours = 0;
+  let missing = 0;
+  for (const c of courses) {
+    if (stillFailed(c)) {
+      hours += c.hours;
+    } else if (c.status === "done") {
+      if (!c.grade) {
+        missing++;
+        continue;
+      }
+      points += pointsFor(c.grade.letter) * c.hours;
+      hours += c.hours;
+    }
+  }
+  return { cgpa: hours ? round2(points / hours) : null, points, hours, missing };
+}
+
+const isAhead = (c: Course) => c.status !== "done";
+
+/** CGPA if the courses still ahead get these grades. A retake replaces the failed attempt. */
+export function projectGpa(courses: Course[], expected: Record<string, Letter>): number | null {
+  return gpa(
+    courses.map((c) =>
+      isAhead(c) && expected[c.code]
+        ? { ...c, status: "done" as const, grade: { letter: expected[c.code] } }
+        : c,
+    ),
+  ).cgpa;
+}
+
+export type TargetResult =
+  | { kind: "needed"; average: number; letter: Letter }
+  | { kind: "secured" }
+  | { kind: "impossible"; best: number }
+  | { kind: "finished" };
+
+/** Average the student needs across every hour still ahead to graduate with `target`. */
+export function neededFor(courses: Course[], target: number): TargetResult {
+  const ahead = courses.filter(isAhead).reduce((s, c) => s + c.hours, 0);
+  if (!ahead) return { kind: "finished" };
+  const { points, hours } = gpa(courses.filter((c) => !isAhead(c)));
+  const average = (target * (hours + ahead) - points) / ahead;
+  if (average <= 0) return { kind: "secured" };
+  if (average > 4) return { kind: "impossible", best: round2((points + 4 * ahead) / (hours + ahead)) };
+  const letter = [...SCALE].reverse().find((s) => s.points >= average - 1e-9)!.letter;
+  // Round up: rounding down would show an average that misses the target.
+  return { kind: "needed", average: Math.ceil((average - 1e-9) * 100) / 100, letter };
+}
+
+export function hoursBy(courses: Course[]) {
+  const sum = (list: Course[]) => list.reduce((s, c) => s + c.hours, 0);
+  const total = sum(courses);
+  const done = sum(courses.filter((c) => c.status === "done"));
+  const registered = sum(courses.filter((c) => c.status === "registered"));
+  return { total, done, registered, remaining: total - done };
+}

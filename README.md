@@ -1,53 +1,45 @@
 # AOU Planner
 
-<p align="center"><strong>An academic planning workspace for Arab Open University students.</strong></p>
+A study planner for Computer Science students at the Arab Open University. It answers three questions: which courses to register for next, when you will graduate, and what your GPA is and could be.
 
-<p align="center"><a href="https://aou-planner.vercel.app">Live application</a> · <a href="https://github.com/AhmedKhaledHussein/aou-planner">Source repository</a></p>
+[Live application](https://aou-planner.vercel.app) · [العربية](README_AR.md)
 
-## Overview
+## What it does
 
-AOU Planner is a study and academic-progress workspace designed around the needs of Arab Open University students. It brings course planning, progress tracking, and study organization into one responsive web application.
+- **Home**: your graduation term, the whole degree drawn as blocks as wide as their credit hours, and the courses to register for next.
+- **My plan**: arranges every remaining course over the coming terms, respecting prerequisites and your hour limit. Drag a course to another term and the rest is arranged around it.
+- **Courses & grades**: enter marks or letters, see your GPA, set a target, and try expected grades.
+- **Settings**: Arabic or English, light or dark, backup and restore.
 
-## Features
+Data stays in the browser; there are no accounts and no server. This is an unofficial tool, so check requirements with the university before registering.
 
-The application supports academic planning and progress workflows. Available screens and capabilities are defined by the current implementation; always verify course information and university requirements against official AOU sources.
+## Run it
 
-## Technology stack
-
-- Next.js 16
-- React 19
-- TypeScript
-- Tailwind CSS 4
-- React Hook Form and Zod for form workflows
-- Recharts for data visualization
-- Framer Motion for interface motion
-- jsPDF and html2canvas for document/export workflows
-- Lucide React icons
-
-## Run locally
-
-Requires Node.js and npm.
-
-~~~bash
-git clone https://github.com/AhmedKhaledHussein/aou-planner.git
-cd aou-planner
+```bash
 npm install
 npm run dev
-~~~
+```
 
-Open http://localhost:3000.
+## Check it
 
-## Validation
-
-~~~bash
+```bash
+npm test
 npm run lint
 npm run build
-~~~
+```
 
-## Deployment
+`npm run build` writes a static site to `out/`.
 
-The live application is hosted at https://aou-planner.vercel.app. Configure any required environment variables in the deployment provider and never commit secrets.
+## Where things are
 
----
+| Path | Contents |
+| --- | --- |
+| `src/core/catalog.ts` | The study plan: courses, hours, prerequisites |
+| `src/core/planner.ts` | Arranging courses over terms |
+| `src/core/grades.ts` | Grade scale, GPA, targets, projections |
+| `src/core/storage.ts` | Saving, backups, and reading data from the first version |
+| `src/core/store.ts` | State and actions |
+| `src/ui/` | Shared interface components |
+| `src/app/` | The four pages, and redirects from the old addresses |
 
-**AOU Planner** — plan your learning, track your progress.
+Built with Next.js, React, TypeScript, Tailwind CSS, dnd-kit and Zod.
