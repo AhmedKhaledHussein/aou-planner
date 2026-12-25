@@ -443,6 +443,11 @@ html:active-view-transition .layer-tabs { view-transition-name: app-tabs; }
 }
 
 @media print {
+  /* Its own display above would win over the utility that hides it. */
+  .glass-dock {
+    display: none !important;
+  }
+
   :root, .dark {
     color-scheme: light;
     --brand: #2563eb;

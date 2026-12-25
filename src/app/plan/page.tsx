@@ -11,6 +11,7 @@ import { clearPins, currentTerm, pinCourse, planOf, setMode, updateSettings } fr
 import { isSummer, nextTerm, termLabel } from "@/core/terms";
 import type { Course, Mode } from "@/core/types";
 import { Block } from "@/ui/Block";
+import { DeferredHours } from "@/ui/DeferredFinals";
 import { Stepper } from "@/ui/controls";
 import { useOpenCourse } from "@/ui/CourseDialog";
 import { MODE, MODE_HINT } from "@/ui/labels";
@@ -232,6 +233,7 @@ function TermRow({ planned: t, exams = [], blocked, index = 0 }: { planned: Plan
         </h2>
         {!examOnly && <p className={clsx("text-sm", over ? "font-semibold text-bad" : "text-muted")}>
           {tr(`${t.hours} من ${t.capacity} ساعة`, `${t.hours} of ${t.capacity} hours`)}
+          <DeferredHours courses={exams} term={t.term} />
           {over && tr("، أكتر من الحد", ", over the limit")}
           {hard > 1 && ` · ${tr(`${count(hard, "course")} ${hard === 2 ? "صعبين" : "صعبة"}`, `${hard} hard courses`)}`}
         </p>}
@@ -241,14 +243,15 @@ function TermRow({ planned: t, exams = [], blocked, index = 0 }: { planned: Plan
       </span>
       <div className={clsx("track h-16 max-sm:flex max-sm:h-auto max-sm:min-h-12 max-sm:flex-col max-sm:gap-1.5 max-sm:bg-transparent! max-sm:bg-none!", isOver && (blocked ? "outline-2 outline-bad" : "outline-2 outline-brand"))} style={{ "--units": Math.max(t.capacity, t.hours) } as CSSProperties}>
         {t.courses.map((c) => <DraggableBlock key={c.course.code} planned={c} fixed={t.registered} held={isLadder(c.course)} />)}
+        {exams.map((c) => <Block key={c.code} course={c} aria-label={`${tr("فاينل مؤجّل", "Deferred final")}: ${shortCode(c.code, lang)}، ${courseName(c, lang)}، ${count(c.hours, "hour")}`} onClick={() => open(c.code)} />)}
       </div></>}
-      {exams.length > 0 && (
-        <ul className={clsx("flex flex-wrap gap-2", !examOnly && "mt-3")}>
+      {examOnly && exams.length > 0 && (
+        <ul className="flex flex-wrap gap-2">
           {exams.map((c) => (
             <li key={c.code} className="min-w-0 max-sm:w-full">
               <button type="button" onClick={() => open(c.code)} className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-warn/40 bg-warn-soft px-3 py-1.5 text-start text-sm text-warn-text">
                 <HourglassIcon className="size-4 shrink-0" aria-hidden />
-                <span className="min-w-0"><b className="font-semibold">{tr("فاينل مؤجّل", "Deferred final")}: <bdi>{shortCode(c.code, lang)}</bdi></b><span className="block text-xs">{courseName(c, lang)}</span></span>
+                <span className="min-w-0"><b className="font-semibold">{tr("فاينل مؤجّل", "Deferred final")}: <bdi>{shortCode(c.code, lang)}</bdi></b><span className="block text-xs">{courseName(c, lang)} · {count(c.hours, "hour")}</span></span>
               </button>
             </li>
           ))}

@@ -11,6 +11,7 @@ import { DifficultyBadge, TONES } from "./bits";
 import { useOpenCourse } from "./CourseDialog";
 import { CapIcon, CheckIcon, ChevronIcon, RocketIcon } from "./icons";
 import { notify } from "./notify";
+import { DeferredHours } from "./DeferredFinals";
 import { useLang } from "./prefs";
 import { usePlannerState } from "./Shell";
 
@@ -46,7 +47,7 @@ function Advice({ state, advice }: { state: PlannerState; advice: Recommendation
         <span className={clsx("grid size-11 shrink-0 place-items-center rounded-2xl", TONES.brand)}><RocketIcon className="size-6" aria-hidden /></span>
         <div className="min-w-0">
           <h2 id="next-term" className="text-lg font-semibold leading-snug">{tr(`أفضل مواد تسجّلها في ${term}`, `Best courses to take in ${term}`)}</h2>
-          <p className="mt-0.5 text-sm text-muted">{count(advice.courses.length, "course")} · {tr(`${advice.hours} من ${advice.capacity} ساعة`, `${advice.hours} of ${advice.capacity} hours`)}</p>
+          <p className="mt-0.5 text-sm text-muted">{count(advice.courses.length, "course")} · {tr(`${advice.hours} من ${advice.capacity} ساعة`, `${advice.hours} of ${advice.capacity} hours`)}<DeferredHours courses={state.courses} term={advice.term} /></p>
         </div>
       </div>
 

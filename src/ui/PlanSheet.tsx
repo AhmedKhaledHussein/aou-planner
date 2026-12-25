@@ -5,9 +5,9 @@ import { clsx } from "clsx";
 import { courseName, shortCode } from "@/core/catalog";
 import { classify, gpa, hoursBy } from "@/core/grades";
 import { majorOf } from "@/core/major";
-import type { Plan, PlannedTerm } from "@/core/planner";
+import { examTerm, type Plan, type PlannedTerm } from "@/core/planner";
 import { termLabel } from "@/core/terms";
-import type { PlannerState } from "@/core/types";
+import type { Course, PlannerState } from "@/core/types";
 import { DeferredNote } from "./DeferredFinals";
 import { Credits } from "./Footer";
 import { LogoMark } from "./Logo";
@@ -78,7 +78,7 @@ export function PlanSheet({ state, plan, notes }: { state: PlannerState; plan: P
 
         {terms.length > 0 && <h2 className="mb-2 mt-4 text-[12pt] font-semibold">{tr("الترمات الجاية", "Terms ahead")}</h2>}
         <div className="columns-2 gap-3">
-          {terms.map((t, i) => <Term key={t.term} planned={t} number={i + 1} />)}
+          {terms.map((t, i) => <Term key={t.term} planned={t} exams={courses.filter((c) => examTerm(c) === t.term)} number={i + 1} />)}
         </div>
 
         {done.length > 0 && (
@@ -105,7 +105,7 @@ export function PlanSheet({ state, plan, notes }: { state: PlannerState; plan: P
   );
 }
 
-function Term({ planned: t, number }: { planned: PlannedTerm; number: number }) {
+function Term({ planned: t, exams, number }: { planned: PlannedTerm; exams: Course[]; number: number }) {
   const { lang, tr, count } = useLang();
   return (
     <section className="mb-3 break-inside-avoid overflow-hidden rounded-xl border border-line">
@@ -116,10 +116,10 @@ function Term({ planned: t, number }: { planned: PlannedTerm; number: number }) 
       </h3>
       <table className="w-full text-[8.5pt]">
         <tbody>
-          {t.courses.map(({ course: c }) => (
+          {[...t.courses.map((c) => c.course), ...exams].map((c) => (
             <tr key={c.code} className="border-t border-line align-baseline first:border-0">
               <td className="w-20 py-1 ps-3 font-semibold"><bdi>{shortCode(c.code, lang)}</bdi></td>
-              <td className="py-1">{courseName(c, lang)}</td>
+              <td className="py-1">{courseName(c, lang)}{exams.includes(c) && <span className="text-warn-text"> ({tr("فاينل مؤجّل", "deferred final")})</span>}</td>
               <td className="w-8 py-1 pe-3 text-end tabular-nums text-muted">{c.hours}</td>
             </tr>
           ))}

@@ -9,7 +9,7 @@ import { unlocks } from "@/core/planner";
 import { currentTerm, deferFinal, planOf, register, setGrade } from "@/core/store";
 import { nextExamTerm, termLabel } from "@/core/terms";
 import { DegreeCard } from "@/ui/DegreeCard";
-import { DeferredFinals } from "@/ui/DeferredFinals";
+import { DeferredFinals, DeferredHours } from "@/ui/DeferredFinals";
 import { NextTerm } from "@/ui/NextTerm";
 import { DifficultyBadge, StatCard } from "@/ui/bits";
 import { CountUp } from "@/ui/motion";
@@ -118,7 +118,7 @@ export default function Home() {
         <section>
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="flex items-center gap-2 font-semibold"><CoursesIcon className="size-5 text-brand" aria-hidden />{now ? tr(`مواد ${termLabel(shown.term, lang)}`, `${termLabel(shown.term, lang)} courses`) : tr(`المقترح في ${termLabel(shown.term, lang)}`, `Recommended for ${termLabel(shown.term, lang)}`)}</h2>
-            <span className="text-sm text-muted">{count(shown.courses.length, "course")} · {count(shown.hours, "hour")}</span>
+            <span className="text-sm text-muted">{count(shown.courses.length, "course")} · {count(shown.hours, "hour")}<DeferredHours courses={courses} term={shown.term} /></span>
           </div>
           {now && <p className="mb-3 text-sm text-muted">{tr("لما النتيجة تظهر اكتب الدرجة هنا، والخطة والمعدل هيتحدّثوا لوحدهم. ولو أجّلت فاينل، هننقله للترم اللي بعده.", "When results are out, enter each grade here and the plan and GPA update. A deferred final moves to the next term.")}</p>}
           <ul className="grid gap-3 sm:grid-cols-2">

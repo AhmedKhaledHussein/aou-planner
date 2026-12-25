@@ -22,7 +22,7 @@ const loosen = (prereqs: string[], rnd: (n: number) => number) =>
   prereqs.length < 2 ? prereqs : rnd(2) ? [anyOf(...prereqs)] : [anyOf(prereqs[0], prereqs[1]), ...prereqs.slice(2)];
 
 /** Tries every set of courses in every term, with none of the search's shortcuts. */
-function bruteForce(courses: Course[], capacity: number, banned?: string, banTerms = 1, release: Record<string, number> = {}): number {
+function bruteForce(courses: Course[], capacity: number, banned?: string, banTerms = 1, release: Record<string, number> = {}, /** Hours a deferred final takes from each term. */ held: number[] = []): number {
   const all = 2 ** courses.length - 1;
   const at = (code: string) => courses.findIndex((c) => c.code === code);
   const pre = courses.map((c) => c.prereqs.map((p) => choices(p).reduce((m, code) => m | (1 << at(code)), 0)));
@@ -35,7 +35,7 @@ function bruteForce(courses: Course[], capacity: number, banned?: string, banTer
         if (terms <= banTerms && banned && set & (1 << at(banned))) continue;
         const list = courses.filter((_, i) => set & (1 << i));
         if (list.some((c) => (release[c.code] ?? 1) > terms)) continue;
-        if (list.reduce((s, c) => s + c.hours, 0) > capacity) continue;
+        if (list.reduce((s, c) => s + c.hours, held[terms - 1] ?? 0) > capacity) continue;
         if (courses.some((_, i) => set & (1 << i) && pre[i].some((any) => !(any & done)))) continue;
         next.add(done | set);
       }
@@ -178,7 +178,7 @@ describe("fastest graduation", () => {
       const free = terms.findIndex((t) => t > exam) + 1;
       const left = courses.slice(1);
       const best = bruteForce(left.map((c) => ({ ...c, prereqs: c.prereqs.filter((p) => p !== "C0" && p !== "C1") })), maxHours, undefined, 1,
-        Object.fromEntries(left.filter((c) => c.prereqs.includes("C0")).map((c) => [c.code, free])));
+        Object.fromEntries(left.filter((c) => c.prereqs.includes("C0")).map((c) => [c.code, free])), [6079, 6081, 6082].map((t) => (t === exam ? courses[0].hours : 0)));
       let last = 6079;
       for (let i = 1; i < best; i++) last = nextTerm(last, false);
       const r = recommend(state, NOW)!;
@@ -189,6 +189,7 @@ describe("fastest graduation", () => {
         for (const t of plan.terms) for (const { course, missing } of t.courses) {
           expect(missing).toEqual([]);
           expect(course.code).not.toBe("C0");
+          expect(t.hours).toBeLessThanOrEqual(t.capacity);
           if (course.prereqs.includes("C0")) expect(t.term).toBeGreaterThan(exam);
         }
       }
