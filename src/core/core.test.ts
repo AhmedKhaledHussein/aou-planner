@@ -1,0 +1,227 @@
+import { describe, expect, it } from "vitest";
+import { freshCourses, V1_DEFAULT_DONE } from "./catalog";
+import { classify, gpa, letterFor, neededFor, parseGrade, projectGpa } from "./grades";
+import { buildPlan, type Plan } from "./planner";
+import { DEFAULT_SETTINGS, freshState, fromV1, KEY, load, parseBackup } from "./storage";
+import { termAt, termLabel } from "./terms";
+import { withGrade } from "./store";
+import type { Course, Mode, PlannerState, Settings, Letter } from "./types";
+
+const NOW = new Date(2026, 11, 25);
+const SPRING_27 = 2026 * 3 + 1;
+
+const withDone = (codes: string[]) =>
+  freshCourses().map((c) => (codes.includes(c.code) ? { ...c, status: "done" as const } : c));
+const plan = (courses: Course[], settings: Partial<Settings> = {}, pins: PlannerState["pins"] = {}) =>
+  buildPlan({ courses, settings: { ...DEFAULT_SETTINGS, ...settings }, pins }, NOW);
+const where = (p: Plan, code: string) => p.terms.find((t) => t.courses.some((c) => c.course.code === code))?.term;
+const placed = (p: Plan) => p.terms.flatMap((t) => t.courses.map((c) => c.course.code));
+
+function expectValid(p: Plan, courses: Course[]) {
+  const ahead = courses.filter((c) => c.status !== "done").map((c) => c.code);
+  expect(placed(p).sort()).toEqual(ahead.sort());
+  expect(p.unplaced).toEqual([]);
+  for (const t of p.terms) {
+    expect(t.hours).toBeLessThanOrEqual(t.capacity);
+    for (const { course, missing } of t.courses) {
+      expect(missing).toEqual([]);
+      for (const pre of course.prereqs) {
+        const at = where(p, pre);
+        if (at !== undefined) expect(at).toBeLessThan(t.term);
+      }
+    }
+  }
+}
+
+describe("planner", () => {
+  const starts = { "new student": [] as string[], "after 11 courses": V1_DEFAULT_DONE };
+  for (const [name, done] of Object.entries(starts)) {
+    for (const mode of ["fast", "balanced", "gpa"] as Mode[]) {
+      for (const includeSummer of [false, true]) {
+        it(`places every remaining course: ${name}, ${mode}, summer ${includeSummer}`, () => {
+          const courses = withDone(done);
+          expectValid(plan(courses, { mode, includeSummer }), courses);
+        });
+      }
+    }
+  }
+
+  it("graduates no later in faster modes", () => {
+    for (const done of Object.values(starts)) {
+      const [fast, balanced, high] = (["fast", "balanced", "gpa"] as Mode[]).map((mode) => plan(withDone(done), { mode }).finish!);
+      expect(fast).toBeLessThanOrEqual(balanced);
+      expect(balanced).toBeLessThanOrEqual(high);
+    }
+  });
+
+  it("does not add a term for a few leftover hours", () => {
+    for (const done of Object.values(starts)) {
+      for (const mode of ["fast", "balanced"] as Mode[]) {
+        expect(plan(withDone(done), { mode }).terms.at(-1)!.hours).toBeGreaterThan(6);
+      }
+    }
+  });
+
+  it("does not put more than one hard course in a high-GPA term", () => {
+    for (const t of plan(freshCourses(), { mode: "gpa" }).terms) {
+      expect(t.courses.filter((c) => c.course.difficulty >= 4).length).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("starts after the registered term, whose courses unlock the next ones", () => {
+    const courses = withDone(V1_DEFAULT_DONE).map((c) => (c.code === "TM112" ? { ...c, status: "registered" as const } : c));
+    const p = plan(courses, { registeredTerm: SPRING_27 });
+    expect(p.terms[0]).toMatchObject({ term: SPRING_27, registered: true });
+    expect(p.start).toBe(2027 * 3);
+    expect(where(p, "TT284")!).toBeGreaterThan(SPRING_27);
+    expectValid(p, courses);
+  });
+
+  it("keeps a pinned course where it was put and moves its dependents after it", () => {
+    const courses = withDone(V1_DEFAULT_DONE);
+    const pin = 2028 * 3;
+    const p = plan(courses, {}, { M269: pin });
+    expect(where(p, "M269")).toBe(pin);
+    expect(where(p, "TM351")!).toBeGreaterThan(pin);
+    expectValid(p, courses);
+  });
+
+  it("flags a course pinned before its prerequisite", () => {
+    const p = plan(withDone(V1_DEFAULT_DONE), {}, { TM351: SPRING_27 });
+    expect(p.terms[0].courses.find((c) => c.course.code === "TM351")!.missing).toEqual(["M269"]);
+  });
+
+  it("ignores pins to terms that have passed", () => {
+    const courses = withDone(V1_DEFAULT_DONE);
+    expectValid(plan(courses, {}, { TM112: 2020 * 3 }), courses);
+  });
+
+  it("reports courses that require each other instead of looping", () => {
+    const courses = freshCourses().map((c) => (c.code === "GR118" ? { ...c, prereqs: ["GT101"] } : c.code === "GT101" ? { ...c, prereqs: ["GR118"] } : c));
+    const p = plan(courses);
+    expect(p.unplaced.map((c) => c.code).sort()).toEqual(["GR118", "GT101"]);
+    expect(p.finish).toBeNull();
+  });
+
+  it("schedules failed and withdrawn courses again", () => {
+    const courses = withDone(V1_DEFAULT_DONE).map((c) => c.code === "M110" ? { ...c, status: "failed" as const } : c.code === "TM105" ? { ...c, status: "withdrawn" as const } : c);
+    expectValid(plan(courses), courses);
+  });
+
+  it("has nothing to plan after the last course", () => {
+    expect(plan(freshCourses().map((c) => ({ ...c, status: "done" as const })))).toMatchObject({ terms: [], finish: null });
+  });
+});
+
+describe("terms", () => {
+  it("maps dates to terms and calendar years", () => {
+    expect(termLabel(termAt(NOW), "en")).toBe("Fall 2026");
+    expect(termLabel(termAt(new Date(2027, 0, 10)), "en")).toBe("Fall 2026");
+    expect(termLabel(termAt(new Date(2027, 2, 1)), "en")).toBe("Spring 2027");
+    expect(termLabel(termAt(new Date(2027, 6, 1)), "ar")).toBe("صيف 2027");
+  });
+});
+
+describe("grades", () => {
+  const graded = (hours: number, letter: Letter, status: Course["status"] = "done"): Course => ({
+    ...freshCourses()[0], code: `${hours}${letter}${status}`, hours, status, grade: { letter },
+  });
+
+  it("leaves no gaps between grades or classifications", () => {
+    expect(letterFor(89.5)).toBe("B+");
+    for (let n = 50; n <= 100; n += 0.1) expect(letterFor(n)).not.toBe("F");
+    for (let g = 2; g <= 4; g += 0.001) expect(classify(g)).not.toBe("belowMinimum");
+    expect(classify(3.665)).not.toBe("belowMinimum");
+  });
+
+  it("does not report a GPA without grades", () => {
+    expect(gpa(withDone(V1_DEFAULT_DONE))).toMatchObject({ cgpa: null, missing: 11 });
+  });
+
+  it("weights by hours and counts failures as zero", () => {
+    expect(gpa([graded(8, "A"), graded(4, "C")]).cgpa).toBe(3.33);
+    expect(gpa([graded(4, "A"), graded(4, "F", "failed")]).cgpa).toBe(2);
+  });
+
+  it("matches the worked examples in the AOU guide", () => {
+    // 8h A, 4h B+, 3h F = 46 points over 15 hours; then 90 points over 52 hours.
+    expect(gpa([graded(8, "A"), graded(4, "B+"), graded(3, "F", "failed")]).cgpa).toBe(3.07);
+    expect(gpa([graded(24, "B"), graded(12, "D"), graded(16, "F", "failed")]).cgpa).toBe(1.73);
+  });
+
+  it("rounds an exact half up", () => {
+    expect(gpa([graded(54, "C+"), graded(63, "C"), graded(3, "F", "failed")]).cgpa).toBe(2.18); // 2.175
+    expect(classify(3.665)).toBe("excellent");
+  });
+
+  it("keeps a failure in the GPA until its retake is graded", () => {
+    const retaking = [graded(4, "A"), graded(4, "F", "registered")];
+    expect(gpa(retaking).cgpa).toBe(2);
+    expect(gpa([graded(4, "A"), graded(4, "F", "withdrawn")]).cgpa).toBe(2);
+    expect(gpa([retaking[0], withGrade(retaking[1], { letter: "B" })]).cgpa).toBe(3.5);
+  });
+
+  it("replaces a failure when projecting its retake", () => {
+    expect(projectGpa([graded(4, "A"), graded(4, "F", "failed")], { "4Ffailed": "A" })).toBe(4);
+  });
+
+  it("works out the average needed for a target", () => {
+    const ahead = { ...graded(4, "A"), code: "x", status: "todo" as const, grade: undefined };
+    expect(neededFor([graded(4, "C"), ahead], 3)).toEqual({ kind: "needed", average: 4, letter: "A" });
+    expect(neededFor([graded(8, "C"), ahead], 3.5)).toEqual({ kind: "impossible", best: 2.67 });
+    expect(neededFor([graded(4, "A"), ahead], 2)).toEqual({ kind: "secured" });
+  });
+
+  it("reads marks, letters and Arabic digits", () => {
+    expect(parseGrade("٨٥")).toEqual({ numeric: 85, letter: "B+" });
+    expect(parseGrade(" b+ ")).toEqual({ letter: "B+" });
+    for (const bad of ["", "101", "-5", "E", "1e2"]) expect(parseGrade(bad)).toBeNull();
+  });
+});
+
+describe("storage", () => {
+  const v1 = (code: string, status: string, extra = {}) => ({ code, name: code, hours: 3, difficulty: "Hard", status, prerequisites: [], year: 1, semester: 1, ...extra });
+  const v1Defaults = freshCourses().map((c) => v1(c.code, V1_DEFAULT_DONE.includes(c.code) ? "Completed" : "Not Started"));
+  const memory = (entries: Record<string, string>) => {
+    const m = new Map(Object.entries(entries));
+    return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), m } as unknown as Storage & { m: Map<string, string> };
+  };
+
+  it("migrates the first version's courses, grades and settings", () => {
+    const store = memory({
+      "aou-planner-courses": JSON.stringify([
+        v1("M110", "Completed", { aouNumericGrade: 85, aouLetterGrade: "B+" }),
+        v1("X1", "Completed", { aouNumericGrade: 40 }),
+        v1("X2", "Dropped"),
+        v1("X3", "Completed", { gpaValue: 3 }),
+      ]),
+      "aou-planner-roadmap": JSON.stringify({ mode: "high-gpa", maxCredits: 15, includeSummer: true, targetGPA: 3.5 }),
+    });
+    const s = load(store);
+    expect(s.onboarded).toBe(true);
+    expect(s.settings).toMatchObject({ mode: "gpa", maxHours: 15, includeSummer: true, targetGpa: 3.5 });
+    expect(s.courses.map((c) => [c.status, c.grade?.letter])).toEqual([["done", "B+"], ["failed", "F"], ["withdrawn", undefined], ["done", "B"]]);
+    expect(store.m.has("aou-planner-courses")).toBe(true);
+  });
+
+  it("asks visitors who only have the old sample data to set up, keeping their ticks", () => {
+    const s = fromV1(v1Defaults)!;
+    expect(s.onboarded).toBe(false);
+    expect(s.courses.filter((c) => c.status === "done")).toHaveLength(11);
+  });
+
+  it("round-trips a backup and rejects damaged ones", () => {
+    const state = { ...freshState(), onboarded: true, pins: { TM112: SPRING_27 } };
+    expect(parseBackup(JSON.stringify(state))).toEqual(state);
+    expect(parseBackup("nope")).toBeNull();
+    expect(parseBackup('{"a":1}')).toBeNull();
+    expect(parseBackup(JSON.stringify({ ...state, courses: [state.courses[0], state.courses[0]] }))).toBeNull();
+    expect(parseBackup(JSON.stringify({ courses: v1Defaults }))?.courses).toHaveLength(27);
+  });
+
+  it("sets unreadable data aside instead of overwriting it", () => {
+    const store = memory({ [KEY]: "{broken" });
+    expect(load(store).onboarded).toBe(false);
+    expect(store.m.get(`${KEY}-unreadable`)).toBe("{broken");
+  });
+});
