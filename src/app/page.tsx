@@ -6,8 +6,8 @@ import { courseName, shortCode } from "@/core/catalog";
 import { classify, gpa, hoursBy, neededFor } from "@/core/grades";
 import { isExtra } from "@/core/english";
 import { unlocks } from "@/core/planner";
-import { currentTerm, planOf, register, setGrade } from "@/core/store";
-import { termLabel } from "@/core/terms";
+import { currentTerm, deferFinal, planOf, register, setGrade } from "@/core/store";
+import { nextExamTerm, termLabel } from "@/core/terms";
 import { DegreeCard } from "@/ui/DegreeCard";
 import { DeferredFinals } from "@/ui/DeferredFinals";
 import { NextTerm } from "@/ui/NextTerm";
@@ -45,6 +45,12 @@ export default function Home() {
       text: list(next.courses.map((c) => shortCode(c.course.code, lang))),
       undo,
     });
+  };
+
+  const defer = (code: string) => {
+    const exam = nextExamTerm(settings.registeredTerm ?? currentTerm(), currentTerm());
+    const undo = deferFinal(code);
+    notify("success", tr(`أجّلنا فاينل ${shortCode(code, lang)}`, `${shortCode(code, lang)} final deferred`), { text: tr(`هتمتحنه في ${termLabel(exam, lang)}.`, `You sit it in ${termLabel(exam, lang)}.`), undo });
   };
 
   const headline = !hours.remaining
@@ -114,7 +120,7 @@ export default function Home() {
             <h2 className="flex items-center gap-2 font-semibold"><CoursesIcon className="size-5 text-brand" aria-hidden />{now ? tr(`مواد ${termLabel(shown.term, lang)}`, `${termLabel(shown.term, lang)} courses`) : tr(`المقترح في ${termLabel(shown.term, lang)}`, `Recommended for ${termLabel(shown.term, lang)}`)}</h2>
             <span className="text-sm text-muted">{count(shown.courses.length, "course")} · {count(shown.hours, "hour")}</span>
           </div>
-          {now && <p className="mb-3 text-sm text-muted">{tr("لما النتيجة تظهر اكتب الدرجة هنا، والخطة والمعدل هيتحدّثوا لوحدهم.", "When results are out, enter each grade here and the plan and GPA update.")}</p>}
+          {now && <p className="mb-3 text-sm text-muted">{tr("لما النتيجة تظهر اكتب الدرجة هنا، والخطة والمعدل هيتحدّثوا لوحدهم. ولو أجّلت فاينل، هننقله للترم اللي بعده.", "When results are out, enter each grade here and the plan and GPA update. A deferred final moves to the next term.")}</p>}
           <ul className="grid gap-3 sm:grid-cols-2">
             {shown.courses.map(({ course: c }, i) => {
               const opens = unlocks(c.code, courses).filter((u) => u.status !== "done");
@@ -125,7 +131,12 @@ export default function Home() {
                     <span className="mt-1 block text-sm leading-snug">{courseName(c, lang)}</span>
                     <span className="block text-xs text-muted">{count(c.hours, "hour")}{opens.length > 0 && ` · ${tr("تفتح", "unlocks")} ${list(opens.map((u) => shortCode(u.code, lang)))}`}</span>
                   </button>
-                  {now && <GradeInput label={`${tr("درجة", "Grade for")} ${courseName(c, lang)}`} onCommit={(g) => setGrade(c.code, g)} />}
+                  {now && (
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <GradeInput label={`${tr("درجة", "Grade for")} ${courseName(c, lang)}`} onCommit={(g) => setGrade(c.code, g)} />
+                      {now.term <= currentTerm() && <button type="button" onClick={() => defer(c.code)} aria-label={tr(`أجّلت فاينل ${courseName(c, lang)}`, `I deferred the ${courseName(c, lang)} final`)} className="min-h-9 px-1 text-xs font-medium text-warn-text underline underline-offset-4">{tr("أجّلت الفاينل", "Final deferred")}</button>}
+                    </div>
+                  )}
                 </li>
               );
             })}

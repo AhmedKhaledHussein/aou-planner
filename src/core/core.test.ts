@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { freshCourses, V1_DEFAULT_DONE } from "./catalog";
+import { placeInEnglish } from "./english";
+import { recommend } from "./fastest";
 import { classify, gpa, letterFor, neededFor, parseGrade, projectGpa } from "./grades";
-import { buildPlan, missingPrereqs, type Plan } from "./planner";
+import { buildPlan, missingPrereqs, outcomeOf, termsWithExams, withMode, type Plan } from "./planner";
 import { DEFAULT_SETTINGS, freshState, fromV1, KEY, load, parseBackup } from "./storage";
-import { deferredExamTerms, termAt, termLabel } from "./terms";
+import { deferredExamTerms, nextExamTerm, termAt, termLabel } from "./terms";
 import { withGrade } from "./store";
 import type { Course, Mode, PlannerState, Settings, Letter } from "./types";
 
@@ -60,6 +62,50 @@ describe("planner", () => {
         expect(plan(withDone(done), { mode }).terms.at(-1)!.hours).toBeGreaterThan(6);
       }
     }
+  });
+
+  it("makes each style a different plan, lighter from one to the next", () => {
+    for (const done of Object.values(starts)) {
+      for (const includeSummer of [false, true]) {
+        for (const maxHours of [12, 15, 18, 21]) {
+          const base = { courses: withDone(done), pins: {}, settings: { ...DEFAULT_SETTINGS, includeSummer, maxHours } };
+          const [fast, balanced, high] = (["fast", "balanced", "gpa"] as Mode[]).map((mode) => outcomeOf(base, mode, NOW)!);
+          expect(fast.finish).toBe(recommend(base, NOW, false)!.finish);
+          expect(fast.finish).toBeLessThanOrEqual(balanced.finish);
+          expect(balanced.finish).toBeLessThan(high.finish);
+          expect(fast.hours).toBeGreaterThanOrEqual(balanced.hours);
+          // Courses of 4 and 8 hours can give both the same usual term under a lower limit. The graduation still differs.
+          expect(balanced.hours).toBeGreaterThanOrEqual(high.hours);
+          if (maxHours === DEFAULT_SETTINGS.maxHours) expect(balanced.hours).toBeGreaterThan(high.hours);
+          const terms = (mode: Mode) => JSON.stringify(plan(base.courses, { includeSummer, maxHours, mode }).terms.map((t) => t.courses.map((c) => c.course.code)));
+          expect(terms("fast")).not.toBe(terms("balanced"));
+        }
+      }
+    }
+  });
+
+  it("still shows a lighter load when prerequisites give two styles the same graduation", () => {
+    const state = placeInEnglish(freshState(), 2);
+    const [fast, balanced, high] = (["fast", "balanced", "gpa"] as Mode[]).map((mode) => outcomeOf(state, mode, NOW)!);
+    expect(balanced.finish).toBe(fast.finish);
+    expect([fast.hours, balanced.hours, high.hours]).toEqual([20, 16, 12]);
+  });
+
+  it("keeps a balanced plan to two hard courses a term", () => {
+    for (const done of Object.values(starts)) {
+      for (const t of plan(withDone(done), { mode: "balanced" }).terms) {
+        expect(t.courses.filter((c) => c.course.difficulty >= 4).length).toBeLessThanOrEqual(2);
+      }
+    }
+  });
+
+  it("lets go of a plan that is fixed from end to end when the style changes, but not of a few fixed courses", () => {
+    const base = { courses: freshCourses(), pins: {}, settings: { ...DEFAULT_SETTINGS, mode: "fast" as const } };
+    const all = Object.fromEntries(buildPlan(base, NOW).terms.flatMap((t) => t.courses.map((c) => [c.course.code, t.term])));
+    expect(withMode({ ...base, pins: all }, "gpa", NOW).pins).toEqual({});
+    expect(withMode({ ...base, pins: all }, "fast", NOW).pins).toEqual(all);
+    const one = { GT101: all.GT101 };
+    expect(withMode({ ...base, pins: one }, "gpa", NOW).pins).toEqual(one);
   });
 
   it("does not put more than one hard course in a high-GPA term", () => {
@@ -127,6 +173,17 @@ describe("planner", () => {
     expect(plan(only)).toMatchObject({ terms: [], finish: SPRING_27 + 1 });
   });
 
+  it("shows a deferred final in its own term, even a summer without courses", () => {
+    const deferred = (finalTerm: number) => freshCourses().map((c) => (c.code === "GT101" ? { ...c, status: "deferred" as const, finalTerm } : c));
+    const summer = termsWithExams(plan(deferred(SPRING_27 + 1)), deferred(SPRING_27 + 1));
+    expect(summer.map((t) => t.term).slice(0, 3)).toEqual([SPRING_27, SPRING_27 + 1, SPRING_27 + 2]);
+    expect(summer[1]).toMatchObject({ courses: [], hours: 0, exams: [{ code: "GT101" }] });
+    const regular = termsWithExams(plan(deferred(SPRING_27)), deferred(SPRING_27));
+    expect(regular[0].exams.map((c) => c.code)).toEqual(["GT101"]);
+    expect(regular[0].courses.length).toBeGreaterThan(0);
+    expect(regular.slice(1).every((t) => !t.exams.length)).toBe(true);
+  });
+
   it("has nothing to plan after the last course", () => {
     expect(plan(freshCourses().map((c) => ({ ...c, status: "done" as const })))).toMatchObject({ terms: [], finish: null });
   });
@@ -137,6 +194,11 @@ describe("terms", () => {
     expect(deferredExamTerms(SPRING_27)).toEqual([SPRING_27 + 1, SPRING_27 + 2]);
     expect(deferredExamTerms(SPRING_27 - 1)).toEqual([SPRING_27]);
     expect(deferredExamTerms(SPRING_27 + 1)).toEqual([SPRING_27 + 2]);
+  });
+
+  it("moves a deferred final to the very next term, summer or not", () => {
+    expect([SPRING_27 - 1, SPRING_27, SPRING_27 + 1].map((t) => nextExamTerm(t, t))).toEqual([SPRING_27, SPRING_27 + 1, SPRING_27 + 2]);
+    expect(nextExamTerm(SPRING_27 - 2, SPRING_27)).toBe(SPRING_27);
   });
 
   it("maps dates to terms and names them", () => {

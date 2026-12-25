@@ -28,7 +28,7 @@ export const MODE: Record<Mode, Pair> = {
 
 export const MODE_HINT: Record<Mode, Pair> = {
   fast: ["بيملا كل ترم لحد أقصى ساعات.", "Fills every term up to your hour limit."],
-  balanced: ["حمل أخف شوية، ومادتين صعبين بالكتير في الترم.", "A slightly lighter load, with at most two hard courses a term."],
+  balanced: ["حوالي تلات أرباع الحد الأقصى، ومادتين صعبين بالكتير في الترم.", "About three quarters of the limit, with at most two hard courses a term."],
   gpa: ["حوالي تلتين الحد الأقصى، ومادة صعبة واحدة في الترم.", "About two thirds of the limit, with one hard course a term."],
 };
 

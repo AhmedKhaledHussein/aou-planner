@@ -1,4 +1,5 @@
 import type { Course, Mode, PlannerState } from "./types";
+import { belowMinimum, hourLimits, officialLimit } from "./limits";
 import { isSummer, nextTerm, termAt, type TermIndex } from "./terms";
 
 export interface PlannedCourse {
@@ -26,12 +27,21 @@ export interface Plan {
   start: TermIndex;
 }
 
-/** How full a term gets, and how many hard courses may share it. */
-const MODES: Record<Mode, { load: number; maxHard: number }> = {
-  fast: { load: 1, maxHard: Infinity },
-  balanced: { load: 8 / 9, maxHard: 2 },
-  gpa: { load: 2 / 3, maxHard: 1 },
+interface Rules { load: number; maxHard: number; carry: number }
+
+/**
+ * How full a term gets, and how many hard courses may share it. Most courses are 4 or 8 hours, so
+ * a limit between 12 and 16 would always end up as 12. What a term leaves free can be used by the
+ * one after it, up to `carry` hours, which makes the limit an average: a full term, then a lighter one.
+ */
+const MODES: Record<Mode, Rules> = {
+  fast: { load: 1, maxHard: Infinity, carry: 0 },
+  balanced: { load: 7 / 9, maxHard: 2, carry: 4 },
+  gpa: { load: 2 / 3, maxHard: 1, carry: 0 },
 };
+
+/** Hours of an elective, the smallest course there is. */
+const SMALL = 3;
 
 const isHard = (c: Course) => c.difficulty >= 4;
 
@@ -89,7 +99,10 @@ function chainLengths(courses: Course[]): Map<string, number> {
   return memo;
 }
 
-type PlanInput = Pick<PlannerState, "courses" | "settings" | "pins">;
+export type PlanInput = Pick<PlannerState, "courses" | "settings" | "pins"> & {
+  /** Whether the GPA is under 2.00. Worked out from the grades unless given. */
+  low?: boolean;
+};
 /** Chooses which ready courses (most urgent first) share a term, within `room` hours. */
 type Picker = (ready: Course[], room: number, hardRoom: number, chain: Map<string, number>) => Course[];
 
@@ -146,17 +159,53 @@ export function buildPlan(state: PlanInput, now: Date): Plan {
   if (plan.finish === null || !last || last.registered || last.hours > last.capacity / 3) return plan;
 
   // The last term is nearly empty. An hour or two more in the others may save it altogether.
-  const spare = Math.ceil(state.settings.maxHours * (1 - MODES[state.settings.mode].load));
-  for (let extra = 1; extra <= Math.min(spare, 3); extra++) {
+  // More than that and a lighter style would no longer be lighter.
+  for (let extra = 1; extra <= (state.settings.mode === "fast" ? 0 : 1); extra++) {
     const shorter = attempt(extra);
     if (shorter.finish !== null && shorter.finish < plan.finish) return shorter;
   }
   return plan;
 }
 
+/**
+ * The state after choosing another style. Courses fixed one by one stay where they are, but when
+ * the whole plan is fixed (following the advice can do that) no style could change it, so it is let go.
+ */
+export function withMode<S extends PlanInput>(state: S, mode: Mode, now: Date): S {
+  const planned = buildPlan(state, now).terms.filter((t) => !t.registered).flatMap((t) => t.courses);
+  const frozen = mode !== state.settings.mode && planned.length > 0 && planned.every((c) => c.pinned);
+  return { ...state, settings: { ...state.settings, mode }, pins: frozen ? {} : state.pins };
+}
+
+/** Every term with something in it, deferred finals included. A final can fall in a term with no courses, such as a summer the student does not study in. */
+export function termsWithExams(plan: Plan, courses: Course[]): (PlannedTerm & { exams: Course[] })[] {
+  const deferred = courses.filter((c) => c.status === "deferred");
+  const empty = [...new Set(deferred.map((c) => examTerm(c)!))].filter((term) => !plan.terms.some((t) => t.term === term));
+  return [...plan.terms, ...empty.map((term) => ({ term, registered: false, courses: [], hours: 0, capacity: 0 }))]
+    .sort((a, b) => a.term - b.term)
+    .map((t) => ({ ...t, exams: deferred.filter((c) => examTerm(c) === t.term) }));
+}
+
+export interface Outcome {
+  finish: TermIndex;
+  terms: number;
+  /** Hours of a usual term, summers aside. A median: one short last term would hide the difference in an average. */
+  hours: number;
+}
+
+/** What choosing a style would lead to. Null when there is nothing to plan, or it cannot be planned. */
+export function outcomeOf(state: PlanInput, mode: Mode, now: Date): Outcome | null {
+  const plan = buildPlan(withMode(state, mode, now), now);
+  const used = plan.terms.filter((t) => t.courses.length);
+  const usual = used.filter((t) => !t.registered && !isSummer(t.term));
+  if (plan.finish === null || !usual.length) return null;
+  return { finish: plan.finish, terms: used.length, hours: usual.map((t) => t.hours).sort((a, b) => a - b)[usual.length >> 1] };
+}
+
 function schedule(state: PlanInput, now: Date, pick: Picker, extra: number): Plan {
   const { courses, settings, pins } = state;
-  const { includeSummer, maxHours, summerMaxHours } = settings;
+  const { includeSummer } = settings;
+  const low = state.low ?? belowMinimum(courses);
   const rules = MODES[settings.mode];
   const current = termAt(now);
 
@@ -184,7 +233,7 @@ function schedule(state: PlanInput, now: Date, pick: Picker, extra: number): Pla
         course, pinned: false, missing: missingPrereqs(course, courses, finished),
       })),
       hours: registered.reduce((s, c) => s + c.hours, 0),
-      capacity: isSummer(registeredTerm) ? summerMaxHours : maxHours,
+      capacity: officialLimit(registeredTerm, low),
     });
     registered.forEach((c) => finished.add(c.code));
   }
@@ -197,11 +246,14 @@ function schedule(state: PlanInput, now: Date, pick: Picker, extra: number): Pla
     return pin !== undefined && pin >= start && (includeSummer || !isSummer(pin)) ? pin : undefined;
   };
 
+  const limitOf = hourLimits(settings, start, low);
+  let carried = 0;
   // The bound only matters for pins set absurdly far away.
   for (let term = start, i = 0; left.length && i < 90; term = nextTerm(term, includeSummer), i++) {
-    const capacity = isSummer(term) ? summerMaxHours : maxHours;
+    const capacity = limitOf(term);
     deferred.forEach((c) => examTerm(c)! < term && finished.add(c.code));
-    const target = Math.min(capacity, Math.round(capacity * rules.load) + extra);
+    const share = Math.round(capacity * rules.load) + extra;
+    const target = Math.min(capacity, share + carried);
     const picked: PlannedCourse[] = left
       .filter((c) => pinOf(c) === term)
       .map((course) => ({ course, pinned: true, missing: missingPrereqs(course, courses, finished) }));
@@ -233,12 +285,13 @@ function schedule(state: PlanInput, now: Date, pick: Picker, extra: number): Pla
     if (!picked.length && !ready.length && !pinsAhead && !examsAhead) break;
     if (picked.length || !isSummer(term)) terms.push({ term, registered: false, courses: picked, hours, capacity });
 
+    if (!isSummer(term)) carried = Math.max(0, Math.min(rules.carry, carried + share - hours));
     const codes = new Set(picked.map((p) => p.course.code));
     codes.forEach((c) => finished.add(c));
     left = left.filter((c) => !codes.has(c.code));
   }
 
-  absorbTail(terms, courses, rules.maxHard);
+  absorbTail(terms, courses, rules);
   const ends = [...deferred.map((c) => examTerm(c)!), ...terms.filter((t) => t.courses.length).map((t) => t.term)];
   return { terms, unplaced: left, finish: left.length || !ends.length ? null : Math.max(...ends), start };
 }
@@ -247,12 +300,14 @@ function schedule(state: PlanInput, now: Date, pick: Picker, extra: number): Pla
  * Nobody wants an extra term for one elective: a nearly empty last term is spread
  * over the free hours of earlier ones when every course in it can move.
  */
-function absorbTail(terms: PlannedTerm[], courses: Course[], maxHard: number) {
+function absorbTail(terms: PlannedTerm[], courses: Course[], { load: share, maxHard }: Rules) {
   const tail = terms.at(-1);
   if (!tail || tail.registered || tail.hours > tail.capacity / 3 || tail.courses.some((c) => c.pinned)) return;
   const byCode = new Map(courses.map((c) => [c.code, c]));
   const termOf = new Map(terms.flatMap((t) => t.courses.map((c) => [c.course.code, t.term] as const)));
   const extra = new Map<PlannedTerm, PlannedCourse[]>();
+  // One small elective over the style's own limit is better than a term for it, but not more.
+  const limit = (t: PlannedTerm) => Math.min(t.capacity, Math.round(t.capacity * share) + SMALL);
   const load = (t: PlannedTerm) => [...t.courses, ...(extra.get(t) ?? [])].map((c) => c.course);
 
   for (const planned of tail.courses) {
@@ -261,7 +316,7 @@ function absorbTail(terms: PlannedTerm[], courses: Course[], maxHard: number) {
       const list = load(t);
       return (
         !t.registered &&
-        list.reduce((s, c) => s + c.hours, 0) + course.hours <= t.capacity &&
+        list.reduce((s, c) => s + c.hours, 0) + course.hours <= limit(t) &&
         !(isHard(course) && list.filter(isHard).length >= maxHard) &&
         course.prereqs.every((p) => {
           const pre = byCode.get(p);

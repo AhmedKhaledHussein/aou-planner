@@ -8,7 +8,7 @@ import { isOpenSlot, slotOf } from "@/core/electives";
 import { formatGrade, parseGrade } from "@/core/grades";
 import { metAfter, missingPrereqs, OPENS_AT, unlocks } from "@/core/planner";
 import { currentTerm, deleteCourse, pinCourse, planOf, saveCourse, withGrade } from "@/core/store";
-import { deferredExamTerms, nextTerm, termLabel } from "@/core/terms";
+import { deferredExamTerms, nextExamTerm, nextTerm, termLabel } from "@/core/terms";
 import type { Course, Difficulty, PlannerState, Status } from "@/core/types";
 import { CourseAbout } from "./CourseAbout";
 import { MarkLetter, Segmented } from "./controls";
@@ -118,12 +118,14 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
 
   // A course already registered is deferred from that term. Otherwise its final may also be the current term's.
   const from = state.settings.registeredTerm ?? currentTerm();
+  const nextExam = nextExamTerm(from, currentTerm());
   const exams = [...new Set([
+    nextExam,
     ...(course?.finalTerm === undefined ? [] : [course.finalTerm]),
     ...(course?.status === "registered" ? [] : [currentTerm()]),
     ...deferredExamTerms(from),
   ])].sort((a, b) => a - b);
-  const exam = draft.finalTerm ?? exams[0];
+  const exam = draft.finalTerm ?? nextExam;
 
   const save = () => {
     const code = draft.code.trim();

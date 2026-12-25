@@ -4,21 +4,23 @@ import { DndContext, DragOverlay, MouseSensor, TouchSensor, useDraggable, useDro
 import { clsx } from "clsx";
 import { useState, type CSSProperties } from "react";
 import { EXTRA, courseName, shortCode } from "@/core/catalog";
-import { externalPrereqs, metAfter, missingPrereqs, type PlannedCourse, type PlannedTerm } from "@/core/planner";
-import { clearPins, currentTerm, pinCourse, planOf, updateSettings } from "@/core/store";
+import { LIMIT } from "@/core/limits";
+import { externalPrereqs, metAfter, missingPrereqs, termsWithExams, type PlannedCourse, type PlannedTerm } from "@/core/planner";
+import { clearPins, currentTerm, pinCourse, planOf, setMode, updateSettings } from "@/core/store";
 import { isSummer, nextTerm, termLabel } from "@/core/terms";
 import type { Course, Mode } from "@/core/types";
 import { Block } from "@/ui/Block";
-import { DeferredNote } from "@/ui/DeferredFinals";
 import { Stepper } from "@/ui/controls";
 import { useOpenCourse } from "@/ui/CourseDialog";
 import { MODE, MODE_HINT } from "@/ui/labels";
+import { HourLimit } from "@/ui/HourLimit";
+import { ModeOutcome } from "@/ui/ModeOutcome";
 import { courseTransition, glide } from "@/ui/motion";
 import { PlanSheet, printAs } from "@/ui/PlanSheet";
 import { notify } from "@/ui/notify";
 import { useLang } from "@/ui/prefs";
 import { usePlannerState } from "@/ui/Shell";
-import { PrinterIcon, RocketIcon, ScalesIcon, TargetIcon, WarningIcon } from "@/ui/icons";
+import { HourglassIcon, PrinterIcon, RocketIcon, ScalesIcon, TargetIcon, WarningIcon } from "@/ui/icons";
 
 const MODES: { id: Mode; icon: typeof RocketIcon; color: string }[] = [
   { id: "fast", icon: RocketIcon, color: "from-orange-500 to-red-500" },
@@ -116,22 +118,23 @@ export default function PlanPage() {
             const active = settings.mode === id;
             return (
               <label key={id} style={{ "--i": i } as CSSProperties} className={clsx("lift rise group relative flex items-start gap-3 overflow-hidden rounded-[18px] border bg-surface p-4 pt-5 max-sm:flex-col max-sm:items-center max-sm:gap-2 max-sm:px-1.5 max-sm:pb-3 max-sm:text-center has-focus-visible:outline-2 has-focus-visible:outline-brand", active ? "border-brand shadow-lg ring-2 shadow-brand/10 ring-brand/20" : "border-line hover:border-brand/50")}>
-                <input type="radio" name="mode" className="sr-only" checked={active} onChange={() => set({ mode: id })} />
+                <input type="radio" name="mode" className="sr-only" checked={active} onChange={() => glide(() => setMode(id))} />
                 <span aria-hidden className={clsx("absolute inset-x-0 top-0 h-1 bg-linear-to-r", color)} />
                 <span className={clsx("grid size-10 shrink-0 place-items-center rounded-xl bg-linear-to-br text-white shadow-md transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110", color)}><Icon className="size-5" aria-hidden /></span>
                 <span>
                   <b className={clsx("block text-sm font-semibold", active && "text-brand")}>{tr(...MODE[id])}</b>
                   <span className="mt-0.5 block text-xs leading-relaxed text-muted max-sm:sr-only">{tr(...MODE_HINT[id])}</span>
+                  <ModeOutcome state={state} mode={id} className="max-sm:sr-only" />
                 </span>
               </label>
             );
           })}
         </div>
-        <p aria-hidden className="mt-2.5 px-1 text-xs text-muted sm:hidden">{tr(...MODE_HINT[settings.mode])}</p>
+        <div aria-hidden className="mt-2.5 px-1 text-xs text-muted sm:hidden">{tr(...MODE_HINT[settings.mode])}<ModeOutcome state={state} mode={settings.mode} /></div>
         <div className="panel rise mt-3 flex flex-col gap-3 p-4 text-sm sm:flex-row sm:flex-wrap sm:items-end sm:gap-x-8 sm:gap-y-5">
           <div className="max-sm:flex max-sm:items-center max-sm:justify-between">
             <p className="font-medium sm:mb-1.5">{tr("أقصى ساعات في الترم", "Most hours in a term")}</p>
-            <Stepper label={tr("أقصى ساعات في الترم", "Most hours in a term")} value={settings.maxHours} min={9} max={24} onChange={(maxHours) => set({ maxHours })} />
+            <Stepper label={tr("أقصى ساعات في الترم", "Most hours in a term")} value={settings.maxHours} min={9} max={LIMIT.regular} onChange={(maxHours) => set({ maxHours })} />
           </div>
           <label className="max-sm:flex max-sm:items-center max-sm:justify-between">
             <span className="block font-medium sm:mb-1.5">{tr("ابدأ الخطة من", "Start planning from")}</span>
@@ -148,14 +151,14 @@ export default function PlanPage() {
           {settings.includeSummer && (
             <div className="max-sm:flex max-sm:items-center max-sm:justify-between">
               <p className="font-medium sm:mb-1.5">{tr("أقصى ساعات في الترم الصيفي", "Most hours in summer")}</p>
-              <Stepper label={tr("أقصى ساعات في الترم الصيفي", "Most hours in summer")} value={settings.summerMaxHours} min={3} max={18} onChange={(summerMaxHours) => set({ summerMaxHours })} />
+              <Stepper label={tr("أقصى ساعات في الترم الصيفي", "Most hours in summer")} value={settings.summerMaxHours} min={3} max={LIMIT.summer} onChange={(summerMaxHours) => set({ summerMaxHours })} />
             </div>
           )}
+          <HourLimit state={state} className="w-full" />
         </div>
       </section>
 
       {notes.map((n) => <Notice key={n}>{n}</Notice>)}
-      <DeferredNote courses={courses} className="mt-4 rounded-2xl px-4 py-3 text-sm" />
 
       <div className="mt-6 flex min-h-11 flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">
@@ -172,8 +175,8 @@ export default function PlanPage() {
         onDragCancel={() => setDragging(null)}
       >
         <ol className="mt-3 space-y-3">
-          {plan.terms.map((t, i) => (
-            <TermRow key={t.term} index={i} planned={t} blocked={!!dragging && !t.registered && blockers(dragging, t.term).length > 0} />
+          {termsWithExams(plan, courses).map((t, i) => (
+            <TermRow key={t.term} index={i} planned={t} exams={t.exams} blocked={!!dragging && !t.registered && blockers(dragging, t.term).length > 0} />
           ))}
           {lastTerm && !lastTerm.registered && dragging && (
             <TermRow planned={{ term: nextTerm(lastTerm.term, settings.includeSummer), registered: false, courses: [], hours: 0, capacity: settings.maxHours }} blocked={false} />
@@ -207,9 +210,12 @@ function Notice({ children }: { children: React.ReactNode }) {
   );
 }
 
-function TermRow({ planned: t, blocked, index = 0 }: { planned: PlannedTerm; blocked: boolean; index?: number }) {
+function TermRow({ planned: t, exams = [], blocked, index = 0 }: { planned: PlannedTerm; exams?: Course[]; blocked: boolean; index?: number }) {
   const { lang, tr, count } = useLang();
-  const { setNodeRef, isOver } = useDroppable({ id: String(t.term), disabled: t.registered });
+  // Such a term is only here for an exam. Courses cannot be put in it.
+  const examOnly = t.capacity === 0;
+  const open = useOpenCourse();
+  const { setNodeRef, isOver } = useDroppable({ id: String(t.term), disabled: t.registered || examOnly });
   const over = t.hours > t.capacity;
   const hard = t.courses.filter((c) => c.course.difficulty >= 4).length;
   return (
@@ -219,18 +225,30 @@ function TermRow({ planned: t, blocked, index = 0 }: { planned: PlannedTerm; blo
           {termLabel(t.term, lang)}
           {t.registered && <span className="ms-2 text-xs font-medium rounded-full bg-brand-soft px-2 py-0.5 text-brand">{tr("مسجّل دلوقتي", "Registered")}</span>}
         </h2>
-        <p className={clsx("text-sm", over ? "font-semibold text-bad" : "text-muted")}>
+        {!examOnly && <p className={clsx("text-sm", over ? "font-semibold text-bad" : "text-muted")}>
           {tr(`${t.hours} من ${t.capacity} ساعة`, `${t.hours} of ${t.capacity} hours`)}
           {over && tr("، أكتر من الحد", ", over the limit")}
           {hard > 1 && ` · ${tr(`${count(hard, "course")} ${hard === 2 ? "صعبين" : "صعبة"}`, `${hard} hard courses`)}`}
-        </p>
+        </p>}
       </div>
-      <span aria-hidden className="mb-3 block h-1.5 overflow-hidden rounded-full bg-sunken sm:hidden">
+      {!examOnly && <><span aria-hidden className="mb-3 block h-1.5 overflow-hidden rounded-full bg-sunken sm:hidden">
         <span className={clsx("block h-full rounded-full", over ? "bg-bad" : "bg-brand/70")} style={{ width: `${Math.min(100, (t.hours / t.capacity) * 100)}%` }} />
       </span>
       <div className={clsx("track h-16 max-sm:flex max-sm:h-auto max-sm:min-h-12 max-sm:flex-col max-sm:gap-1.5 max-sm:bg-transparent! max-sm:bg-none!", isOver && (blocked ? "outline-2 outline-bad" : "outline-2 outline-brand"))} style={{ "--units": Math.max(t.capacity, t.hours) } as CSSProperties}>
         {t.courses.map((c) => <DraggableBlock key={c.course.code} planned={c} fixed={t.registered} />)}
-      </div>
+      </div></>}
+      {exams.length > 0 && (
+        <ul className={clsx("flex flex-wrap gap-2", !examOnly && "mt-3")}>
+          {exams.map((c) => (
+            <li key={c.code} className="min-w-0 max-sm:w-full">
+              <button type="button" onClick={() => open(c.code)} className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-warn/40 bg-warn-soft px-3 py-1.5 text-start text-sm text-warn-text">
+                <HourglassIcon className="size-4 shrink-0" aria-hidden />
+                <span className="min-w-0"><b className="font-semibold">{tr("فاينل مؤجّل", "Deferred final")}: <bdi>{shortCode(c.code, lang)}</bdi></b><span className="block text-xs">{courseName(c, lang)}</span></span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </li>
   );
 }

@@ -6,18 +6,21 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { courseName, shortCode } from "@/core/catalog";
 import { checkExempt, ENGLISH, isExempt, isExtra, placeInEnglish, type EnglishLevel } from "@/core/english";
 import { classify, gpa, hoursBy } from "@/core/grades";
+import { belowMinimum, LIMIT, officialLimit } from "@/core/limits";
 import { missingPrereqs, OPENS_AT, unlocks } from "@/core/planner";
 import { KEY } from "@/core/storage";
-import { adviceOf, askToKeep, currentTerm, saveCourse, planOf, setGrade, setState, updateSettings } from "@/core/store";
+import { adviceOf, askToKeep, currentTerm, saveCourse, planOf, setGrade, setMode, setState, updateSettings } from "@/core/store";
 import { deferredExamTerms, termLabel } from "@/core/terms";
 import type { Course, Mode, PlannerState, Status } from "@/core/types";
 import { GradeInput, Stepper } from "./controls";
 import { electivesFor, isOpenSlot, slotOf } from "@/core/electives";
 import { ElectiveDialog } from "./ElectivePicker";
 import { NoGrade, useLevels } from "./EnglishLevel";
+import { HourLimit } from "./HourLimit";
 import { CapIcon, CheckIcon, CoursesIcon, DevicesIcon, GpaIcon, HourglassIcon, LockIcon, RocketIcon, ScalesIcon, SparkIcon, TargetIcon, type Icon } from "./icons";
 import { CLASS, MODE, MODE_HINT } from "./labels";
 import { Logo } from "./Logo";
+import { ModeOutcome } from "./ModeOutcome";
 import { CountUp } from "./motion";
 import { PreparingArt } from "./PreparingArt";
 import { useLang } from "./prefs";
@@ -191,6 +194,8 @@ export function Onboarding({ state }: { state: PlannerState }) {
   ].filter((g) => g.courses.length);
   const later = fresh ? courses.filter((c) => c.year === 1 && !isExtra(c) && c.status !== "done" && !ready(c)) : [];
   const registered = courses.filter((c) => c.status === "registered");
+  const taking = registered.reduce((n, c) => n + c.hours, 0);
+  const most = officialLimit(now, belowMinimum(courses));
   const exams = [now, ...deferredExamTerms(now)];
 
   const page: Record<(typeof ASKING)[number], { title: string; hint: string; body: ReactNode }> = {
@@ -352,8 +357,13 @@ export function Onboarding({ state }: { state: PlannerState }) {
       body: (
         <>
           <p aria-live="polite" className={clsx("mb-3 text-sm font-medium", registered.length ? "text-brand" : "text-muted")}>
-            {registered.length ? `${count(registered.length, "course")} · ${count(registered.reduce((n, c) => n + c.hours, 0), "hour")}` : tr("لسه ماخترتش حاجة", "Nothing chosen yet")}
+            {registered.length ? `${count(registered.length, "course")} · ${count(taking, "hour")}` : tr("لسه ماخترتش حاجة", "Nothing chosen yet")}
           </p>
+          {taking > most && (
+            <p role="alert" className="mb-3 rounded-xl bg-warn-soft px-3.5 py-3 text-sm text-warn-text">
+              {tr(`ده أكتر من حد الجامعة، ${count(most, "hour")}. الزيادة مسموحة في ترم التخرّج بس، وبموافقة.`, `This is over the university's limit of ${count(most, "hour")}. More is only allowed in your graduating term, with approval.`)}
+            </p>
+          )}
           {!open.length && <Empty />}
           <div className="space-y-6">
             {openGroups.map((g) => (
@@ -393,12 +403,12 @@ export function Onboarding({ state }: { state: PlannerState }) {
       body: (
         <div className="space-y-4">
           <div role="radiogroup" aria-label={tr("نوع الخطة", "Plan style")} className="grid gap-2 md:grid-cols-3">
-            {MODES.map(({ id, icon }) => <Choice key={id} name="mode" checked={settings.mode === id} onPick={() => updateSettings({ mode: id })} icon={icon} title={tr(...MODE[id])} text={tr(...MODE_HINT[id])} />)}
+            {MODES.map(({ id, icon }) => <Choice key={id} name="mode" checked={settings.mode === id} onPick={() => setMode(id)} icon={icon} title={tr(...MODE[id])} text={tr(...MODE_HINT[id])}><ModeOutcome state={state} mode={id} /></Choice>)}
           </div>
           <div className="panel divide-y divide-line px-4">
             <div className="flex min-h-16 items-center justify-between gap-4 py-2.5">
               <span className="text-sm font-medium">{tr("أقصى ساعات في الترم", "Most hours in a term")}</span>
-              <Stepper label={tr("أقصى ساعات في الترم", "Most hours in a term")} value={settings.maxHours} min={9} max={24} onChange={(maxHours) => updateSettings({ maxHours })} />
+              <Stepper label={tr("أقصى ساعات في الترم", "Most hours in a term")} value={settings.maxHours} min={9} max={LIMIT.regular} onChange={(maxHours) => updateSettings({ maxHours })} />
             </div>
             <label className="flex min-h-16 items-center justify-between gap-4 py-2.5 text-sm font-medium">
               {tr("بدرس في الترم الصيفي", "I take summer terms")}
@@ -407,9 +417,10 @@ export function Onboarding({ state }: { state: PlannerState }) {
             {settings.includeSummer && (
               <div className="flex min-h-16 items-center justify-between gap-4 py-2.5">
                 <span className="text-sm font-medium">{tr("أقصى ساعات في الترم الصيفي", "Most hours in summer")}</span>
-                <Stepper label={tr("أقصى ساعات في الترم الصيفي", "Most hours in summer")} value={settings.summerMaxHours} min={3} max={18} onChange={(summerMaxHours) => updateSettings({ summerMaxHours })} />
+                <Stepper label={tr("أقصى ساعات في الترم الصيفي", "Most hours in summer")} value={settings.summerMaxHours} min={3} max={LIMIT.summer} onChange={(summerMaxHours) => updateSettings({ summerMaxHours })} />
               </div>
             )}
+            <HourLimit state={state} className="py-3" />
             <label className="flex min-h-16 items-center gap-4 py-2.5 text-sm font-medium">
               <span className="shrink-0">{tr("المعدل اللي عايزه", "Target GPA")}</span>
               <input type="range" min={2} max={4} step={0.05} value={settings.targetGpa} onChange={(e) => updateSettings({ targetGpa: Number(e.target.value) })} className="h-11 min-w-0 flex-1 accent-brand" />
@@ -582,12 +593,12 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   return <section role="radiogroup" aria-label={title}><h2 className="mb-2 text-sm font-semibold">{title}</h2>{children}</section>;
 }
 
-function Choice({ name, checked, onPick, icon: Glyph, mark, title, text }: { name: string; checked: boolean; onPick: () => void; icon: Icon; /** Shown in place of the icon. */ mark?: string; title: string; text?: string }) {
+function Choice({ name, checked, onPick, icon: Glyph, mark, title, text, children }: { name: string; checked: boolean; onPick: () => void; icon: Icon; /** Shown in place of the icon. */ mark?: string; title: string; text?: string; children?: ReactNode }) {
   return (
     <label className={clsx("relative flex items-start gap-3 rounded-2xl border p-4 transition-[background-color,border-color,scale] duration-200 active:scale-[0.98] has-focus-visible:outline-2 has-focus-visible:outline-brand", checked ? "border-brand bg-brand-soft" : "border-line bg-surface hover:bg-sunken")}>
       <input type="radio" name={name} className="sr-only" checked={checked} onChange={onPick} />
       <span className={clsx("grid size-10 shrink-0 place-items-center rounded-xl", checked ? "bg-brand text-brand-ink" : "bg-sunken text-muted")}>{mark ? <b className="text-lg font-bold tabular-nums">{mark}</b> : <Glyph className="size-5" />}</span>
-      <span className="min-w-0 flex-1 self-center"><b className="block text-sm font-semibold">{title}</b>{text && <span className="mt-0.5 block text-xs leading-relaxed text-muted">{text}</span>}</span>
+      <span className="min-w-0 flex-1 self-center"><b className="block text-sm font-semibold">{title}</b>{text && <span className="mt-0.5 block text-xs leading-relaxed text-muted">{text}</span>}{children}</span>
       {checked && <CheckIcon className="size-4 shrink-0 self-center text-brand" />}
     </label>
   );

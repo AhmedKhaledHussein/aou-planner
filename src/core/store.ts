@@ -3,10 +3,10 @@
 import { useSyncExternalStore } from "react";
 import { follow, ifFailed, recommend, type FailureImpact, type Recommendation } from "./fastest";
 import { checkExempt } from "./english";
-import { buildPlan, type Plan } from "./planner";
+import { buildPlan, withMode, type Plan } from "./planner";
 import { freshState, KEY, load } from "./storage";
-import { termAt } from "./terms";
-import type { Course, Grade, PlannerState, Settings } from "./types";
+import { nextExamTerm, termAt } from "./terms";
+import type { Course, Grade, Mode, PlannerState, Settings } from "./types";
 
 let state: PlannerState | null = null;
 /** The saved text `state` was read from or written as. */
@@ -184,6 +184,13 @@ export const setGrade = (code: string, grade: Grade | undefined) =>
     }),
   );
 
+/** Leaves the final of a registered course for the next term. An earlier failure stands until the retake is graded. */
+export const deferFinal = (code: string) =>
+  setState((s) => {
+    const finalTerm = nextExamTerm(s.settings.registeredTerm ?? currentTerm(), currentTerm());
+    return tidy({ ...s, courses: s.courses.map((c) => (c.code === code ? { ...c, status: "deferred" as const, finalTerm } : c)) });
+  });
+
 export const register = (codes: string[], term: number) =>
   setState((s) => ({
     ...s,
@@ -194,6 +201,8 @@ export const register = (codes: string[], term: number) =>
 
 export const pinCourse = (code: string, term: number | null) =>
   setState((s) => ({ ...s, pins: term === null ? without(s.pins, [code]) : { ...s.pins, [code]: term } }));
+
+export const setMode = (mode: Mode) => setState((s) => withMode(s, mode, new Date()));
 
 export const clearPins = () => setState((s) => ({ ...s, pins: {} }));
 

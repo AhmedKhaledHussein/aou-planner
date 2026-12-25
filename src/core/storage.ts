@@ -1,13 +1,14 @@
 import { z } from "zod";
 import { EXTRA, freshCourses, V1_DEFAULT_DONE } from "./catalog";
 import { letterFor, SCALE } from "./grades";
+import { LIMIT } from "./limits";
 import type { Course, Difficulty, Grade, PlannerState, Settings, Status } from "./types";
 
 export const DEFAULT_SETTINGS: Settings = {
   mode: "balanced",
-  maxHours: 18,
+  maxHours: LIMIT.regular,
   includeSummer: false,
-  summerMaxHours: 8,
+  summerMaxHours: LIMIT.summer,
   targetGpa: 3,
 };
 
@@ -42,9 +43,10 @@ const stateSchema = z.object({
   courses: z.array(courseSchema).max(300).refine(uniqueCodes, "duplicate course codes"),
   settings: z.object({
     mode: z.enum(["fast", "balanced", "gpa"]),
-    maxHours: z.number().int().min(3).max(40),
+    // Higher values could be chosen before the university's limits were known here.
+    maxHours: z.number().int().min(3).max(40).transform((n) => Math.min(n, LIMIT.regular)),
     includeSummer: z.boolean(),
-    summerMaxHours: z.number().int().min(3).max(40),
+    summerMaxHours: z.number().int().min(3).max(40).transform((n) => Math.min(n, LIMIT.summer)),
     targetGpa: z.number().min(0).max(4),
     registeredTerm: z.number().int().optional(),
     startTerm: z.number().int().optional(),
@@ -140,7 +142,7 @@ export function fromV1(rawCourses: unknown, rawRoadmap?: unknown): PlannerState 
     settings: {
       ...DEFAULT_SETTINGS,
       mode: V1_MODE[r.mode ?? ""] ?? DEFAULT_SETTINGS.mode,
-      maxHours: r.maxCredits ? clamp(r.maxCredits, 9, 24) : DEFAULT_SETTINGS.maxHours,
+      maxHours: r.maxCredits ? clamp(r.maxCredits, 9, LIMIT.regular) : DEFAULT_SETTINGS.maxHours,
       includeSummer: r.includeSummer ?? false,
       targetGpa: r.targetGPA ?? DEFAULT_SETTINGS.targetGpa,
     },
