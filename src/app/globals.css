@@ -324,7 +324,7 @@ details[open]::details-content {
   --dock-top: calc(var(--dock-h) + var(--dock-gap));
 }
 @media (max-height: 480px) {
-  :root { --dock-h: 48px; }
+  :root { --dock-h: 50px; }
 }
 @media (pointer: coarse) {
   /* Gone while typing, so whatever sits on it comes down. */
@@ -335,13 +335,66 @@ details[open]::details-content {
   :root { --dock-h: 0px; }
 }
 .layer-tabs {
-  height: var(--dock-h);
+  position: fixed;
+  z-index: 20;
+  inset-inline: 12px;
   bottom: var(--dock-gap);
+  height: var(--dock-h);
+  margin-inline: auto;
 }
-/* The page fades out beneath the bar instead of showing around its edges. */
-.dock-fade {
-  height: calc(var(--dock-top) + 20px);
-  background: linear-gradient(to top, var(--bg) 35%, transparent);
+.glass-dock {
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  transition: transform 0.28s var(--spring);
+}
+/* Drawn back while reading down a page. */
+.glass-dock-back { transform: translateY(4px) scale(0.93); }
+/* Glisse makes the glass and the lens; this gives them the planner's size and colours. */
+html .glass-dock .lg-tab-bar {
+  --lg-tab-width: min(92px, calc((100vw - 34px) / 4));
+  --lg-tab-height: 56px;
+  --lg-tab-inset: 4px;
+  --lg-blur: 14px;
+  --lg-tab-bend: 0.06;
+  --lg-tab-dispersion: 0;
+  --lg-lens-grow-x: 4px;
+  --lg-lens-grow-y: 4px;
+  --lg-foreground: color-mix(in srgb, var(--ink) 78%, transparent);
+  --lg-ring: var(--brand);
+  --lg-field-glass: rgb(255 255 255 / 0.68);
+  --lg-field-outline: rgb(37 99 235 / 0.18);
+  --lg-tab-selected: #1d4ed8;
+  --lg-tab-selection: rgb(37 99 235 / 0.13);
+  --lg-lens: rgb(37 99 235 / 0.1);
+  pointer-events: auto;
+  box-shadow: 0 12px 34px rgb(15 23 42 / 0.2);
+}
+html.dark .glass-dock .lg-tab-bar {
+  --lg-field-glass: rgb(28 30 38 / 0.66);
+  --lg-field-outline: rgb(160 200 255 / 0.2);
+  --lg-tab-selected: #6cb6ff;
+  --lg-tab-selection: transparent;
+  --lg-tab-well: rgb(10 132 255 / 0.22);
+  --lg-lens: rgb(10 132 255 / 0.2);
+  box-shadow: 0 12px 34px rgb(0 0 0 / 0.5);
+}
+html .glass-dock .lg-tab-bar :is(.lg-tab, .lg-tab-copy) {
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.glass-dock .lg-tab-icon > svg {
+  width: 24px;
+  height: 24px;
+}
+@media (max-height: 480px) {
+  html .glass-dock .lg-tab-bar { --lg-tab-width: 104px; --lg-tab-height: 42px; }
+  html .glass-dock .lg-tab-bar :is(.lg-tab, .lg-tab-copy) { flex-direction: row; gap: 6px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  html .glass-dock .lg-tab-bar { --lg-field-glass: var(--surface); }
 }
 @keyframes tab-hop {
   40% { translate: 0 -3px; scale: 1.12; }
@@ -351,7 +404,8 @@ details[open]::details-content {
 /* Fixed bars keep their own layer, so travelling courses pass beneath them. */
 .layer-side { view-transition-name: app-side; }
 .layer-head { view-transition-name: app-head; }
-.layer-tabs { view-transition-name: app-tabs; }
+/* Only while something travels: a lasting name would cut the glass off from the page behind it. */
+html:active-view-transition .layer-tabs { view-transition-name: app-tabs; }
 [data-sonner-toaster] { view-transition-name: app-notices; font-family: inherit !important; }
 ::view-transition { pointer-events: none; }
 ::view-transition-group(*) {

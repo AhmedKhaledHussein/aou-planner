@@ -28,10 +28,10 @@ function apply() {
   const theme = getTheme();
   root.lang = lang;
   root.dir = lang === "ar" ? "rtl" : "ltr";
-  root.classList.toggle(
-    "dark",
-    theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches),
-  );
+  const dark = theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+  root.classList.toggle("dark", dark);
+  // Read by glisse, which would otherwise follow the device.
+  root.dataset.theme = dark ? "dark" : "light";
 }
 
 function onChange() {

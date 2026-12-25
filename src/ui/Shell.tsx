@@ -3,16 +3,17 @@
 import { clsx } from "clsx";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createContext, useContext, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { Toaster } from "sonner";
 import { usePlanner, useSaveFailed } from "@/core/store";
 import type { PlannerState } from "@/core/types";
 import { CourseDialogProvider } from "./CourseDialog";
+import { Dock, type DockLink } from "./Dock";
 import { DemoTag, Footer } from "./Footer";
 import { Onboarding } from "./Onboarding";
 import { glide } from "./motion";
 import { setLang, toggleTheme, useCollapsed, useLang } from "./prefs";
-import { CoursesIcon, HomeIcon, MoonIcon, PlanIcon, SettingsIcon, SunIcon, type Icon } from "./icons";
+import { CoursesIcon, HomeIcon, MoonIcon, PlanIcon, SettingsIcon, SunIcon } from "./icons";
 import { Logo } from "./Logo";
 import { Sidebar } from "./Sidebar";
 import { PlanFromLink } from "./Transfer";
@@ -26,7 +27,7 @@ export function usePlannerState(): PlannerState {
   return s;
 }
 
-const LINKS: { href: string; icon: Icon; ar: string; en: string; short?: [string, string] }[] = [
+const LINKS: DockLink[] = [
   { href: "/", icon: HomeIcon, ar: "الرئيسية", en: "Home" },
   { href: "/plan", icon: PlanIcon, ar: "خطتي", en: "My plan" },
   { href: "/courses", icon: CoursesIcon, ar: "موادي ودرجاتي", en: "Courses & grades", short: ["موادي", "Courses"] },
@@ -40,7 +41,6 @@ export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { lang, tr } = useLang();
   const ready = !!state?.onboarded;
-  const active = LINKS.findIndex((l) => l.href === path);
 
   return (
     <>
@@ -100,26 +100,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </div>
 
       {ready && (
-        <>
-          <div aria-hidden className="dock-fade pointer-events-none fixed inset-x-0 bottom-0 z-10 lg:hidden print:hidden" />
-          <nav aria-label={tr("الرئيسي", "Main")} className="layer-tabs fixed inset-x-3 z-20 mx-auto grid max-w-md grid-cols-4 rounded-[22px] border border-line bg-surface p-1.5 shadow-[0_10px_30px_-8px_rgb(15_23_42/0.28)] short:rounded-2xl short:p-1 lg:hidden dark:shadow-[0_10px_30px_-8px_rgb(0_0_0/0.8)] print:hidden">
-            {active >= 0 && (
-              <span aria-hidden className="absolute inset-1.5 short:inset-1">
-                <span className="absolute inset-y-0 start-(--at) w-1/4 rounded-2xl bg-brand-soft transition-[inset-inline-start] duration-400 ease-(--spring) short:rounded-xl" style={{ "--at": `${active * 25}%` } as CSSProperties} />
-              </span>
-            )}
-            {LINKS.map(({ href, icon: Icon, ar, en, short = [ar, en] }) => {
-              const on = path === href;
-              return (
-                <Link key={href} href={href} aria-current={on ? "page" : undefined} aria-label={tr(ar, en)}
-                  className={clsx("relative flex min-w-0 before:absolute before:inset-x-0 before:-inset-y-1.5 flex-col items-center justify-center gap-1 rounded-2xl text-[11px] leading-none transition-[color,scale] duration-200 active:scale-95 short:flex-row short:gap-1.5", on ? "font-semibold text-brand" : "font-medium text-muted")}>
-                  <Icon className={clsx("size-6 shrink-0 short:size-5", on && "tab-hop")} aria-hidden />
-                  <span className="max-w-full truncate leading-normal">{tr(...short)}</span>
-                </Link>
-              );
-            })}
-          </nav>
-        </>
+        <Dock links={LINKS} path={path} />
       )}
       <Toaster
         dir={lang === "ar" ? "rtl" : "ltr"}
