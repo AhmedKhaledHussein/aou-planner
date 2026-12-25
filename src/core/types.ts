@@ -10,6 +10,9 @@ export interface Grade {
   numeric?: number;
 }
 
+/** The majors of the Faculty of Computer Studies: Computer Science, Artificial Intelligence, Data Science, Cyber Security and Web Development. */
+export type Major = "cs" | "ai" | "ds" | "cyber" | "web";
+
 /** The elective places of the study plan, by the code each has until a course is chosen. */
 export type ElectiveSlot = "University Elective" | "Faculty Elective" | "Faculty Elective 2";
 
@@ -34,6 +37,8 @@ export interface Course {
 }
 
 export interface Settings {
+  /** Whose study plan the courses follow. Undefined = not chosen, which is Computer Science, the only one there was at first. */
+  major?: Major;
   mode: Mode;
   /** Hours a term may hold. Choosing a mode sets it (see limits.ts), and the student can change it after. */
   maxHours: number;
@@ -59,4 +64,6 @@ export interface PlannerState {
   settings: Settings;
   /** Course code → term index the student fixed it to. */
   pins: Record<string, number>;
+  /** Courses of an earlier major that the present one leaves out, kept with their grades in case the student goes back. */
+  aside?: Course[];
 }

@@ -9,6 +9,7 @@ import { setState } from "@/core/store";
 import { downloadBackup } from "@/ui/backup";
 import { TONES } from "@/ui/bits";
 import { notify } from "@/ui/notify";
+import { MajorSelect } from "@/ui/MajorSelect";
 import { useLevels } from "@/ui/EnglishLevel";
 import { Segmented } from "@/ui/controls";
 import { setLang, setTheme, useLang, useTheme, type Lang, type Theme } from "@/ui/prefs";
@@ -16,7 +17,7 @@ import { TransferButton } from "@/ui/Transfer";
 import { forgetPlace } from "@/ui/Onboarding";
 import { RestoreButton } from "@/ui/RestoreButton";
 import { usePlannerState } from "@/ui/Shell";
-import { AppearanceIcon, BackupIcon, CalculatorIcon, CapIcon, DevicesIcon, DownloadIcon, LanguageIcon, TrashIcon, type Icon } from "@/ui/icons";
+import { AppearanceIcon, BackupIcon, CalculatorIcon, CapIcon, CoursesIcon, DevicesIcon, DownloadIcon, LanguageIcon, TrashIcon, type Icon } from "@/ui/icons";
 
 export default function SettingsPage() {
   const state = usePlannerState();
@@ -47,6 +48,9 @@ export default function SettingsPage() {
         <Row icon={AppearanceIcon} title={tr("الشكل", "Appearance")}>
           <Segmented<Theme> label={tr("الشكل", "Appearance")} value={theme} onChange={setTheme}
             options={[{ value: "system", label: tr("زي الجهاز", "Match device") }, { value: "light", label: tr("فاتح", "Light") }, { value: "dark", label: tr("غامق", "Dark") }]} />
+        </Row>
+        <Row icon={CoursesIcon} title={tr("التخصص", "Major")} hint={tr("المواد المشتركة بتفضل بدرجاتها لما تغيّر تخصصك.", "Courses in both majors keep their grades when you change.")}>
+          <MajorSelect state={state} />
         </Row>
         <Row icon={CapIcon} title={tr("مستوى الإنجليزي", "English level")} hint={tr("اللي طلعت فيه في اختبار تحديد المستوى. المستويات 1 و2 و3 مش محسوبة في المعدل ولا في الساعات.", "Your placement test result. Levels 1, 2 and 3 count in neither your GPA nor your hours.")}>
           <select className="field" aria-label={tr("مستوى الإنجليزي", "English level")} value={state.settings.english ?? ""} onChange={(e) => changeEnglish(e.target.value)}>

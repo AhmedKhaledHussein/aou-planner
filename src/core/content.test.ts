@@ -1,11 +1,11 @@
 import { expect, it } from "vitest";
-import { freshCourses } from "./catalog";
+import { freshCourses, MAJORS } from "./catalog";
 import data from "./content.json";
 import { contentOf } from "./content";
 
-const real = freshCourses().filter((c) => !c.code.includes("Elective"));
+const real = [...new Map(MAJORS.flatMap((m) => freshCourses(m)).map((c) => [c.code, c])).values()].filter((c) => !c.code.includes("Elective"));
 
-it("describes every course of the plan except the electives, once", () => {
+it("describes every course of every plan except the electives, once", () => {
   expect(data.map((c) => c.code).sort()).toEqual(real.map((c) => c.code).sort());
   expect(contentOf("University Elective")).toBeUndefined();
 });

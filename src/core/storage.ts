@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EXTRA, freshCourses, V1_DEFAULT_DONE } from "./catalog";
+import { EXTRA, freshCourses, MAJORS, V1_DEFAULT_DONE } from "./catalog";
 import { letterFor, SCALE } from "./grades";
 import { LIMIT, MODE_HOURS } from "./limits";
 import type { Course, Difficulty, Grade, PlannerState, Settings, Status } from "./types";
@@ -43,6 +43,7 @@ const stateSchema = z.object({
   onboarded: z.boolean(),
   courses: z.array(courseSchema).max(300).refine(uniqueCodes, "duplicate course codes"),
   settings: z.object({
+    major: z.enum(MAJORS).optional(),
     mode: z.enum(["fast", "balanced", "gpa"]),
     // Higher values could be chosen before the university's limits were known here.
     maxHours: z.number().int().min(3).max(40).transform((n) => Math.min(n, LIMIT.regular)),
@@ -56,6 +57,7 @@ const stateSchema = z.object({
     rules: z.literal(2021).optional(),
   }),
   pins: z.record(z.string(), z.number().int()),
+  aside: z.array(courseSchema).max(300).optional(),
 });
 
 /**
@@ -203,9 +205,11 @@ export function salvage(data: unknown): PlannerState | null {
     courses: z.array(z.unknown()),
     settings: z.record(z.string(), z.unknown()).catch({}),
     pins: z.record(z.string(), z.unknown()).catch({}),
+    aside: stateSchema.shape.aside.catch(undefined),
   }).safeParse(data);
   if (!outer.success) return null;
-  const official = new Map([...EXTRA, ...freshCourses()].map((c) => [c.code, c]));
+  const major = z.enum(MAJORS).safeParse(outer.data.settings.major).data;
+  const official = new Map([...EXTRA, ...freshCourses(major)].map((c) => [c.code, c]));
   const seen = new Set<string>();
   const courses = outer.data.courses.flatMap((raw): Course[] => {
     if (!raw || typeof raw !== "object" || !("code" in raw) || typeof raw.code !== "string" || seen.has(raw.code)) return [];
@@ -228,7 +232,7 @@ export function salvage(data: unknown): PlannerState | null {
   const pins = Object.entries(outer.data.pins).filter(([, t]) => Number.isInteger(t));
   const whole = stateSchema.safeParse({
     version: 2, onboarded: outer.data.onboarded, courses,
-    settings: { ...DEFAULT_SETTINGS, ...(outer.data.settings.exact !== true && OLD_HOURS), rules: undefined, ...Object.fromEntries(settings) }, pins: Object.fromEntries(pins),
+    settings: { ...DEFAULT_SETTINGS, ...(outer.data.settings.exact !== true && OLD_HOURS), rules: undefined, ...Object.fromEntries(settings) }, pins: Object.fromEntries(pins), aside: outer.data.aside,
   });
   return whole.success ? upgrade(whole.data) : null;
 }

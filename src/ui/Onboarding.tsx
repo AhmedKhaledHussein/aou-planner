@@ -3,10 +3,11 @@
 import { clsx } from "clsx";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { courseName, shortCode } from "@/core/catalog";
+import { courseName, MAJORS, shortCode } from "@/core/catalog";
 import { checkExempt, ENGLISH, isExempt, isExtra, placeInEnglish, type EnglishLevel } from "@/core/english";
 import { classify, gpa, hoursBy } from "@/core/grades";
 import { belowMinimum, LIMIT, officialLimit } from "@/core/limits";
+import { changeMajor } from "@/core/major";
 import { missingPrereqs, OPENS_AT, unlocks } from "@/core/planner";
 import { KEY } from "@/core/storage";
 import { adviceOf, askToKeep, currentTerm, saveCourse, planOf, setGrade, setMode, setState, updateSettings } from "@/core/store";
@@ -14,12 +15,12 @@ import { deferredExamTerms, termLabel } from "@/core/terms";
 import type { Course, Mode, PlannerState, Status } from "@/core/types";
 import { GradeInput, Stepper } from "./controls";
 import { choices } from "@/core/prereqs";
-import { electivesFor, isOpenSlot, slotOf } from "@/core/electives";
+import { electivesFor, isOpenElective, isOpenSlot, slotOf } from "@/core/electives";
 import { ElectiveDialog } from "./ElectivePicker";
 import { NoGrade, useLevels } from "./EnglishLevel";
 import { HourLimit } from "./HourLimit";
 import { CapIcon, CheckIcon, CoursesIcon, DevicesIcon, GpaIcon, HourglassIcon, LockIcon, RocketIcon, ScalesIcon, SparkIcon, TargetIcon, type Icon } from "./icons";
-import { CLASS, MODE, MODE_HINT } from "./labels";
+import { CLASS, MAJOR, MAJOR_HINT, MAJOR_MARK, MODE, MODE_HINT } from "./labels";
 import { Logo } from "./Logo";
 import { ModeOutcome } from "./ModeOutcome";
 import { CountUp } from "./motion";
@@ -180,7 +181,7 @@ export function Onboarding({ state }: { state: PlannerState }) {
   const ready = (c: Pick<Course, "prereqs">) => !missingPrereqs(c as Course, courses).length;
   // An elective place with nothing to put in it yet is not open either.
   const reachable = courses.filter((c) => c.status !== "done" && ready(c) &&
-    (!isOpenSlot(c) || c.status !== "todo" || electivesFor(slotOf(c)!).some((e) => e.listed && ready({ prereqs: e.prereqs ?? [] }))));
+    (!isOpenSlot(c) || c.status !== "todo" || electivesFor(slotOf(c)!).some((e) => e.listed && isOpenElective(e, courses))));
   const fresh = isNew(state);
   const open = reachable.filter((c) => c.status !== "deferred");
   const own = (c: Course) => !fresh || at(c) === FIRST_TERM || c.code === placed;
@@ -215,9 +216,18 @@ export function Onboarding({ state }: { state: PlannerState }) {
             <Choice name="faculty" checked onPick={() => {}} icon={CoursesIcon} title={tr("كلية الدراسات الحاسوبية", "Faculty of Computer Studies")} />
           </Group>
           <Group title={tr("التخصص", "Major")}>
-            <Choice name="major" checked onPick={() => {}} icon={CapIcon} title={tr("علوم الحاسب", "Computer Science")} text={tr(`${count(hoursBy(courses).total, "hour")} على 4 سنين`, `${count(hoursBy(courses).total, "hour")} over 4 years`)} />
+            <div className="grid gap-2 sm:grid-cols-2">
+              {MAJORS.map((id) => (
+                <Choice key={id} name="major" checked={settings.major === id} mark={MAJOR_MARK[id]} icon={CapIcon} title={tr(...MAJOR[id])} text={tr(...MAJOR_HINT[id])}
+                  onPick={() => {
+                    setState((s) => changeMajor(unregister(s), id));
+                    // The terms before the student's own have to be ticked again in the new plan.
+                    setPlace((p) => ({ ...p, filled: 0 }));
+                  }} />
+              ))}
+            </div>
           </Group>
-          <p className="flex items-center gap-2 text-sm text-muted"><SparkIcon className="size-4 shrink-0 text-warn" aria-hidden />{tr("ده المتاح دلوقتي، وباقي الكليات والتخصصات قريب.", "This is what is available now. More faculties and majors are coming soon.")}</p>
+          <p className="flex items-center gap-2 text-sm text-muted"><SparkIcon className="size-4 shrink-0 text-warn" aria-hidden />{tr(`كل خطة ${count(hoursBy(courses).total, "hour")} على 4 سنين، والسنة الأولى واحدة في الكل. باقي الكليات قريب.`, `Each plan is ${count(hoursBy(courses).total, "hour")} over 4 years, and all share the first year. More faculties are coming soon.`)}</p>
         </div>
       ),
     },
@@ -460,7 +470,7 @@ export function Onboarding({ state }: { state: PlannerState }) {
             {unnamed.length > 0 ? <span className="text-warn-text">{tr("حدّد مادتك الاختيارية الأول", "Choose your elective first")}</span> : number >= 3 && !fresh && tr(`${hours.done} من ${hours.total} ساعة خلصت`, `${hours.done} of ${hours.total} hours done`)}
           </p>
           <button type="button" className="btn btn-quiet" onClick={() => go(-1)}>{tr("رجوع", "Back")}</button>
-          <button type="button" className="btn btn-main" disabled={unnamed.length > 0 || (step === "level" && !level) || (step === "english" && !place.english)} onClick={() => go(1)}>
+          <button type="button" className="btn btn-main" disabled={unnamed.length > 0 || (step === "faculty" && !settings.major) || (step === "level" && !level) || (step === "english" && !place.english)} onClick={() => go(1)}>
             {step === "taste" ? tr("جهّز خطتي", "Prepare my plan") : tr("اللي بعده", "Next")}
           </button>
         </div>
@@ -604,7 +614,7 @@ function Choice({ name, checked, onPick, icon: Glyph, mark, title, text, childre
   return (
     <label className={clsx("relative flex items-start gap-3 rounded-2xl border p-4 transition-[background-color,border-color,scale] duration-200 active:scale-[0.98] has-focus-visible:outline-2 has-focus-visible:outline-brand", checked ? "border-brand bg-brand-soft" : "border-line bg-surface hover:bg-sunken")}>
       <input type="radio" name={name} className="sr-only" checked={checked} onChange={onPick} />
-      <span className={clsx("grid size-10 shrink-0 place-items-center rounded-xl", checked ? "bg-brand text-brand-ink" : "bg-sunken text-muted")}>{mark ? <b className="text-lg font-bold tabular-nums">{mark}</b> : <Glyph className="size-5" />}</span>
+      <span className={clsx("grid size-10 shrink-0 place-items-center rounded-xl", checked ? "bg-brand text-brand-ink" : "bg-sunken text-muted")}>{mark ? <b className={clsx("font-bold tabular-nums", mark.length > 1 ? "text-sm" : "text-lg")}>{mark}</b> : <Glyph className="size-5" />}</span>
       <span className="min-w-0 flex-1 self-center"><b className="block text-sm font-semibold">{title}</b>{text && <span className="mt-0.5 block text-xs leading-relaxed text-muted">{text}</span>}{children}</span>
       {checked && <CheckIcon className="size-4 shrink-0 self-center text-brand" />}
     </label>

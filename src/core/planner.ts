@@ -29,7 +29,7 @@ export interface Plan {
   start: TermIndex;
 }
 
-/** How many hard courses may share a term. How full a term gets is the student's own limit, which each style sets when chosen. */
+/** How many hard courses may share a term, unless one more graduates sooner. How full a term gets is the student's own limit, which each style sets when chosen. */
 const MAX_HARD: Record<Mode, number> = { fast: Infinity, balanced: 2, gpa: 1 };
 
 const isHard = (c: Course) => c.difficulty >= 4;
@@ -46,7 +46,7 @@ export const examTerm = (c: Course): TermIndex | null => (c.status === "deferred
  * A prerequisite counts as met when it is finished, or failed with a mark that opens the next courses, or when it is not one of the
  * student's courses at all (EL099, for a student the placement test put above it).
  */
-export function missingPrereqs(course: Course, courses: Course[], finished?: Set<string>): string[] {
+export function missingPrereqs(course: Pick<Course, "code" | "prereqs">, courses: Course[], finished?: Set<string>): string[] {
   const known = new Map(courses.map((c) => [c.code, c]));
   return course.prereqs.filter((p) => {
     const found = choices(p).flatMap((c) => known.get(c) ?? []);
@@ -154,12 +154,18 @@ const byFill: Picker = (ready, room, hardRoom, chain) => {
 
 const earlier = (a: Plan, b: Plan) => ((b.finish ?? Infinity) < (a.finish ?? Infinity) ? b : a);
 
-/** No way of filling terms always wins, so each is tried and the earliest graduation is kept. */
+/**
+ * No way of filling terms always wins, so each is tried and the earliest graduation is kept.
+ * One more hard course may share a term only when that graduates sooner: a major with many of them
+ * would otherwise end in terms holding a single small course.
+ */
 export function buildPlan(state: PlanInput, now: Date): Plan {
   const either = state.courses.some((c) => c.status !== "done" && c.prereqs.some((p) => choices(p).length > 1));
-  return (either ? HURRY : HURRY.slice(0, 1))
-    .flatMap((hurry) => [byUrgency, byFill].map((pick) => schedule(state, now, pick, hurry)))
+  const best = (maxHard: number) => (either ? HURRY : HURRY.slice(0, 1))
+    .flatMap((hurry) => [byUrgency, byFill].map((pick) => schedule(state, now, pick, hurry, maxHard)))
     .reduce(earlier);
+  const maxHard = MAX_HARD[state.settings.mode];
+  return maxHard === Infinity ? best(maxHard) : earlier(best(maxHard), best(maxHard + 1));
 }
 
 /**
@@ -198,11 +204,10 @@ export function outcomeOf(state: PlanInput, mode: Mode, now: Date): Outcome | nu
   return { finish: plan.finish, terms: used.length, hours: chosen.settings.maxHours };
 }
 
-function schedule(state: PlanInput, now: Date, pick: Picker, hurry: Hurry): Plan {
+function schedule(state: PlanInput, now: Date, pick: Picker, hurry: Hurry, maxHard: number): Plan {
   const { courses, settings, pins } = state;
   const { includeSummer } = settings;
   const low = state.low ?? belowMinimum(courses);
-  const maxHard = MAX_HARD[settings.mode];
   const current = termAt(now);
 
   const finished = new Set(courses.filter((c) => c.status === "done").map((c) => c.code));

@@ -2905,5 +2905,580 @@
     "url": "https://www.arabou.edu.kw/admission/Documents/FCS%20-Programme%20Specification%20ITC.pdf"
    }
   ]
+ },
+ {
+  "code": "MT141",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "The basics of statistics and data analysis for AI students: probability, random variables, distributions, confidence intervals and hypothesis testing.",
+   "ar": "أساسيات الإحصاء وتحليل البيانات لطلبة الذكاء الاصطناعي: الاحتمالات والمتغيرات العشوائية والتوزيعات وفترات الثقة واختبار الفروض."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الوصف من كتالوج الجامعة. لسه مالقيناش قايمة شباتر المادة.",
+   "en": "This description comes from the university catalogue. No list of its chapters was found yet."
+  },
+  "units": [],
+  "videos": [],
+  "sources": [
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "TM270",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "An introduction to artificial intelligence: symbolic AI, game playing, planning, optimization and the basics of neural networks, using AI libraries.",
+   "ar": "مدخل للذكاء الاصطناعي: الـ symbolic AI والألعاب والتخطيط والـ optimization وأساسيات الشبكات العصبية، مع مكتبات بايثون."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الوصف من كتالوج الجامعة. لسه مالقيناش قايمة شباتر المادة.",
+   "en": "This description comes from the university catalogue. No list of its chapters was found yet."
+  },
+  "units": [],
+  "videos": [],
+  "sources": [
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "TM271",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "Machine learning algorithms in practice: regression, classification, clustering, SVMs, dimensionality reduction and neural networks. Assumes linear algebra, statistics and Python.",
+   "ar": "خوارزميات تعلم الآلة عملي: الـ regression والـ classification والـ clustering والـ SVM وتقليل الأبعاد والشبكات العصبية. محتاجة جبر خطي وإحصاء وبايثون."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الوصف من كتالوج الجامعة. لسه مالقيناش قايمة شباتر المادة.",
+   "en": "This description comes from the university catalogue. No list of its chapters was found yet."
+  },
+  "units": [],
+  "videos": [],
+  "sources": [
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "TM275",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "The fundamentals of parallel and distributed computing: concurrency, communication between processes, the client server model and models of parallel machines.",
+   "ar": "أساسيات الحوسبة المتوازية والموزعة: التزامن والتواصل بين العمليات ونموذج الـ client server ونماذج الأجهزة المتوازية."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الوصف من كتالوج الجامعة. لسه مالقيناش قايمة شباتر المادة.",
+   "en": "This description comes from the university catalogue. No list of its chapters was found yet."
+  },
+  "units": [],
+  "videos": [],
+  "sources": [
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "TM276",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "How software teams work: Waterfall, the V model, Spiral, RUP, agile and lean, and how to choose the method that suits a situation.",
+   "ar": "إزاي فرق البرمجة بتشتغل: Waterfall وV model وSpiral وRUP والـ agile والـ lean، وتختار المنهجية المناسبة لكل موقف."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الوصف من كتالوج الجامعة. لسه مالقيناش قايمة شباتر المادة.",
+   "en": "This description comes from the university catalogue. No list of its chapters was found yet."
+  },
+  "units": [],
+  "videos": [],
+  "sources": [
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "TM340",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "How computers understand human language: text processing, parsing, text classification, language modelling, word representations and sentiment analysis.",
+   "ar": "إزاي الكمبيوتر يفهم لغة البشر: معالجة النصوص والـ parsing وتصنيف النصوص والـ language modelling وتمثيل معاني الكلمات وتحليل المشاعر."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الوصف من كتالوج الجامعة. لسه مالقيناش قايمة شباتر المادة.",
+   "en": "This description comes from the university catalogue. No list of its chapters was found yet."
+  },
+  "units": [],
+  "videos": [],
+  "sources": [
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "TM341",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "How computers understand images: image processing techniques, then deep neural networks, used to build computer vision applications.",
+   "ar": "إزاي الكمبيوتر يفهم الصور: تقنيات معالجة الصور، وبعدها الشبكات العصبية العميقة، وتبني بيهم تطبيقات رؤية حاسوبية."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الوصف من كتالوج الجامعة. لسه مالقيناش قايمة شباتر المادة.",
+   "en": "This description comes from the university catalogue. No list of its chapters was found yet."
+  },
+  "units": [],
+  "videos": [],
+  "sources": [
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "M140",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "A practical introduction to statistics: summarising data, relationships, probability, sampling, hypothesis testing and estimation, with some R.",
+   "ar": "مقدمة عملية في الإحصاء: تلخيص البيانات والعلاقات بينها والاحتمالات والعينات واختبار الفروض والتقدير، مع لغة R."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الوصف من كتالوج الجامعة. لسه مالقيناش قايمة شباتر المادة.",
+   "en": "This description comes from the university catalogue. No list of its chapters was found yet."
+  },
+  "units": [],
+  "videos": [],
+  "sources": [
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "M218",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "Designing a relational database from an entity-relationship diagram to a working system, writing complex SQL queries and securing the data.",
+   "ar": "تصميم قاعدة بيانات علائقية من الـ ER diagram لحد التنفيذ، وكتابة استعلامات SQL معقدة، وتأمين البيانات."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الوصف من كتالوج الجامعة. لسه مالقيناش قايمة شباتر المادة.",
+   "en": "This description comes from the university catalogue. No list of its chapters was found yet."
+  },
+  "units": [],
+  "videos": [],
+  "sources": [
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "MT248",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "Statistical modelling and data analysis with Minitab: random variables, distributions, hypothesis testing, and linear and multiple regression.",
+   "ar": "النمذجة الإحصائية وتحليل البيانات ببرنامج Minitab: المتغيرات العشوائية والتوزيعات واختبار الفروض والانحدار الخطي والمتعدد."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الوصف من كتالوج الجامعة. لسه مالقيناش قايمة شباتر المادة.",
+   "en": "This description comes from the university catalogue. No list of its chapters was found yet."
+  },
+  "units": [],
+  "videos": [],
+  "sources": [
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "M238",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "Telling stories with data: finding datasets, drawing out what matters and presenting it in visuals that suit each audience.",
+   "ar": "إزاي تحكي قصة بالبيانات: تلاقي الـ datasets وتطلّع منها المعلومة وتعرضها برسومات مناسبة لكل جمهور."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الوصف من كتالوج الجامعة. لسه مالقيناش قايمة شباتر المادة.",
+   "en": "This description comes from the university catalogue. No list of its chapters was found yet."
+  },
+  "units": [],
+  "videos": [],
+  "sources": [
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "MST224",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "Mathematical methods for real problems: differential equations, calculus of several variables, vector calculus and Fourier series.",
+   "ar": "طرق رياضية لحل مسائل حقيقية: المعادلات التفاضلية والتفاضل لأكتر من متغير والـ vector calculus ومتسلسلات فورييه."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الوصف من كتالوج الجامعة. لسه مالقيناش قايمة شباتر المادة.",
+   "en": "This description comes from the university catalogue. No list of its chapters was found yet."
+  },
+  "units": [],
+  "videos": [],
+  "sources": [
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "MT249",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "Modern applied statistics: time series and forecasting with ARIMA, multivariate analysis and Bayesian statistics, using software such as SPSS and WinBUGS.",
+   "ar": "إحصاء تطبيقي حديث: السلاسل الزمنية والتوقع بـ ARIMA، والتحليل متعدد المتغيرات، والإحصاء البايزي، ببرامج زي SPSS وWinBUGS."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الوصف من كتالوج الجامعة. لسه مالقيناش قايمة شباتر المادة.",
+   "en": "This description comes from the university catalogue. No list of its chapters was found yet."
+  },
+  "units": [],
+  "videos": [],
+  "sources": [
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "M348",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "Building statistical models of large datasets: linear and generalised linear models, in R with Jupyter notebooks.",
+   "ar": "بناء نماذج إحصائية على بيانات كبيرة: الـ linear models والـ generalised linear models، بلغة R وJupyter notebooks."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الوصف من كتالوج الجامعة. لسه مالقيناش قايمة شباتر المادة.",
+   "en": "This description comes from the university catalogue. No list of its chapters was found yet."
+  },
+  "units": [],
+  "videos": [],
+  "sources": [
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "TM129",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "A practical taste of three areas: robotics, networking and operating systems.",
+   "ar": "تجربة عملية لتلات مجالات: الروبوتات والشبكات وأنظمة التشغيل."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الوصف من كتالوج الجامعة. لسه مالقيناش قايمة شباتر المادة.",
+   "en": "This description comes from the university catalogue. No list of its chapters was found yet."
+  },
+  "units": [],
+  "videos": [],
+  "sources": [
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "T216A",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "The first half of Cisco networking: introduction to networks, and routing and switching essentials, with hands-on LAN and WAN configuration.",
+   "ar": "النص الأول من شبكات سيسكو: مقدمة الشبكات وأساسيات الـ routing والـ switching، مع تدريب عملي على إعداد LAN وWAN."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الوصف من كتالوج الجامعة. لسه مالقيناش قايمة شباتر المادة.",
+   "en": "This description comes from the university catalogue. No list of its chapters was found yet."
+  },
+  "units": [],
+  "videos": [],
+  "sources": [
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "T216B",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "The second half of Cisco networking: scaling networks and connecting them, with hands-on practice on Cisco equipment.",
+   "ar": "النص التاني من شبكات سيسكو: توسيع الشبكات وربطها ببعض، مع تدريب عملي على أجهزة سيسكو."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الوصف من كتالوج الجامعة. لسه مالقيناش قايمة شباتر المادة.",
+   "en": "This description comes from the university catalogue. No list of its chapters was found yet."
+  },
+  "units": [],
+  "videos": [],
+  "sources": [
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "TM256",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "Security of operating systems, infrastructure and applications, the foundations of digital forensics, and the legal and ethical side.",
+   "ar": "أمن أنظمة التشغيل والبنية التحتية والتطبيقات، وأساسيات الـ digital forensics، والجانب القانوني والأخلاقي."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الوصف من كتالوج الجامعة. لسه مالقيناش قايمة شباتر المادة.",
+   "en": "This description comes from the university catalogue. No list of its chapters was found yet."
+  },
+  "units": [],
+  "videos": [],
+  "sources": [
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "TM311",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "The work of a security analyst in an organization: policies and standards, regular vulnerability assessment and responding to incidents.",
+   "ar": "شغل محلل الأمن في المؤسسة: السياسات والمعايير وتقييم الثغرات بشكل دوري والتعامل مع الحوادث الأمنية."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الوصف من كتالوج الجامعة. لسه مالقيناش قايمة شباتر المادة.",
+   "en": "This description comes from the university catalogue. No list of its chapters was found yet."
+  },
+  "units": [],
+  "videos": [],
+  "sources": [
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "TM359",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "The stages of ethical penetration testing: planning, reconnaissance, network mapping, vulnerability assessment, exploitation and what follows it.",
+   "ar": "مراحل اختبار الاختراق الأخلاقي: التخطيط والاستطلاع ومسح الشبكة وتقييم الثغرات واستغلالها وما بعد الاستغلال."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الوصف من كتالوج الجامعة. لسه مالقيناش قايمة شباتر المادة.",
+   "en": "This description comes from the university catalogue. No list of its chapters was found yet."
+  },
+  "units": [],
+  "videos": [],
+  "sources": [
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "T318",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "Threats to networks, symmetric and asymmetric encryption, securing wireless, cloud and internet traffic, and managing the risks.",
+   "ar": "تهديدات الشبكات وطرق التشفير المتماثل وغير المتماثل، وتأمين الـ wireless والـ cloud والإنترنت، وإدارة المخاطر."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الوصف من كتالوج الجامعة. لسه مالقيناش قايمة شباتر المادة.",
+   "en": "This description comes from the university catalogue. No list of its chapters was found yet."
+  },
+  "units": [],
+  "videos": [],
+  "sources": [
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "M252",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "Building complete sites and apps: JavaScript in the browser, PHP and MySQL on the server and hybrid mobile apps, up to a full online shop.",
+   "ar": "بناء مواقع وتطبيقات كاملة: JavaScript في المتصفح وPHP وMySQL على السيرفر، وتطبيقات موبايل hybrid، لحد متجر إلكتروني كامل."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الوصف من كتالوج الجامعة. لسه مالقيناش قايمة شباتر المادة.",
+   "en": "This description comes from the university catalogue. No list of its chapters was found yet."
+  },
+  "units": [],
+  "videos": [],
+  "sources": [
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "TM254",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "Project management and service management in IT, along with databases and team working.",
+   "ar": "إدارة المشاريع وإدارة الخدمات في مجال تقنية المعلومات، ومعاهم قواعد البيانات والشغل في فريق."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الوصف من كتالوج الجامعة. لسه مالقيناش قايمة شباتر المادة.",
+   "en": "This description comes from the university catalogue. No list of its chapters was found yet."
+  },
+  "units": [],
+  "videos": [],
+  "sources": [
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "TM352",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "How web services and the cloud work, the business case for them, and developing mobile applications that use them.",
+   "ar": "إزاي خدمات الويب والسحابة بتشتغل، ومتى الشركات تحتاجها، وتطوير تطبيقات موبايل مربوطة بيها."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الوصف من كتالوج الجامعة. لسه مالقيناش قايمة شباتر المادة.",
+   "en": "This description comes from the university catalogue. No list of its chapters was found yet."
+  },
+  "units": [],
+  "videos": [],
+  "sources": [
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "TM356",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "Designing products that are easy and enjoyable, starting from the user: analysis, design and evaluation, with a practical project of your choice.",
+   "ar": "تصميم منتجات سهلة وممتعة بتبدأ من المستخدم: تحليل وتصميم وتقييم، ومشروع عملي في موضوع تختاره."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الوصف من كتالوج الجامعة. لسه مالقيناش قايمة شباتر المادة.",
+   "en": "This description comes from the university catalogue. No list of its chapters was found yet."
+  },
+  "units": [],
+  "videos": [],
+  "sources": [
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
  }
 ]
