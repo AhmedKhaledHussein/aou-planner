@@ -16,7 +16,7 @@ import { MarkLetter, Segmented } from "./controls";
 import { DIFFICULTY, STATUS } from "./labels";
 import { notify } from "./notify";
 import { useLang } from "./prefs";
-import { Failures } from "./Failures";
+import { Failures, RetakeStatus } from "./Failures";
 import { IfFailed } from "./IfFailed";
 import { ElectivePicker } from "./ElectivePicker";
 import { CloseIcon } from "./icons";
@@ -138,6 +138,13 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
   const retaken = draft.status === "failed" && (course?.status === "registered" || course?.status === "deferred");
   const failed = fails ?? (course ? failsOf(course) : 0) + (retaken ? 1 : 0);
 
+  /** The failure stays as it was told, mark included, whatever became of the retake. */
+  const retake = (status: Status) => {
+    const typed = draft.status === "failed" ? parseGrade(grade) : null;
+    setFails(Math.max(failed, 1));
+    patch({ status, ...(status !== "failed" && typed?.letter === "F" && { grade: typed }) });
+  };
+
   const save = () => {
     const code = draft.code.trim();
     if (!code) return setError(tr("اكتب رمز المادة.", "Enter a course code."));
@@ -153,7 +160,7 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
       if (parsed === null) return setError(tr("الدرجة رقم من 0 لـ 100 أو تقدير زي B+‎.", "A grade is a number from 0 to 100, or a letter such as B+."));
       if (next.status === "failed") next = withGrade(next, parsed?.letter === "F" ? parsed : { letter: "F" });
       else next = withGrade(next, parsed);
-    } else if (!(course?.grade?.letter === "F" && (next.status === "registered" || next.status === "withdrawn" || next.status === "deferred"))) {
+    } else if (!(next.grade?.letter === "F" && (next.status === "registered" || next.status === "withdrawn" || next.status === "deferred"))) {
       // Retaking or dropping a failed course does not erase the failure.
       next = withGrade(next, undefined);
     }
@@ -338,6 +345,7 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
               )}
             </div>
           )}
+          {(draft.status === "failed" || (failed > 0 && (draft.status === "registered" || draft.status === "deferred"))) && <RetakeStatus course={draft} onChange={retake} />}
           {draft.status === "deferred" && (
             <label className="block">
               <span className={label}>{tr("هتمتحن الفاينل في", "You will sit the final in")}</span>

@@ -19,7 +19,7 @@ import { electivesFor, isOpenElective, isOpenSlot, slotOf } from "@/core/electiv
 import { DeferredHours } from "./DeferredFinals";
 import { ElectiveDialog } from "./ElectivePicker";
 import { NoGrade, useLevels } from "./EnglishLevel";
-import { Failures } from "./Failures";
+import { Failures, RetakeStatus } from "./Failures";
 import { HourLimit } from "./HourLimit";
 import { CapIcon, CheckIcon, CoursesIcon, DevicesIcon, GpaIcon, HourglassIcon, LockIcon, RocketIcon, ScalesIcon, SparkIcon, TargetIcon, type Icon } from "./icons";
 import { CLASS, MAJOR, MAJOR_HINT, MAJOR_MARK, MODE, MODE_HINT } from "./labels";
@@ -371,11 +371,6 @@ export function Onboarding({ state }: { state: PlannerState }) {
             );
             // The failure stands whatever became of the retake.
             const retake = (status: Status) => change(c.code, ({ finalTerm, ...x }) => withFails({ ...x, status, ...(status === "deferred" && { finalTerm: finalTerm ?? exams[0] }) }, failsOf(x)));
-            const retakes: [Status, string][] = [
-              ["failed", tr("لسه ماسجّلتهاش تاني", "Not retaken yet")],
-              ["registered", tr("مسجّلها الترم ده", "Retaking it this term")],
-              ["deferred", tr("سجّلتها وأجّلت الفاينل", "Retook it, final deferred")],
-            ];
             return (
               <div key={c.code} role="group" aria-label={courseName(c, lang)} className="rounded-2xl border border-line bg-surface p-3">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -394,19 +389,7 @@ export function Onboarding({ state }: { state: PlannerState }) {
                   </div>
                 )}
                 {(failed || deferred) && <div className="mt-3 border-t border-line pt-2">{failures(c)}</div>}
-                {failed && (
-                  <fieldset className="mt-2 border-t border-line pt-3">
-                    <legend className="float-start mb-2 w-full text-sm font-medium">{tr("وضعها إيه دلوقتي؟", "Where does it stand now?")}</legend>
-                    <div className="clear-both grid gap-2 sm:grid-cols-3">
-                      {retakes.map(([status, text]) => (
-                        <label key={status} className={clsx("flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-sm font-medium transition-colors has-focus-visible:outline-2 has-focus-visible:outline-brand", c.status === status ? "border-brand bg-brand-soft text-brand" : "border-line bg-surface hover:bg-sunken")}>
-                          <input type="radio" name={`retake-${c.code}`} className="size-4 shrink-0 accent-brand" checked={c.status === status} onChange={() => retake(status)} />
-                          {text}
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                )}
+                {failed && <div className="mt-2 border-t border-line pt-3"><RetakeStatus course={c} onChange={retake} /></div>}
                 {deferred && (
                   <label className="mt-3 flex items-center justify-between gap-4 border-t border-line pt-3 text-xs text-muted">
                     {tr("هتمتحنه في", "You will sit it in")}
