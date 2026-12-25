@@ -21,7 +21,8 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
         <label
           key={o.value}
           className={clsx(
-            "flex min-h-9 flex-1 items-center justify-center whitespace-nowrap rounded-xl px-3 text-sm font-medium transition-[background-color,color,box-shadow] duration-200 has-focus-visible:outline-2 has-focus-visible:outline-brand",
+            "flex min-h-10 flex-1 items-center justify-center whitespace-nowrap rounded-xl px-2 text-sm font-medium transition-[background-color,color,box-shadow] duration-200 has-focus-visible:outline-2 has-focus-visible:outline-brand",
+            options.length > 4 && "max-sm:min-w-[30%]",
             o.value === value ? "bg-surface text-brand shadow-sm" : "text-muted hover:text-ink",
           )}
         >
@@ -40,11 +41,11 @@ export function Stepper({ label, value, min, max, onChange }: {
   const button = "grid size-11 place-items-center rounded-xl border border-line bg-surface transition-transform hover:bg-sunken active:scale-90 disabled:opacity-40";
   return (
     <div role="group" aria-label={label} className="flex items-center gap-1">
-      <button type="button" className={button} disabled={value <= min} onClick={() => onChange(value - 1)} aria-label={tr("إنقاص", "Decrease")}>
+      <button type="button" className={button} disabled={value <= min} onClick={() => onChange(value - 1)} aria-label={tr("قلّل", "Decrease")}>
         <MinusIcon className="size-4" />
       </button>
       <output className="w-9 text-center font-semibold tabular-nums">{value}</output>
-      <button type="button" className={button} disabled={value >= max} onClick={() => onChange(value + 1)} aria-label={tr("زيادة", "Increase")}>
+      <button type="button" className={button} disabled={value >= max} onClick={() => onChange(value + 1)} aria-label={tr("زوّد", "Increase")}>
         <PlusIcon className="size-4" />
       </button>
     </div>
@@ -83,7 +84,7 @@ export function GradeInput({ grade, label, onCommit }: {
   };
 
   return (
-    <span className="block w-28 shrink-0">
+    <span className="block w-24 shrink-0 sm:w-28">
       <span className="relative block">
       <input
         className={clsx("field", parseGrade(text)?.numeric === undefined ? "text-center" : "pr-10!", invalid && "border-bad!")}

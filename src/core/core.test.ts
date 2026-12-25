@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { freshCourses, V1_DEFAULT_DONE } from "./catalog";
 import { classify, gpa, letterFor, neededFor, parseGrade, projectGpa } from "./grades";
-import { buildPlan, type Plan } from "./planner";
+import { buildPlan, missingPrereqs, type Plan } from "./planner";
 import { DEFAULT_SETTINGS, freshState, fromV1, KEY, load, parseBackup } from "./storage";
-import { termAt, termLabel } from "./terms";
+import { deferredExamTerms, termAt, termLabel } from "./terms";
 import { withGrade } from "./store";
 import type { Course, Mode, PlannerState, Settings, Letter } from "./types";
 
@@ -108,12 +108,37 @@ describe("planner", () => {
     expectValid(plan(courses), courses);
   });
 
+  it("opens the next courses after a failure from 30, which still has to be retaken", () => {
+    const failing = (numeric?: number) => withDone(["EL111"]).map((c) => (c.code === "M110" ? withGrade(c, { letter: "F", numeric }) : c));
+    const blocked = (courses: Course[]) => missingPrereqs(courses.find((c) => c.code === "TM112")!, courses).includes("M110");
+    expect(withGrade({ ...freshCourses()[0], status: "deferred", finalTerm: SPRING_27 }, { letter: "F", numeric: 35 })).not.toHaveProperty("finalTerm");
+    expect(blocked(failing(30))).toBe(false);
+    expect(blocked(failing(29))).toBe(true);
+    expect(blocked(failing())).toBe(true);
+    expect(placed(plan(failing(30)))).toContain("M110");
+  });
+
+  it("holds the next courses until a deferred final is sat, without planning the course again", () => {
+    const deferred = (finalTerm: number) => withDone(["EL111"]).map((c) => (c.code === "M110" ? { ...c, status: "deferred" as const, finalTerm } : c));
+    const p = plan(deferred(SPRING_27 + 1));
+    expect(placed(p)).not.toContain("M110");
+    expect(where(p, "TM112")!).toBeGreaterThan(SPRING_27 + 1);
+    const only = freshCourses().map((c) => ({ ...c, status: c.code === "TM471B" ? ("deferred" as const) : ("done" as const), finalTerm: SPRING_27 + 1 }));
+    expect(plan(only)).toMatchObject({ terms: [], finish: SPRING_27 + 1 });
+  });
+
   it("has nothing to plan after the last course", () => {
     expect(plan(freshCourses().map((c) => ({ ...c, status: "done" as const })))).toMatchObject({ terms: [], finish: null });
   });
 });
 
 describe("terms", () => {
+  it("offers summer or fall for a final deferred in spring, else the next term", () => {
+    expect(deferredExamTerms(SPRING_27)).toEqual([SPRING_27 + 1, SPRING_27 + 2]);
+    expect(deferredExamTerms(SPRING_27 - 1)).toEqual([SPRING_27]);
+    expect(deferredExamTerms(SPRING_27 + 1)).toEqual([SPRING_27 + 2]);
+  });
+
   it("maps dates to terms and calendar years", () => {
     expect(termLabel(termAt(NOW), "en")).toBe("Fall 2026");
     expect(termLabel(termAt(new Date(2027, 0, 10)), "en")).toBe("Fall 2026");
@@ -132,6 +157,18 @@ describe("grades", () => {
     for (let n = 50; n <= 100; n += 0.1) expect(letterFor(n)).not.toBe("F");
     for (let g = 2; g <= 4; g += 0.001) expect(classify(g)).not.toBe("belowMinimum");
     expect(classify(3.665)).not.toBe("belowMinimum");
+  });
+
+  it("matches the university's published scales at both ends of every range", () => {
+    const marks: [Letter, number, number, number][] = [
+      ["A", 100, 90, 4], ["B+", 89, 82, 3.5], ["B", 81, 74, 3], ["C+", 73, 66, 2.5], ["C", 65, 58, 2], ["D", 57, 50, 1.5], ["F", 49, 0, 0],
+    ];
+    for (const [letter, top, bottom, points] of marks) {
+      expect([letterFor(top), letterFor(bottom)]).toEqual([letter, letter]);
+      expect(gpa([graded(4, letter, letter === "F" ? "failed" : "done")]).cgpa).toBe(points);
+    }
+    const classes = [["excellent", 4, 3.67], ["veryGood", 3.66, 3], ["good", 2.99, 2.33], ["fair", 2.32, 2], ["belowMinimum", 1.99, 0]] as const;
+    for (const [name, top, bottom] of classes) expect([classify(top), classify(bottom)]).toEqual([name, name]);
   });
 
   it("does not report a GPA without grades", () => {
@@ -159,6 +196,22 @@ describe("grades", () => {
     expect(gpa(retaking).cgpa).toBe(2);
     expect(gpa([graded(4, "A"), graded(4, "F", "withdrawn")]).cgpa).toBe(2);
     expect(gpa([retaking[0], withGrade(retaking[1], { letter: "B" })]).cgpa).toBe(3.5);
+  });
+
+  it("passes at 50 of 100, and a passed retake removes the F completely", () => {
+    const mark = (n: string) => parseGrade(n)!;
+    expect(mark("49")).toEqual({ numeric: 49, letter: "F" });
+    expect(mark("50")).toEqual({ numeric: 50, letter: "D" });
+    const other = graded(4, "A");
+    const failed = withGrade(graded(8, "A"), mark("49"));
+    expect(failed.status).toBe("failed");
+    expect(gpa([other, failed])).toMatchObject({ cgpa: 1.33, hours: 12 });
+    const failedAgain = withGrade({ ...failed, status: "registered" }, mark("30"));
+    expect(gpa([other, failedAgain])).toMatchObject({ cgpa: 1.33, hours: 12 });
+    const passed = withGrade({ ...failedAgain, status: "registered" }, mark("75"));
+    expect(passed.status).toBe("done");
+    expect(gpa([other, passed])).toEqual(gpa([other, { ...graded(8, "B"), grade: mark("75") }]));
+    expect(gpa([other, passed])).toMatchObject({ cgpa: 3.33, hours: 12 });
   });
 
   it("replaces a failure when projecting its retake", () => {
@@ -208,6 +261,11 @@ describe("storage", () => {
     const s = fromV1(v1Defaults)!;
     expect(s.onboarded).toBe(false);
     expect(s.courses.filter((c) => c.status === "done")).toHaveLength(11);
+  });
+
+  it("keeps a deferred final through a backup", () => {
+    const state = { ...freshState(), courses: freshCourses().map((c, i) => (i ? c : { ...c, status: "deferred" as const, finalTerm: 6080 })) };
+    expect(parseBackup(JSON.stringify(state))).toEqual(state);
   });
 
   it("round-trips a backup and rejects damaged ones", () => {

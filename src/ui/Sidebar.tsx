@@ -41,7 +41,7 @@ export function Sidebar({ state, links, path }: { state: PlannerState; links: Na
           <span className="block text-xs text-muted">{tr("علوم الحاسب", "Computer Science")}</span>
         </span>
       </Link>
-      <button type="button" onClick={() => setCollapsed(!collapsed)} aria-expanded={!collapsed} aria-label={collapsed ? tr("توسيع القائمة", "Expand menu") : tr("طي القائمة", "Collapse menu")} title={collapsed ? tr("توسيع القائمة", "Expand menu") : tr("طي القائمة", "Collapse menu")}
+      <button type="button" onClick={() => setCollapsed(!collapsed)} aria-expanded={!collapsed} aria-label={collapsed ? tr("افتح القايمة", "Expand menu") : tr("اطوي القايمة", "Collapse menu")} title={collapsed ? tr("افتح القايمة", "Expand menu") : tr("اطوي القايمة", "Collapse menu")}
         className="absolute -end-3.5 top-[50px] grid size-7 place-items-center rounded-full border border-line bg-surface text-muted shadow-md transition-[scale,color,background-color] before:absolute before:-inset-2 hover:scale-110 hover:bg-brand hover:text-brand-ink">
         <ChevronIcon className={clsx("size-3.5", (lang === "ar") !== collapsed ? "-rotate-90" : "rotate-90")} />
       </button>

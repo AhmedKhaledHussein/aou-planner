@@ -22,11 +22,12 @@ const courseSchema = z.object({
   name: z.string().max(200),
   hours: z.number().int().min(1).max(30),
   difficulty: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
-  status: z.enum(["done", "registered", "todo", "failed", "withdrawn"]),
+  status: z.enum(["done", "registered", "todo", "failed", "withdrawn", "deferred"]),
   prereqs: z.array(z.string()),
   year: z.number().int().min(1).max(10),
   semester: z.number().int().min(1).max(3),
   grade: z.object({ letter, numeric: z.number().min(0).max(100).optional() }).optional(),
+  finalTerm: z.number().int().optional(),
 });
 
 const uniqueCodes = (courses: { code: string }[]) => new Set(courses.map((c) => c.code)).size === courses.length;

@@ -63,14 +63,14 @@ export function Onboarding({ state }: { state: PlannerState }) {
   );
 
   const titles = [
-    tr("ما المواد التي أنهيتها؟", "Which courses have you finished?"),
-    tr(`ما المواد المسجَّلة عليك في ${term}؟`, `Which courses are you taking in ${term}?`),
-    tr("ما درجاتك؟", "What were your grades?"),
+    tr("خلصت أنهي مواد؟", "Which courses have you finished?"),
+    tr(`مسجّل أنهي مواد في ${term}؟`, `Which courses are you taking in ${term}?`),
+    tr("جبت كام؟", "What were your grades?"),
   ];
   const hints = [
-    tr("علّم ما نجحت فيه، وسنعلّم متطلباته معه. إن كنت طالبًا جديدًا فاترك القائمة فارغة.", "Tick what you passed; its prerequisites are ticked for you. If you are new, leave the list empty."),
-    tr("هذه هي المواد المفتوحة لك حسب ما أنهيته. إن لم تكن مسجَّلًا الآن فتابع.", "These are the courses open to you based on what you finished. If you are not registered now, carry on."),
-    tr("اكتب الدرجة من 100 أو التقدير مثل B+‎. يمكنك ترك أي خانة وإكمالها لاحقًا.", "Enter a mark out of 100 or a letter such as B+. Leave any of them blank and fill them in later."),
+    tr("علّم على اللي نجحت فيه، وهنعلّم على متطلباته معاه. لو لسه جديد سيب القايمة فاضية.", "Tick what you passed; its prerequisites are ticked for you. If you are new, leave the list empty."),
+    tr("دي المواد المفتوحة ليك حسب اللي خلصته. لو مش مسجّل دلوقتي كمّل عادي.", "These are the courses open to you based on what you finished. If you are not registered now, carry on."),
+    tr("اكتب الدرجة من 100 أو التقدير زي B+‎. تقدر تسيب أي خانة وتكمّلها بعدين.", "Enter a mark out of 100 or a letter such as B+. Leave any of them blank and fill them in later."),
   ];
 
   return (
@@ -94,7 +94,7 @@ export function Onboarding({ state }: { state: PlannerState }) {
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <h2 className="text-lg font-semibold">{tr(`السنة ${y}`, `Year ${y}`)}</h2>
                   <button type="button" className="btn btn-quiet" onClick={() => setStatus(list.map((c) => c.code), all ? "todo" : "done")}>
-                    {all ? tr("إلغاء الكل", "Untick all") : tr("تعليم الكل", "Tick all")}
+                    {all ? tr("شيل الكل", "Untick all") : tr("علّم الكل", "Tick all")}
                   </button>
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">{list.map((c) => row(c, "done"))}</div>
@@ -102,7 +102,7 @@ export function Onboarding({ state }: { state: PlannerState }) {
             );
           })}
           <div className="flex flex-wrap items-center gap-3 border-t border-line pt-6 text-sm text-muted">
-            {tr("استخدمت المخطِّط من قبل؟", "Used the planner before?")}
+            {tr("استخدمت الموقع قبل كده؟", "Used the planner before?")}
             <RestoreButton />
           </div>
         </div>
@@ -126,11 +126,11 @@ export function Onboarding({ state }: { state: PlannerState }) {
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
           <p className="flex-1 text-sm font-medium" aria-live="polite">
-            {tr(`${hoursBy(courses).done} من ${hoursBy(courses).total} ساعة مكتملة`, `${hoursBy(courses).done} of ${hoursBy(courses).total} hours done`)}
+            {tr(`${hoursBy(courses).done} من ${hoursBy(courses).total} ساعة خلصت`, `${hoursBy(courses).done} of ${hoursBy(courses).total} hours done`)}
           </p>
           {step > 0 && <button type="button" className="btn btn-quiet" onClick={() => go(step - 1)}>{tr("رجوع", "Back")}</button>}
           <button type="button" className="btn btn-main" onClick={next}>
-            {step === 2 || (step === 1 && !done.length) ? tr("اعرض خطتي", "Show my plan") : tr("التالي", "Next")}
+            {step === 2 || (step === 1 && !done.length) ? tr("وريني خطتي", "Show my plan") : tr("اللي بعده", "Next")}
           </button>
         </div>
       </div>

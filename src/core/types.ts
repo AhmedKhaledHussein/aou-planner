@@ -1,4 +1,4 @@
-export type Status = "done" | "registered" | "todo" | "failed" | "withdrawn";
+export type Status = "done" | "registered" | "todo" | "failed" | "withdrawn" | "deferred";
 export type Letter = "A" | "B+" | "B" | "C+" | "C" | "D" | "F";
 export type Mode = "fast" | "balanced" | "gpa";
 /** 1 = easy … 5 = very hard */
@@ -21,6 +21,8 @@ export interface Course {
   year: number;
   semester: number;
   grade?: Grade;
+  /** When a deferred final exam will be sat. */
+  finalTerm?: number;
 }
 
 export interface Settings {

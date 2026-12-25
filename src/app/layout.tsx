@@ -10,7 +10,7 @@ const readex = Readex_Pro({ subsets: ["arabic", "latin"], variable: "--font-read
 
 export const metadata: Metadata = {
   title: "مخطِّط AOU | خطة علوم الحاسب في الجامعة العربية المفتوحة",
-  description: "رتّب موادك على الفصول، احسب معدلك، واعرف متى تتخرّج. Study planner for Computer Science students at the Arab Open University.",
+  description: "رتّب موادك على الترمات، احسب معدلك، واعرف هتتخرّج إمتى. Study planner for Computer Science students at the Arab Open University.",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };

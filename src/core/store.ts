@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { follow, ifFailed, recommend, type FailureImpact, type Recommendation } from "./fastest";
 import { buildPlan, type Plan } from "./planner";
 import { freshState, KEY, load } from "./storage";
 import { termAt } from "./terms";
@@ -71,6 +72,15 @@ export function planOf(s: PlannerState): Plan {
   return plan;
 }
 
+const advice = new WeakMap<PlannerState, { value: Recommendation | null }>();
+
+/** What to take next term to graduate as early as possible. */
+export function adviceOf(s: PlannerState): Recommendation | null {
+  let known = advice.get(s);
+  if (!known) advice.set(s, (known = { value: recommend(s, new Date()) }));
+  return known.value;
+}
+
 export const currentTerm = () => termAt(new Date());
 
 /* ---------- Actions ---------- */
@@ -100,7 +110,7 @@ export const saveCourse = (previousCode: string | null, course: Course) =>
     });
     const pin = s.pins[previousCode];
     const pins = without(s.pins, [previousCode]);
-    const keepPin = pin !== undefined && course.status !== "done" && course.status !== "registered";
+    const keepPin = pin !== undefined && (course.status === "todo" || course.status === "failed" || course.status === "withdrawn");
     return tidy({ ...s, courses, pins: keepPin ? { ...pins, [course.code]: pin } : pins });
   });
 
@@ -122,7 +132,9 @@ export function withGrade(course: Course, grade: Grade | undefined): Course {
     delete rest.grade;
     return rest;
   }
-  return { ...course, grade, status: grade.letter === "F" ? "failed" : "done" };
+  const graded: Course = { ...course, grade, status: grade.letter === "F" ? "failed" : "done" };
+  delete graded.finalTerm;
+  return graded;
 }
 
 export const setGrade = (code: string, grade: Grade | undefined) =>
@@ -146,3 +158,7 @@ export const pinCourse = (code: string, term: number | null) =>
   setState((s) => ({ ...s, pins: term === null ? without(s.pins, [code]) : { ...s.pins, [code]: term } }));
 
 export const clearPins = () => setState((s) => ({ ...s, pins: {} }));
+
+export const followAdvice = (r: Recommendation) => setState((s) => follow(s, r, new Date()));
+
+export const failureOf = (s: PlannerState, code: string): FailureImpact | null => ifFailed(s, planOf(s), code, new Date());
