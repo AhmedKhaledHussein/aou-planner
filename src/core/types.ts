@@ -19,6 +19,7 @@ export interface Course {
   hours: number;
   difficulty: Difficulty;
   status: Status;
+  /** Each has to be met. One can name several courses, any of which is enough (see prereqs.ts). */
   prereqs: string[];
   /** Position in the official study plan (not when it was actually taken). */
   year: number;
@@ -38,6 +39,8 @@ export interface Settings {
   maxHours: number;
   /** Set since `maxHours` means just that. Before, the mode quietly took a share of it. */
   exact?: true;
+  /** The study plan whose prerequisites the saved courses follow. Unset before the 2021 plan was matched exactly. */
+  rules?: 2021;
   includeSummer: boolean;
   summerMaxHours: number;
   targetGpa: number;

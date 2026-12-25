@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { freshCourses } from "./catalog";
 import { follow, ifFailed, recommend } from "./fastest";
 import { buildPlan } from "./planner";
+import { anyOf, choices } from "./prereqs";
 import { DEFAULT_SETTINGS } from "./storage";
 import { isSummer, nextTerm } from "./terms";
 import type { Course, Difficulty, Mode, Settings } from "./types";
@@ -16,11 +17,15 @@ function random(seed: number) {
   };
 }
 
+/** The same prerequisites, but one from each group of them is enough. */
+const loosen = (prereqs: string[], rnd: (n: number) => number) =>
+  prereqs.length < 2 ? prereqs : rnd(2) ? [anyOf(...prereqs)] : [anyOf(prereqs[0], prereqs[1]), ...prereqs.slice(2)];
+
 /** Tries every set of courses in every term, with none of the search's shortcuts. */
 function bruteForce(courses: Course[], capacity: number, banned?: string, banTerms = 1, release: Record<string, number> = {}): number {
   const all = 2 ** courses.length - 1;
   const at = (code: string) => courses.findIndex((c) => c.code === code);
-  const pre = courses.map((c) => c.prereqs.reduce((m, p) => m | (1 << at(p)), 0));
+  const pre = courses.map((c) => c.prereqs.map((p) => choices(p).reduce((m, code) => m | (1 << at(code)), 0)));
   let reached = new Set([0]);
   for (let terms = 1; terms < 40; terms++) {
     const next = new Set<number>();
@@ -31,7 +36,7 @@ function bruteForce(courses: Course[], capacity: number, banned?: string, banTer
         const list = courses.filter((_, i) => set & (1 << i));
         if (list.some((c) => (release[c.code] ?? 1) > terms)) continue;
         if (list.reduce((s, c) => s + c.hours, 0) > capacity) continue;
-        if (courses.some((_, i) => set & (1 << i) && pre[i] & ~done)) continue;
+        if (courses.some((_, i) => set & (1 << i) && pre[i].some((any) => !(any & done)))) continue;
         next.add(done | set);
       }
     }
@@ -51,7 +56,7 @@ function expectValid(courses: Course[], settings: Partial<Settings>) {
   for (const { term, codes } of r.schedule) {
     const list = codes.map((code) => courses.find((c) => c.code === code)!);
     expect(list.reduce((n, c) => n + c.hours, 0)).toBeLessThanOrEqual(isSummer(term) ? s.summerMaxHours : s.maxHours);
-    for (const c of list) for (const p of c.prereqs) if (courses.some((x) => x.code === p)) expect(passed.has(p)).toBe(true);
+    for (const c of list) for (const p of c.prereqs) if (courses.some((x) => choices(p).includes(x.code))) expect(choices(p).some((code) => passed.has(code))).toBe(true);
     codes.forEach((c) => passed.add(c));
   }
   expect(passed.size).toBe(courses.length);
@@ -60,12 +65,13 @@ function expectValid(courses: Course[], settings: Partial<Settings>) {
 
 describe("fastest graduation", () => {
   it("matches a brute force over every schedule, including how long each course can wait", () => {
-    for (let seed = 1; seed <= 60; seed++) {
+    for (let seed = 1; seed <= 120; seed++) {
       const rnd = random(seed * 7919);
-      const courses: Course[] = Array.from({ length: 4 + rnd(4) }, (_, i) => ({
+      let courses: Course[] = Array.from({ length: 4 + rnd(4) }, (_, i) => ({
         code: `C${i}`, name: "", hours: [3, 4, 8, 3, 6][rnd(5)], difficulty: (1 + rnd(5)) as Difficulty, status: "todo",
         prereqs: Array.from({ length: i }, (_, j) => `C${j}`).filter(() => rnd(4) === 0), year: 1, semester: 1,
       }));
+      if (seed > 60) courses = courses.map((c) => ({ ...c, prereqs: loosen(c.prereqs, rnd) }));
       const maxHours = 8 + rnd(8);
       const r = expectValid(courses, { maxHours });
       const best = bruteForce(courses, maxHours);
@@ -112,18 +118,19 @@ describe("fastest graduation", () => {
   });
 
   it("works out what failing a course costs, as a brute force does", () => {
-    for (let seed = 1; seed <= 60; seed++) {
+    for (let seed = 1; seed <= 120; seed++) {
       const rnd = random(seed * 104729);
-      const courses: Course[] = Array.from({ length: 4 + rnd(4) }, (_, i) => ({
+      let courses: Course[] = Array.from({ length: 4 + rnd(4) }, (_, i) => ({
         code: `C${i}`, name: "", hours: [3, 4, 8, 3, 6][rnd(5)], difficulty: 3, status: "todo",
         prereqs: Array.from({ length: i }, (_, j) => `C${j}`).filter(() => rnd(3) === 0), year: 1, semester: 1,
       }));
+      if (seed > 60) courses = courses.map((c) => ({ ...c, prereqs: loosen(c.prereqs, rnd) }));
       const maxHours = 8 + rnd(8);
       const state = { version: 2 as const, onboarded: true, courses, pins: {}, settings: { ...DEFAULT_SETTINGS, maxHours } };
       const plan = buildPlan(state, NOW);
       const terms = (list: Course[], opened?: string) => {
         const codes = new Set(list.map((c) => c.code));
-        return list.length ? bruteForce(list.map((c) => ({ ...c, prereqs: c.prereqs.filter((p) => codes.has(p) && p !== opened) })), maxHours) : 0;
+        return list.length ? bruteForce(list.map((c) => ({ ...c, prereqs: c.prereqs.filter((p) => choices(p).every((code) => codes.has(code) && code !== opened)) })), maxHours) : 0;
       };
       plan.terms.forEach((t, i) => {
         const later = plan.terms.slice(i + 1).flatMap((x) => x.courses.map((c) => c.course));
@@ -147,7 +154,9 @@ describe("fastest graduation", () => {
     expect(r.near.blocked).toEqual([]);
     expect(r.low.finish).toBeGreaterThanOrEqual(r.near.finish);
     expect(r.low.blocked.slice(0, direct.length).map((c) => c.code)).toEqual(direct);
-    expect(r.low.blocked.map((c) => c.code)).toContain("TM471B");
+    expect(r.low.blocked.map((c) => c.code)).toContain("TM358");
+    // M251 opens them without it.
+    for (const free of ["TM351", "TM354", "TM471A", "TM471B"]) expect(r.low.blocked.map((c) => c.code)).not.toContain(free);
     expect(new Set(r.low.blocked).size).toBe(r.low.blocked.length);
     expect(ifFailed(state, buildPlan(state, NOW), "EL111", NOW)).toBeNull();
   });

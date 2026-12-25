@@ -1,6 +1,7 @@
-import { buildPlan, examTerm, missingPrereqs, OPENS_AT, opensNext, unlocks, type Plan, type PlanInput } from "./planner";
+import { buildPlan, examTerm, missingPrereqs, OPENS_AT, opensNext, type Plan, type PlanInput } from "./planner";
 import { isLadder } from "./english";
 import { belowMinimum, hourLimits } from "./limits";
+import { choices } from "./prereqs";
 import { isSummer, nextTerm, termAt, type TermIndex } from "./terms";
 import type { Course, Grade, PlannerState } from "./types";
 
@@ -47,9 +48,18 @@ const MAX_COURSES = 30;
 const BUDGET = 60_000;
 const COMFORTABLE_HARD = 2;
 
+/** Courses any one of which is enough, unless a deferred final settles it by term `from`. */
+interface Either {
+  mask: number;
+  from: number;
+}
+
 class Search {
   private readonly pre: number[];
   private readonly next: number[];
+  private readonly either: Either[][];
+  /** Everything a course opens or helps to open. Two that match are interchangeable. */
+  private readonly role: string[];
   /** Courses that must follow one another from this one to the end. */
   private readonly chain: number[];
   /** Hours that wait, directly or not, for this course. */
@@ -61,11 +71,16 @@ class Search {
   private readonly packs = new Map<string, boolean>();
   private steps = 0;
 
-  constructor(private readonly courses: Course[], private readonly capacity: (t: number) => number, private readonly summer: (t: number) => boolean, private readonly release: number[]) {
+  constructor(private readonly courses: Course[], private readonly capacity: (t: number) => number, private readonly summer: (t: number) => boolean, private readonly release: number[], exams: Map<string, number>) {
     const index = new Map(courses.map((c, i) => [c.code, i]));
     this.all = 2 ** courses.length - 1;
     this.pre = courses.map((c) => c.prereqs.reduce((m, p) => (index.has(p) && !opensNext(courses[index.get(p)!]) ? m | (1 << index.get(p)!) : m), 0));
     this.next = courses.map((_, i) => this.pre.reduce((m, p, j) => (p & (1 << i) ? m | (1 << j) : m), 0));
+    this.either = courses.map((c) => c.prereqs.filter((p) => choices(p).length > 1).map((p) => ({
+      mask: choices(p).reduce((m, code) => (index.has(code) ? m | (1 << index.get(code)!) : m), 0),
+      from: Math.min(...choices(p).map((code) => exams.get(code) ?? Infinity)),
+    })));
+    this.role = courses.map((_, i) => `${this.next[i]}/${this.either.flatMap((groups, j) => groups.flatMap((g, k) => (g.mask & (1 << i) ? [`${j}.${k}`] : [])))}`);
     this.sizes = [...new Set(courses.map((c) => c.hours))];
     const reach: number[] = [];
     const depth: number[] = [];
@@ -97,10 +112,30 @@ class Search {
     return sum;
   }
 
+  private ready(i: number, done: number, t: number) {
+    return (this.pre[i] & ~done) === 0 && this.either[i].every((g) => g.mask & done || t >= g.from);
+  }
+
+  /** Whether every course can be reached early enough for what must follow it, even with no hour limit. */
+  private reachable(done: number, t: number, end: number) {
+    for (let at = t; done !== this.all; at++) {
+      let now = 0;
+      let late = at >= end;
+      this.each(this.all & ~done, (i) => {
+        if (!this.ready(i, done, at)) return;
+        now |= 1 << i;
+        if (at + this.chain[i] > end) late = true;
+      });
+      if (late) return false;
+      done |= now;
+    }
+    return true;
+  }
+
   /** Courses open in term `t`, the ones holding up the most first. */
   open(done: number, t: number): number[] {
     const list: number[] = [];
-    this.each(this.all & ~done, (i) => { if ((this.pre[i] & ~done) === 0 && this.release[i] <= t) list.push(i); });
+    this.each(this.all & ~done, (i) => { if (this.ready(i, done, t) && this.release[i] <= t) list.push(i); });
     return list.sort((a, b) => this.chain[b] - this.chain[a] || this.behind[b] - this.behind[a] || this.courses[b].hours - this.courses[a].hours || a - b);
   }
 
@@ -110,6 +145,7 @@ class Search {
    * is made for each such deadline, in hours and in number of places for each course size.
    */
   private possible(done: number, t: number, end: number) {
+    if (!this.reachable(done, t, end)) return false;
     const left = this.all & ~done;
     for (let k = 0; k < end - t; k++) {
       let urgent = 0;
@@ -172,7 +208,7 @@ class Search {
       const i = open[k];
       const { hours } = this.courses[i];
       // Two courses of one size that hold up the same things are interchangeable.
-      const twin = skipped.some((s) => this.courses[s].hours === hours && this.next[s] === this.next[i] && !(must & (1 << i)));
+      const twin = skipped.some((s) => this.courses[s].hours === hours && this.role[s] === this.role[i] && !(must & (1 << i)));
       if (hours <= room && !twin) walk(k + 1, set | (1 << i), room - hours, skipped);
       if (!(must & (1 << i))) walk(k + 1, set, room, [...skipped, i]);
     };
@@ -293,7 +329,11 @@ export function recommend(state: Omit<PlanInput, "pins">, now: Date, waits = tru
   });
   if (release.includes(-1)) return null;
 
+  /** First term in which a deferred final counts. */
+  const sat = new Map([...exams].map(([code, exam]) => [code, terms.findIndex((t) => t > exam)]));
   const passed = new Set(state.courses.filter((c) => c.status === "done" || c.status === "registered" || (exams.get(c.code) ?? Infinity) < quick.start).map((c) => c.code));
+  // A choice of courses that a passed one already settles is no longer a question.
+  const settled = left.map((c) => ({ ...c, prereqs: c.prereqs.filter((p) => choices(p).length === 1 || missingPrereqs({ ...c, prereqs: [p] }, state.courses, passed).length) }));
   const open = left.filter((c) => !missingPrereqs(c, state.courses, passed).length);
   const result = (schedule: Recommendation["schedule"], courses: Suggestion[], proven: boolean): Recommendation => {
     const { term, codes } = schedule[0];
@@ -306,7 +346,7 @@ export function recommend(state: Omit<PlanInput, "pins">, now: Date, waits = tru
     };
   };
 
-  const search = left.length <= MAX_COURSES ? new Search(left, capacity, (t) => isSummer(terms[t]), release) : null;
+  const search = left.length <= MAX_COURSES ? new Search(settled, capacity, (t) => isSummer(terms[t]), release, sat) : null;
   const best = search?.solve(known);
   if (!search || !best) {
     const schedule = quick.terms.filter((t) => !t.registered && t.courses.length).map((t) => ({ term: t.term, codes: t.courses.map((c) => c.course.code) }));
@@ -399,10 +439,18 @@ export function ifFailed(state: PlannerState, plan: Plan, code: string, now: Dat
 
   const blocked: Course[] = [];
   const seen = new Set([code]);
-  for (let level = [code]; level.length; ) {
-    const next = level.flatMap((c) => unlocks(c, state.courses)).filter((c) => !seen.has(c.code) && c.status !== "done" && !taken.has(c.code) && seen.add(c.code));
+  const shut = new Set([code]);
+  const known = new Set(state.courses.map((c) => c.code));
+  /** Nothing else can stand in for the courses that are held up. */
+  const stuck = (c: Course) => c.prereqs.some((p) => {
+    const options = choices(p).filter((o) => known.has(o));
+    return options.length > 0 && options.every((o) => shut.has(o));
+  });
+  for (let more = true; more; ) {
+    const next = state.courses.filter((c) => !seen.has(c.code) && c.status !== "done" && !taken.has(c.code) && stuck(c));
+    next.forEach((c) => { seen.add(c.code); if (!opensNext(c)) shut.add(c.code); });
     blocked.push(...next);
-    level = next.filter((c) => !opensNext(c)).map((c) => c.code);
+    more = next.length > 0;
   }
   const setback = (finish: TermIndex, blocked: Course[]): Setback => {
     let delay = 0;

@@ -4,6 +4,7 @@ import { placeInEnglish } from "./english";
 import { recommend } from "./fastest";
 import { classify, gpa, letterFor, neededFor, parseGrade, projectGpa } from "./grades";
 import { buildPlan, missingPrereqs, outcomeOf, termsWithExams, withMode, type Plan } from "./planner";
+import { choices } from "./prereqs";
 import { DEFAULT_SETTINGS, freshState, fromV1, KEY, load, parseBackup } from "./storage";
 import { deferredExamTerms, nextExamTerm, termAt, termLabel } from "./terms";
 import { withGrade } from "./store";
@@ -28,8 +29,9 @@ function expectValid(p: Plan, courses: Course[]) {
     for (const { course, missing } of t.courses) {
       expect(missing).toEqual([]);
       for (const pre of course.prereqs) {
-        const at = where(p, pre);
-        if (at !== undefined) expect(at).toBeLessThan(t.term);
+        const known = choices(pre).filter((code) => courses.some((c) => c.code === code));
+        const met = (code: string) => (where(p, code) ?? -1) < t.term;
+        if (known.length) expect(known.some(met)).toBe(true);
       }
     }
   }
@@ -119,13 +121,15 @@ describe("planner", () => {
     const pin = 2028 * 3;
     const p = plan(courses, {}, { M269: pin });
     expect(where(p, "M269")).toBe(pin);
-    expect(where(p, "TM351")!).toBeGreaterThan(pin);
+    expect(where(p, "TM358")!).toBeGreaterThan(pin);
+    // M251 is enough for this one.
+    expect(where(p, "TM351")!).toBeLessThanOrEqual(pin);
     expectValid(p, courses);
   });
 
   it("flags a course pinned before its prerequisite", () => {
     const p = plan(withDone(V1_DEFAULT_DONE), {}, { TM351: SPRING_27 });
-    expect(p.terms[0].courses.find((c) => c.course.code === "TM351")!.missing).toEqual(["M269"]);
+    expect(p.terms[0].courses.find((c) => c.course.code === "TM351")!.missing).toEqual(["M269|M251"]);
   });
 
   it("ignores pins to terms that have passed", () => {

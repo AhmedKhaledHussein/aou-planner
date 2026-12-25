@@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mode: "balanced",
   ...MODE_HOURS.balanced,
   exact: true,
+  rules: 2021,
   includeSummer: false,
   targetGpa: 3,
 };
@@ -52,6 +53,7 @@ const stateSchema = z.object({
     startTerm: z.number().int().optional(),
     english: englishSchema,
     exact: z.literal(true).optional(),
+    rules: z.literal(2021).optional(),
   }),
   pins: z.record(z.string(), z.number().int()),
 });
@@ -62,8 +64,7 @@ const stateSchema = z.object({
  */
 const SHARE = { fast: 1, balanced: 8 / 9, gpa: 2 / 3 };
 function upgrade(saved: PlannerState): PlannerState {
-  // Plans saved before MST129 was opened to every English level still hold its old prerequisite.
-  const s = { ...saved, courses: saved.courses.map((c) => (c.code === "MST129" && c.prereqs.join() === "EL099" ? { ...c, prereqs: [] } : c)) };
+  const s = matchPlan(saved);
   const { mode, maxHours, summerMaxHours, exact } = s.settings;
   if (exact) return s;
   const real = (hours: number) => Math.max(3, Math.round(hours * SHARE[mode]));
@@ -71,6 +72,15 @@ function upgrade(saved: PlannerState): PlannerState {
   return { ...s, settings: { ...s.settings, ...hours, exact: true } };
 }
 const OLD_HOURS = { maxHours: 18, summerMaxHours: 8, exact: undefined };
+
+/** Prerequisites as they were before they were matched to the 2021 study plan. Changed once, so what a student sets later stays. */
+const BEFORE_2021: Record<string, string> = { MST129: "EL099", TM351: "M269", TM471A: "TM351" };
+function matchPlan(s: PlannerState): PlannerState {
+  if (s.settings.rules) return s;
+  const plan = new Map(freshCourses().map((c) => [c.code, c.prereqs]));
+  const courses = s.courses.map((c) => (BEFORE_2021[c.code] === c.prereqs.join() ? { ...c, prereqs: plan.get(c.code)! } : c));
+  return { ...s, courses, settings: { ...s.settings, rules: 2021 } };
+}
 
 /* ---------- Data written by the first version ---------- */
 
@@ -159,6 +169,7 @@ export function fromV1(rawCourses: unknown, rawRoadmap?: unknown): PlannerState 
     settings: {
       ...DEFAULT_SETTINGS,
       ...OLD_HOURS,
+      rules: undefined,
       mode: V1_MODE[r.mode ?? ""] ?? DEFAULT_SETTINGS.mode,
       maxHours: r.maxCredits ? clamp(r.maxCredits, 9, LIMIT.regular) : OLD_HOURS.maxHours,
       includeSummer: r.includeSummer ?? false,
@@ -217,7 +228,7 @@ export function salvage(data: unknown): PlannerState | null {
   const pins = Object.entries(outer.data.pins).filter(([, t]) => Number.isInteger(t));
   const whole = stateSchema.safeParse({
     version: 2, onboarded: outer.data.onboarded, courses,
-    settings: { ...DEFAULT_SETTINGS, ...(outer.data.settings.exact !== true && OLD_HOURS), ...Object.fromEntries(settings) }, pins: Object.fromEntries(pins),
+    settings: { ...DEFAULT_SETTINGS, ...(outer.data.settings.exact !== true && OLD_HOURS), rules: undefined, ...Object.fromEntries(settings) }, pins: Object.fromEntries(pins),
   });
   return whole.success ? upgrade(whole.data) : null;
 }

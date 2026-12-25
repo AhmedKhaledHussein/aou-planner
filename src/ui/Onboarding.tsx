@@ -13,6 +13,7 @@ import { adviceOf, askToKeep, currentTerm, saveCourse, planOf, setGrade, setMode
 import { deferredExamTerms, termLabel } from "@/core/terms";
 import type { Course, Mode, PlannerState, Status } from "@/core/types";
 import { GradeInput, Stepper } from "./controls";
+import { choices } from "@/core/prereqs";
 import { electivesFor, isOpenSlot, slotOf } from "@/core/electives";
 import { ElectiveDialog } from "./ElectivePicker";
 import { NoGrade, useLevels } from "./EnglishLevel";
@@ -82,7 +83,13 @@ const setStatus = (codes: Set<string>, status: Status) => (s: PlannerState): Pla
 /** Ticks courses, along with everything they require. */
 const finish = (codes: string[]) => (s: PlannerState) => {
   const wanted = new Set(codes);
-  for (const code of wanted) s.courses.find((c) => c.code === code)?.prereqs.forEach((p) => wanted.add(p));
+  const needs = () => s.courses.filter((c) => wanted.has(c.code)).flatMap((c) => c.prereqs)
+    .filter((p) => !choices(p).some((c) => wanted.has(c) || s.courses.some((x) => x.code === c && x.status === "done")));
+  // Where any of several courses is enough, the others are looked at first: one may be needed anyway.
+  for (let left = needs(); left.length; left = needs()) {
+    const next = left.find((p) => choices(p).length === 1) ?? left[0];
+    wanted.add(choices(next)[0]);
+  }
   return setStatus(wanted, "done")(s);
 };
 

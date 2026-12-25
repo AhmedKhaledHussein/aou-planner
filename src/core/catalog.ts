@@ -1,4 +1,5 @@
 import { electiveName } from "./electives";
+import { anyOf, choices } from "./prereqs";
 import type { Course, Difficulty } from "./types";
 
 type Row = [
@@ -12,8 +13,8 @@ type Row = [
   semester: number,
 ];
 
-// Computer Science study plan, 131 credit hours. The published plan puts EL099 before MST129, but the course
-// catalogue names no prerequisite and students register it from their first term, so it is open to everyone here.
+// "Computer Science (CS) 2021", the Egypt branch's recommended study plan, 131 credit hours.
+// One difference: it puts EL099 before MST129, but students register MST129 from their first term, so it is open here.
 const ROWS: Row[] = [
   ["EL111", "English Communication Skills I", "مهارات التواصل بالإنجليزية 1", 3, 1, ["EL099"], 1, 1],
   ["GR118", "Life Skills and Coexistence", "المهارات الحياتية والتعايش", 3, 1, [], 1, 1],
@@ -36,9 +37,9 @@ const ROWS: Row[] = [
   ["TM298", "Operating Systems", "نظم التشغيل", 4, 4, ["TM105", "TM103"], 3, 2],
   ["TM240", "Computer Graphics and Multimedia", "رسوميات الحاسوب والوسائط", 4, 3, ["MT132", "TM105"], 3, 2],
   ["TM260", "Ethics, Law and Governance in IT", "الأخلاقيات والقانون في تقنية المعلومات", 4, 1, ["TT284"], 3, 2],
-  ["TM351", "Data Management and Analysis", "إدارة البيانات وتحليلها", 8, 4, ["M269"], 4, 1],
+  ["TM351", "Data Management and Analysis", "إدارة البيانات وتحليلها", 8, 4, [anyOf("M269", "M251")], 4, 1],
   ["TM354", "Software Engineering", "هندسة البرمجيات", 8, 4, ["M251"], 4, 1],
-  ["TM471A", "Graduation Project A", "مشروع التخرج أ", 4, 3, ["TM351"], 4, 1],
+  ["TM471A", "Graduation Project A", "مشروع التخرج أ", 4, 3, [anyOf("TM354", "TM351", "TM358")], 4, 1],
   ["TM358", "Machine Learning and Artificial Intelligence", "تعلم الآلة والذكاء الاصطناعي", 8, 5, ["M269"], 4, 2],
   ["TM471B", "Graduation Project B", "مشروع التخرج ب", 4, 3, ["TM471A"], 4, 2],
   ["Faculty Elective 2", "Faculty Elective", "اختياري كلية 2", 3, 1, [], 4, 2],
@@ -77,9 +78,9 @@ const ELECTIVES: Record<string, { ar: string; en: string }> = {
   "Faculty Elective 2": { ar: "اختياري ك2", en: "Fac elec. 2" },
 };
 
-/** An elective has no real code until one is chosen, so it gets a short readable one. */
+/** An elective has no real code until one is chosen, so it gets a short readable one. Also names a prerequisite any of several courses meets. */
 export function shortCode(code: string, lang: "ar" | "en"): string {
-  return ELECTIVES[code]?.[lang] ?? code;
+  return choices(code).map((c) => ELECTIVES[c]?.[lang] ?? c).join(lang === "ar" ? " أو " : " or ");
 }
 
 /** What the first version pre-filled for every visitor. */

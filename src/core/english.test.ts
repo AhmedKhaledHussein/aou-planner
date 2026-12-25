@@ -3,7 +3,7 @@ import { ENGLISH, isExtra, LEVELS, placeInEnglish } from "./english";
 import { recommend } from "./fastest";
 import { gpa, hoursBy, neededFor, projectGpa } from "./grades";
 import { buildPlan, missingPrereqs, withMode } from "./planner";
-import { freshState, KEY, load, parseBackup, salvage } from "./storage";
+import { freshState, KEY, load, salvage } from "./storage";
 import { withGrade } from "./store";
 import { pack, unpack } from "./transfer";
 import type { Course, PlannerState } from "./types";
@@ -102,19 +102,11 @@ describe("English levels", () => {
 });
 
 describe("MST129", () => {
-  it("is open from the first term at every English level, in new and saved plans", () => {
+  it("is open from the first term at every English level", () => {
     for (const level of LEVELS) {
-      const s = placeInEnglish(freshState(), level);
-      const old = edit({ ...s, onboarded: true }, "MST129", { prereqs: ["EL099"] });
-      for (const state of [s, parseBackup(JSON.stringify(old))!]) {
-        expect(missingPrereqs(get(state, "MST129")!, state.courses)).toEqual([]);
-      }
+      const { courses } = placeInEnglish(freshState(), level);
+      expect(missingPrereqs(get({ ...freshState(), courses }, "MST129")!, courses)).toEqual([]);
     }
-  });
-
-  it("keeps prerequisites the student set", () => {
-    const own = edit(freshState(), "MST129", { prereqs: ["MT132"] });
-    expect(get(parseBackup(JSON.stringify(own))!, "MST129")!.prereqs).toEqual(["MT132"]);
   });
 });
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { asksFor, swap } from "./prereqs";
 import { useSyncExternalStore } from "react";
 import { follow, ifFailed, recommend, type FailureImpact, type Recommendation } from "./fastest";
 import { checkExempt } from "./english";
@@ -142,8 +143,8 @@ export const saveCourse = (previousCode: string | null, edited: Course) =>
     const renamed = previousCode !== course.code;
     const courses = s.courses.map((c) => {
       if (c.code === previousCode) return course;
-      return renamed && c.prereqs.includes(previousCode)
-        ? { ...c, prereqs: c.prereqs.map((p) => (p === previousCode ? course.code : p)) }
+      return renamed && asksFor(c.prereqs, previousCode)
+        ? { ...c, prereqs: swap(c.prereqs, previousCode, course.code) }
         : c;
     });
     const pin = s.pins[previousCode];
@@ -158,7 +159,7 @@ export const deleteCourse = (code: string) =>
       ...s,
       courses: s.courses
         .filter((c) => c.code !== code)
-        .map((c) => (c.prereqs.includes(code) ? { ...c, prereqs: c.prereqs.filter((p) => p !== code) } : c)),
+        .map((c) => (asksFor(c.prereqs, code) ? { ...c, prereqs: swap(c.prereqs, code, null) } : c)),
       pins: without(s.pins, [code]),
     }),
   );

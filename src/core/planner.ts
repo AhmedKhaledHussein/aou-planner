@@ -1,6 +1,7 @@
 import type { Course, Mode, PlannerState } from "./types";
 import { isLadder } from "./english";
 import { belowMinimum, hourLimits, MODE_HOURS, officialLimit } from "./limits";
+import { asksFor, choices } from "./prereqs";
 import { isSummer, nextTerm, termAt, type TermIndex } from "./terms";
 
 export interface PlannedCourse {
@@ -48,36 +49,51 @@ export const examTerm = (c: Course): TermIndex | null => (c.status === "deferred
 export function missingPrereqs(course: Course, courses: Course[], finished?: Set<string>): string[] {
   const known = new Map(courses.map((c) => [c.code, c]));
   return course.prereqs.filter((p) => {
-    const found = known.get(p);
-    return found && !opensNext(found) && !finished?.has(p);
+    const found = choices(p).flatMap((c) => known.get(c) ?? []);
+    return found.length > 0 && !found.some((c) => opensNext(c) || finished?.has(c.code));
   });
 }
 
 export function externalPrereqs(courses: Course[]): string[] {
   const known = new Set(courses.map((c) => c.code));
-  return [...new Set(courses.filter((c) => c.status !== "done").flatMap((c) => c.prereqs))].filter((p) => !known.has(p));
+  return [...new Set(courses.filter((c) => c.status !== "done").flatMap((c) => c.prereqs))].map(choices).filter((p) => !p.some((c) => known.has(c))).flat();
 }
 
-/** Courses that directly need this one. */
+/** Courses that directly need this one, or can be opened by it. */
 export function unlocks(code: string, courses: Course[]): Course[] {
-  return courses.filter((c) => c.prereqs.includes(code));
+  return courses.filter((c) => asksFor(c.prereqs, code));
 }
 
 /** The last term before a prerequisite is met. Infinity when the plan never gets to it. */
-export function metAfter(code: string, courses: Course[], plan: Plan): TermIndex {
+export const metAfter = (prereq: string, courses: Course[], plan: Plan): TermIndex =>
+  Math.min(...choices(prereq).map((code) => passedIn(code, courses, plan)));
+
+function passedIn(code: string, courses: Course[], plan: Plan): TermIndex {
   const course = courses.find((c) => c.code === code);
   return (course && examTerm(course)) ?? plan.terms.find((t) => t.courses.some((c) => c.course.code === code))?.term ?? Infinity;
 }
 
+/**
+ * Where one of several courses is enough, which of them to hurry: all, none, or the one at that place in the list.
+ * No answer is always best.
+ */
+type Hurry = "all" | "none" | number;
+const HURRY: Hurry[] = ["all", "none", 0, 1, 2];
+
 /** Longest run of courses that has to happen one after another, starting here. */
-function chainLengths(courses: Course[]): Map<string, number> {
+function chainLengths(courses: Course[], hurry: Hurry): Map<string, number> {
+  const counts = (prereq: string, code: string) => {
+    const list = choices(prereq);
+    if (list.length === 1 || hurry === "all") return list.includes(code);
+    return hurry !== "none" && list[hurry % list.length] === code;
+  };
   const memo = new Map<string, number>();
   const visit = (code: string, path: Set<string>): number => {
     const known = memo.get(code);
     if (known !== undefined) return known;
     if (path.has(code)) return 0;
     path.add(code);
-    const next = courses.some((c) => c.code === code && opensNext(c)) ? [] : unlocks(code, courses);
+    const next = courses.some((c) => c.code === code && opensNext(c)) ? [] : courses.filter((c) => c.prereqs.some((p) => counts(p, code)));
     const length = 1 + Math.max(0, ...next.map((c) => visit(c.code, path)));
     path.delete(code);
     memo.set(code, length);
@@ -138,8 +154,13 @@ const byFill: Picker = (ready, room, hardRoom, chain) => {
 
 const earlier = (a: Plan, b: Plan) => ((b.finish ?? Infinity) < (a.finish ?? Infinity) ? b : a);
 
-/** Neither way of filling terms always wins, so both are tried and the earlier graduation is kept. */
-export const buildPlan = (state: PlanInput, now: Date): Plan => earlier(schedule(state, now, byUrgency), schedule(state, now, byFill));
+/** No way of filling terms always wins, so each is tried and the earliest graduation is kept. */
+export function buildPlan(state: PlanInput, now: Date): Plan {
+  const either = state.courses.some((c) => c.status !== "done" && c.prereqs.some((p) => choices(p).length > 1));
+  return (either ? HURRY : HURRY.slice(0, 1))
+    .flatMap((hurry) => [byUrgency, byFill].map((pick) => schedule(state, now, pick, hurry)))
+    .reduce(earlier);
+}
 
 /**
  * The state after choosing another style, which brings its own hours. Courses fixed one by one stay where they are, but when
@@ -177,7 +198,7 @@ export function outcomeOf(state: PlanInput, mode: Mode, now: Date): Outcome | nu
   return { finish: plan.finish, terms: used.length, hours: chosen.settings.maxHours };
 }
 
-function schedule(state: PlanInput, now: Date, pick: Picker): Plan {
+function schedule(state: PlanInput, now: Date, pick: Picker, hurry: Hurry): Plan {
   const { courses, settings, pins } = state;
   const { includeSummer } = settings;
   const low = state.low ?? belowMinimum(courses);
@@ -215,7 +236,7 @@ function schedule(state: PlanInput, now: Date, pick: Picker): Plan {
 
   const deferred = courses.filter((c) => c.status === "deferred");
   let left = courses.filter((c) => c.status !== "done" && c.status !== "registered" && c.status !== "deferred");
-  const chain = chainLengths(left);
+  const chain = chainLengths(left, hurry);
   const pinOf = (c: Course) => {
     const pin = isLadder(c) ? undefined : pins[c.code];
     return pin !== undefined && pin >= start && (includeSummer || !isSummer(pin)) ? pin : undefined;
@@ -292,8 +313,8 @@ function absorbTail(terms: PlannedTerm[], courses: Course[], maxHard: number) {
         list.reduce((s, c) => s + c.hours, 0) + course.hours <= t.capacity &&
         !(isHard(course) && list.filter(isHard).length >= maxHard) &&
         course.prereqs.every((p) => {
-          const pre = byCode.get(p);
-          return !pre || opensNext(pre) || (examTerm(pre) ?? termOf.get(p) ?? Infinity) < t.term;
+          const known = choices(p).flatMap((code) => byCode.get(code) ?? []);
+          return !known.length || known.some((pre) => opensNext(pre) || (examTerm(pre) ?? termOf.get(pre.code) ?? Infinity) < t.term);
         })
       );
     });
