@@ -4,9 +4,10 @@ import { clsx } from "clsx";
 import Link from "next/link";
 import { courseName, shortCode } from "@/core/catalog";
 import { classify, gpa, hoursBy, neededFor } from "@/core/grades";
+import { isExtra } from "@/core/english";
 import { unlocks } from "@/core/planner";
-import { currentTerm, planOf, register, setGrade } from "@/core/store";
-import { termLabel } from "@/core/terms";
+import { currentTerm, deferFinal, planOf, register, setGrade } from "@/core/store";
+import { nextExamTerm, termLabel } from "@/core/terms";
 import { DegreeCard } from "@/ui/DegreeCard";
 import { DeferredFinals } from "@/ui/DeferredFinals";
 import { NextTerm } from "@/ui/NextTerm";
@@ -44,6 +45,12 @@ export default function Home() {
       text: list(next.courses.map((c) => shortCode(c.course.code, lang))),
       undo,
     });
+  };
+
+  const defer = (code: string) => {
+    const exam = nextExamTerm(settings.registeredTerm ?? currentTerm(), currentTerm());
+    const undo = deferFinal(code);
+    notify("success", tr(`أجّلنا فاينل ${shortCode(code, lang)}`, `${shortCode(code, lang)} final deferred`), { text: tr(`هتمتحنه في ${termLabel(exam, lang)}.`, `You sit it in ${termLabel(exam, lang)}.`), undo });
   };
 
   const headline = !hours.remaining
@@ -90,17 +97,7 @@ export default function Home() {
           </div>
         </div>
         {ahead.length > 0 && plan.finish !== null && (
-          <ol aria-label={tr("الطريق للتخرّج", "The road to graduation")} className="mt-6 flex">
-            {ahead.map((t, i) => (
-              <li key={t} className="rise relative flex min-w-0 flex-1 flex-col items-center gap-1.5 text-center" style={{ "--i": i + 3 } as React.CSSProperties}>
-                {i > 0 && <span aria-hidden className="absolute end-1/2 top-[13px] h-0.5 w-full bg-brand/25" />}
-                <span className={clsx("relative grid size-7 place-items-center rounded-full border-2 text-xs font-semibold", t === plan.finish ? "border-ok bg-ok-soft text-ok-text" : i === 0 ? "border-brand bg-brand text-brand-ink ring-4 ring-brand/15" : "border-brand/30 bg-surface text-brand")}>
-                  {t === plan.finish ? <CapIcon className="size-4" aria-hidden /> : i + 1}
-                </span>
-                <span className={clsx("text-[11px] leading-tight text-muted", i > 0 && i < ahead.length - 1 && "max-sm:sr-only")}>{termLabel(t, lang)}</span>
-              </li>
-            ))}
-          </ol>
+          <Road terms={ahead} finish={plan.finish} />
         )}
       </section>
 
@@ -109,7 +106,7 @@ export default function Home() {
           value={grades.cgpa === null ? "—" : <CountUp value={grades.cgpa} digits={2} />}
           hint={grades.cgpa === null ? tr("لسه مفيش درجات", "No grades yet") : tr(...CLASS[classify(grades.cgpa)])} />
         <StatCard title={tr("التخرّج المتوقع", "Estimated graduation")} icon={CalendarIcon} index={1} tone="brand" value={plan.finish === null ? "—" : <span className="block text-base leading-snug sm:text-lg">{termLabel(plan.finish, lang)}</span>} hint={plan.finish === null ? undefined : count(termsLeft, "term")} />
-        <StatCard title={tr("ساعات خلصت", "Completed hours")} className="max-sm:hidden" icon={DoneIcon} index={2} tone="ok" value={<CountUp value={hours.done} />} hint={count(courses.filter((c) => c.status === "done").length, "course")} />
+        <StatCard title={tr("ساعات خلصت", "Completed hours")} className="max-sm:hidden" icon={DoneIcon} index={2} tone="ok" value={<CountUp value={hours.done} />} hint={count(courses.filter((c) => c.status === "done" && !isExtra(c)).length, "course")} />
         <StatCard title={tr("ساعات باقية", "Remaining hours")} className="max-sm:hidden" icon={ClockIcon} index={3} tone="warn" value={<CountUp value={hours.remaining} />} hint={count(courses.filter((c) => c.status !== "done").length, "course")} />
       </div>
 
@@ -123,7 +120,7 @@ export default function Home() {
             <h2 className="flex items-center gap-2 font-semibold"><CoursesIcon className="size-5 text-brand" aria-hidden />{now ? tr(`مواد ${termLabel(shown.term, lang)}`, `${termLabel(shown.term, lang)} courses`) : tr(`المقترح في ${termLabel(shown.term, lang)}`, `Recommended for ${termLabel(shown.term, lang)}`)}</h2>
             <span className="text-sm text-muted">{count(shown.courses.length, "course")} · {count(shown.hours, "hour")}</span>
           </div>
-          {now && <p className="mb-3 text-sm text-muted">{tr("لما النتيجة تظهر اكتب الدرجة هنا، والخطة والمعدل هيتحدّثوا لوحدهم.", "When results are out, enter each grade here and the plan and GPA update.")}</p>}
+          {now && <p className="mb-3 text-sm text-muted">{tr("لما النتيجة تظهر اكتب الدرجة هنا، والخطة والمعدل هيتحدّثوا لوحدهم. ولو أجّلت فاينل، هننقله للترم اللي بعده.", "When results are out, enter each grade here and the plan and GPA update. A deferred final moves to the next term.")}</p>}
           <ul className="grid gap-3 sm:grid-cols-2">
             {shown.courses.map(({ course: c }, i) => {
               const opens = unlocks(c.code, courses).filter((u) => u.status !== "done");
@@ -134,7 +131,12 @@ export default function Home() {
                     <span className="mt-1 block text-sm leading-snug">{courseName(c, lang)}</span>
                     <span className="block text-xs text-muted">{count(c.hours, "hour")}{opens.length > 0 && ` · ${tr("تفتح", "unlocks")} ${list(opens.map((u) => shortCode(u.code, lang)))}`}</span>
                   </button>
-                  {now && <GradeInput label={`${tr("درجة", "Grade for")} ${courseName(c, lang)}`} onCommit={(g) => setGrade(c.code, g)} />}
+                  {now && (
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <GradeInput label={`${tr("درجة", "Grade for")} ${courseName(c, lang)}`} onCommit={(g) => setGrade(c.code, g)} />
+                      {now.term <= currentTerm() && <button type="button" onClick={() => defer(c.code)} aria-label={tr(`أجّلت فاينل ${courseName(c, lang)}`, `I deferred the ${courseName(c, lang)} final`)} className="min-h-9 px-1 text-xs font-medium text-warn-text underline underline-offset-4">{tr("أجّلت الفاينل", "Final deferred")}</button>}
+                    </div>
+                  )}
                 </li>
               );
             })}
@@ -155,5 +157,48 @@ export default function Home() {
         </section>
       )}
     </div>
+  );
+}
+
+/** A long plan has more terms than fit side by side, so the ones in the middle become a single "+N". */
+const FITS = { phone: 6, wide: 8 };
+
+function Road({ terms, finish }: { terms: number[]; finish: number }) {
+  const { lang, tr, count } = useLang();
+  const last = terms.length - 1;
+  const skips = (room: number) => (terms.length > room ? terms.length - room + 1 : 0);
+  const phone = skips(FITS.phone);
+  const wide = skips(FITS.wide);
+  const stop = "rise relative min-w-0 flex-1 flex-col items-center gap-1.5 text-center";
+  const line = <span aria-hidden className="absolute end-1/2 top-[13px] h-0.5 w-full bg-brand/25" />;
+  const gap = (n: number, look: string) => n > 0 && (
+    <li key={look} className={clsx(stop, look)} style={{ "--i": 8 } as React.CSSProperties}>
+      {line}
+      <span className="relative grid h-7 min-w-7 place-items-center rounded-full border-2 border-dashed border-brand/30 bg-surface px-1 text-xs font-semibold text-muted">
+        <bdi aria-hidden>+{n}</bdi>
+        <span className="sr-only">{tr(`وكمان ${count(n, "term")}`, `and ${count(n, "term")} more`)}</span>
+      </span>
+    </li>
+  );
+  return (
+    <ol aria-label={tr("الطريق للتخرّج", "The road to graduation")} className="mt-6 flex">
+      {terms.flatMap((t, i) => {
+        const inPhoneGap = phone > 0 && i < last && i >= FITS.phone - 2;
+        const inWideGap = wide > 0 && i < last && i >= FITS.wide - 2;
+        return [
+          i === last && gap(phone, "flex sm:hidden"),
+          i === last && gap(wide, "hidden sm:flex"),
+          !(inPhoneGap && inWideGap) && (
+            <li key={t} className={clsx(stop, inPhoneGap ? "hidden sm:flex" : "flex")} style={{ "--i": Math.min(i, 9) + 3 } as React.CSSProperties}>
+              {i > 0 && line}
+              <span className={clsx("relative grid size-7 place-items-center rounded-full border-2 text-xs font-semibold", t === finish ? "border-ok bg-ok-soft text-ok-text" : i === 0 ? "border-brand bg-brand text-brand-ink ring-4 ring-brand/15" : "border-brand/30 bg-surface text-brand")}>
+                {t === finish ? <CapIcon className="size-4" aria-hidden /> : i + 1}
+              </span>
+              <span className={clsx("text-[11px] leading-tight text-muted", i > 0 && i < last && "max-sm:sr-only")}>{termLabel(t, lang)}</span>
+            </li>
+          ),
+        ];
+      })}
+    </ol>
   );
 }

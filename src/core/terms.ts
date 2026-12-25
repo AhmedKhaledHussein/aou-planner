@@ -24,6 +24,9 @@ export function nextTerm(t: TermIndex, includeSummer: boolean): TermIndex {
 /** When a final deferred in term `t` can be sat: the next term, or after spring either summer or fall. */
 export const deferredExamTerms = (t: TermIndex): TermIndex[] => (seasonOf(t) === 1 ? [t + 1, t + 2] : [t + 1]);
 
+/** Where a final deferred in term `t` goes unless the student says otherwise: the very next term, summer included, and never one already over. */
+export const nextExamTerm = (t: TermIndex, current: TermIndex): TermIndex => Math.max(t + 1, current);
+
 const NAMES = { ar: ["الترم الأول", "الترم التاني", "الترم الصيفي"], en: ["Fall", "Spring", "Summer"] };
 
 /**

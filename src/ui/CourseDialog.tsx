@@ -1,12 +1,14 @@
 "use client";
 
+import { isExempt, isExtra, isLadder } from "@/core/english";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { courseName, shortCode } from "@/core/catalog";
 import { contentOf } from "@/core/content";
+import { isOpenSlot, slotOf } from "@/core/electives";
 import { formatGrade, parseGrade } from "@/core/grades";
 import { metAfter, missingPrereqs, OPENS_AT, unlocks } from "@/core/planner";
 import { currentTerm, deleteCourse, pinCourse, planOf, saveCourse, withGrade } from "@/core/store";
-import { deferredExamTerms, nextTerm, termLabel } from "@/core/terms";
+import { deferredExamTerms, nextExamTerm, nextTerm, termLabel } from "@/core/terms";
 import type { Course, Difficulty, PlannerState, Status } from "@/core/types";
 import { CourseAbout } from "./CourseAbout";
 import { MarkLetter, Segmented } from "./controls";
@@ -14,6 +16,7 @@ import { DIFFICULTY, STATUS } from "./labels";
 import { notify } from "./notify";
 import { useLang } from "./prefs";
 import { IfFailed } from "./IfFailed";
+import { ElectivePicker } from "./ElectivePicker";
 import { CloseIcon } from "./icons";
 
 /** Pass a code to open that course, or null to add a new one. */
@@ -92,7 +95,12 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
     return c ? `${shortCode(code, lang)} ${courseName(c, lang)}` : code;
   };
   const patch = (p: Partial<Course>) => {
-    setDraft((d) => ({ ...d, ...p }));
+    setDraft((d) => {
+      const next = { ...d, ...p };
+      // Emptying an elective place passes no slot, so it has to go.
+      if ("code" in p && "prereqs" in p && !p.slot) delete next.slot;
+      return next;
+    });
     warned.current = false;
     setError("");
   };
@@ -110,12 +118,14 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
 
   // A course already registered is deferred from that term. Otherwise its final may also be the current term's.
   const from = state.settings.registeredTerm ?? currentTerm();
+  const nextExam = nextExamTerm(from, currentTerm());
   const exams = [...new Set([
+    nextExam,
     ...(course?.finalTerm === undefined ? [] : [course.finalTerm]),
     ...(course?.status === "registered" ? [] : [currentTerm()]),
     ...deferredExamTerms(from),
   ])].sort((a, b) => a - b);
-  const exam = draft.finalTerm ?? exams[0];
+  const exam = draft.finalTerm ?? nextExam;
 
   const save = () => {
     const code = draft.code.trim();
@@ -123,7 +133,10 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
     if (state.courses.some((c) => c.code.toLowerCase() === code.toLowerCase() && c.code !== course?.code)) {
       return setError(tr(`المادة ${code} موجودة أصلًا.`, `${code} is already in your courses.`));
     }
+    if (course && isOpenSlot(draft) && draft.status !== "todo") return setError(tr("اختار المادة الاختيارية من القايمة الأول.", "Choose the elective course from the list first."));
     let next: Course = { ...draft, code, name: draft.name.trim() || code };
+    const slot = course && slotOf(course);
+    if (slot && code !== slot) next.slot = slot;
     if (next.status === "done" || next.status === "failed") {
       const parsed = grade.trim() ? parseGrade(grade) : undefined;
       if (parsed === null) return setError(tr("الدرجة رقم من 0 لـ 100 أو تقدير زي B+‎.", "A grade is a number from 0 to 100, or a letter such as B+."));
@@ -238,11 +251,11 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
           <span aria-hidden className="absolute inset-x-0 top-2 mx-auto h-1 w-10 rounded-full bg-line sm:hidden" />
           <div className="flex-1">
             <h2 id="course-dialog-title" className="text-lg font-semibold">
-              {course ? courseName(course, lang) : tr("ضيف مادة", "Add a course")}
+              {course ? courseName(slotOf(course) && draft.name ? draft : course, lang) : tr("ضيف مادة", "Add a course")}
             </h2>
             {course && (
               <p className="text-sm text-muted">
-                {shortCode(course.code, lang)} · {count(course.hours, "hour")} · {tr(...DIFFICULTY[course.difficulty])}
+                {shortCode((slotOf(course) && draft.code) || course.code, lang)} · {count(course.hours, "hour")} · {tr(...DIFFICULTY[(slotOf(course) ? draft : course).difficulty])}
               </p>
             )}
           </div>
@@ -263,6 +276,7 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
         {tab === "mine" && <>
         <div className="space-y-5 overflow-y-auto overscroll-contain p-5">
           {!course && details}
+          {course && slotOf(course) && <ElectivePicker courses={state.courses} course={course} draft={draft} onChange={patch} />}
           <div>
             <span className={label}>{tr("الحالة", "Status")}</span>
             <Segmented<Status>
@@ -272,7 +286,9 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
               options={(["todo", "registered", "done", "failed", "withdrawn", "deferred"] as Status[]).map((s) => ({ value: s, label: tr(...STATUS[s]) }))}
             />
           </div>
-          {(draft.status === "done" || draft.status === "failed") && (
+          {course && isExtra(course) && <p className="rounded-xl bg-sunken p-3 text-sm leading-relaxed text-muted">{tr("مستوى إنجليزي تحضيري. لازم تعدّيه عشان تفتح اللي بعده، بس مش بيدخل في معدلك ولا في ساعات التخرّج.", "A preparatory English level. You pass it to open the next one, but it counts in neither your GPA nor your degree hours.")}</p>}
+          {course && isExempt(course) && draft.status === "done" && <p className="rounded-xl bg-sunken p-3 text-sm leading-relaxed text-muted">{tr("معفي منها باختبار تحديد المستوى (CR). ساعاتها محسوبة، ومش داخلة في المعدل. لو كتبت درجة، الإعفاء هيتشال.", "Exempted by the placement test (CR). Its hours count and it stays out of your GPA. Entering a grade removes the exemption.")}</p>}
+          {(draft.status === "done" || draft.status === "failed") && !(course && isExtra(course)) && (
             <label className="block">
               <span className={label}>{tr("الدرجة أو التقدير (اختياري)", "Mark or letter grade (optional)")}</span>
               <span className="relative block">
@@ -305,7 +321,8 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
               {opens.length > 0 && <span className="mt-1.5 block text-xs leading-relaxed text-muted">{tr("المواد اللي بعدها بتتحط في الخطة من الترم اللي بعد الامتحان.", "The courses after it are planned from the term after the exam.")}</span>}
             </label>
           )}
-          {course && ahead && (
+          {course && ahead && isLadder(course) && <p className="rounded-xl bg-sunken p-3 text-sm leading-relaxed text-muted">{tr("مستويات الإنجليزي لحد EL111 إجبارية وبتتاخد ورا بعض، فالخطة بتحطها في أول ترم متاح.", "English levels up to EL111 are compulsory and taken term after term, so the plan puts this one in the first term open to it.")}</p>}
+          {course && ahead && !isLadder(course) && (
             <label className="block">
               <span className={label}>{tr("الترم", "Term")}</span>
               <select className="field" value={term} onChange={(e) => setTerm(e.target.value)}>
@@ -322,7 +339,7 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
             <dl className="grid gap-4 text-sm sm:grid-cols-2">
               <div>
                 <dt className="font-medium">{tr("محتاجة قبلها", "Needs first")}</dt>
-                <dd className="text-muted">{course.prereqs.length ? list(course.prereqs.map(name)) : tr("مفيش", "Nothing")}</dd>
+                <dd className="text-muted">{draft.prereqs.length ? list(draft.prereqs.map(name)) : tr("مفيش", "Nothing")}</dd>
               </div>
               <div>
                 <dt className="font-medium">{tr("تفتح بعدها", "Unlocks")}</dt>

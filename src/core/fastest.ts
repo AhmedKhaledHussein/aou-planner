@@ -1,4 +1,6 @@
-import { buildPlan, examTerm, missingPrereqs, OPENS_AT, opensNext, unlocks, type Plan } from "./planner";
+import { buildPlan, examTerm, missingPrereqs, OPENS_AT, opensNext, unlocks, type Plan, type PlanInput } from "./planner";
+import { isLadder } from "./english";
+import { belowMinimum, hourLimits } from "./limits";
 import { isSummer, nextTerm, termAt, type TermIndex } from "./terms";
 import type { Course, Grade, PlannerState } from "./types";
 
@@ -207,6 +209,9 @@ class Search {
         if (this.chain[i] > end - t) late = true;
         else if (this.chain[i] === end - t) must |= 1 << i;
       });
+      // The next English level cannot wait.
+      const level = this.open(done, t).find((i) => isLadder(this.courses[i]) && this.courses[i].hours <= this.capacity(t));
+      if (level !== undefined) must |= 1 << level;
       const banned = t < banTerms ? ban : 0;
       if (!late && !(must & banned)) {
         const sets = this.fullTerms(done, t, must, banned);
@@ -215,7 +220,7 @@ class Search {
           if (rest) return [set, ...rest];
         }
         // An idle term is only ever useful when nothing open fits it, as in a short summer.
-        if (!sets.length) {
+        if (!sets.length && level === undefined) {
           const rest = visit(done, t + 1);
           if (rest) return [0, ...rest];
         }
@@ -267,7 +272,7 @@ function compare(a: number[], b: number[]) {
  * limits and assuming the courses registered now are passed. Null when nothing is left, or
  * when some course can never be taken. `waits` also works out how long each course can wait.
  */
-export function recommend(state: Pick<PlannerState, "courses" | "settings">, now: Date, waits = true): Recommendation | null {
+export function recommend(state: Omit<PlanInput, "pins">, now: Date, waits = true): Recommendation | null {
   const { settings } = state;
   // A quick plan gives the first term, and a finish the search has to match or beat.
   const quick = buildPlan({ ...state, pins: {}, settings: { ...settings, mode: "fast" } }, now);
@@ -278,7 +283,8 @@ export function recommend(state: Pick<PlannerState, "courses" | "settings">, now
 
   const terms: TermIndex[] = [quick.start];
   while (terms.length < 60) terms.push(nextTerm(terms.at(-1)!, settings.includeSummer));
-  const capacity = (t: number) => (isSummer(terms[t]) ? settings.summerMaxHours : settings.maxHours);
+  const limitOf = hourLimits(settings, quick.start, state.low ?? belowMinimum(state.courses));
+  const capacity = (t: number) => limitOf(terms[t]);
   const known = terms.indexOf(quick.terms.findLast((t) => !t.registered && t.courses.length)!.term) + 1;
   /** First term after the deferred finals a course depends on. */
   const release = left.map((c) => {
@@ -294,7 +300,7 @@ export function recommend(state: Pick<PlannerState, "courses" | "settings">, now
     return {
       term, courses, proven, schedule,
       hours: courses.reduce((s, c) => s + c.course.hours, 0),
-      capacity: isSummer(term) ? settings.summerMaxHours : settings.maxHours,
+      capacity: limitOf(term),
       finish: Math.max(schedule.at(-1)!.term, ...exams.values()),
       waiting: open.filter((c) => !codes.includes(c.code)),
     };
@@ -377,11 +383,13 @@ export function ifFailed(state: PlannerState, plan: Plan, code: string, now: Dat
     registeredTerm: undefined,
     startTerm: Math.max(nextTerm(Math.max(term, termAt(now)), includeSummer), startTerm),
   };
+  // The courses passed on the way have no grade yet, so a GPA worked out with only the failure would mean nothing.
+  const standing = belowMinimum(state.courses);
   const after = (grade?: Grade) => {
     const courses = state.courses.map((c): Course =>
       c.code === code ? { ...c, status: grade ? "failed" : "done", grade }
         : taken.has(c.code) ? { ...c, status: "done" } : c);
-    if (courses.some((c) => c.status !== "done" && c.status !== "deferred")) return recommend({ courses, settings }, now, false);
+    if (courses.some((c) => c.status !== "done" && c.status !== "deferred")) return recommend({ courses, settings, low: standing }, now, false);
     return { finish: Math.max(term, ...courses.map((c) => examTerm(c) ?? 0)), proven: true };
   };
   const pass = after();

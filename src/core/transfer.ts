@@ -1,4 +1,4 @@
-import { freshCourses } from "./catalog";
+import { EXTRA, freshCourses } from "./catalog";
 import { letterFor } from "./grades";
 import { parseBackup } from "./storage";
 import type { Course, Grade, PlannerState } from "./types";
@@ -10,9 +10,9 @@ import type { Course, Grade, PlannerState } from "./types";
 
 type Short = [code: string, status: Course["status"], grade?: number | string | null, finalTerm?: number];
 
-const official = () => new Map(freshCourses().map((c) => [c.code, c]));
+const official = () => new Map([...EXTRA, ...freshCourses()].map((c) => [c.code, c]));
 /** Everything the student did not change about a course, for comparing it with the study plan. */
-const shape = (c: Course) => JSON.stringify([c.name, c.hours, c.difficulty, c.prereqs, c.year, c.semester]);
+const shape = (c: Course) => JSON.stringify([c.name, c.hours, c.difficulty, c.prereqs, c.year, c.semester, c.credit]);
 
 function shorten(c: Course, known?: Course): Short | Course {
   const { grade } = c;

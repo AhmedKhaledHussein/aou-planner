@@ -2,12 +2,15 @@
 
 import { useSyncExternalStore } from "react";
 import { follow, ifFailed, recommend, type FailureImpact, type Recommendation } from "./fastest";
-import { buildPlan, type Plan } from "./planner";
+import { checkExempt } from "./english";
+import { buildPlan, withMode, type Plan } from "./planner";
 import { freshState, KEY, load } from "./storage";
-import { termAt } from "./terms";
-import type { Course, Grade, PlannerState, Settings } from "./types";
+import { nextExamTerm, termAt } from "./terms";
+import type { Course, Grade, Mode, PlannerState, Settings } from "./types";
 
 let state: PlannerState | null = null;
+/** The saved text `state` was read from or written as. */
+let saved: string | null = null;
 let saveFailed = false;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
@@ -15,12 +18,29 @@ const emit = () => listeners.forEach((l) => l());
 function read(): PlannerState {
   if (!state) {
     try {
+      saved = localStorage.getItem(KEY);
       state = load(localStorage);
     } catch {
       state = freshState();
     }
   }
   return state;
+}
+
+/**
+ * A tab left asleep on a phone misses what other tabs saved, and its next change would write the
+ * old data over the new. So the saved copy is checked before each change and on waking up.
+ */
+function catchUp() {
+  try {
+    const now = localStorage.getItem(KEY);
+    if (!state || saveFailed || now === null || now === saved) return;
+    state = null;
+    read();
+    emit();
+  } catch {
+    // Storage is blocked. What is in memory is all there is.
+  }
 }
 
 function onStorage(e: StorageEvent) {
@@ -30,21 +50,32 @@ function onStorage(e: StorageEvent) {
 }
 
 function subscribe(listener: () => void) {
-  if (!listeners.size) window.addEventListener("storage", onStorage);
+  if (!listeners.size) {
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("pageshow", catchUp);
+    document.addEventListener("visibilitychange", catchUp);
+  }
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
-    if (!listeners.size) window.removeEventListener("storage", onStorage);
+    if (!listeners.size) {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("pageshow", catchUp);
+      document.removeEventListener("visibilitychange", catchUp);
+    }
   };
 }
 
 /** Replaces the state, saves it, and returns a function that puts the old one back. */
 export function setState(change: (s: PlannerState) => PlannerState): () => void {
+  catchUp();
   const before = read();
   const commit = (next: PlannerState) => {
     state = next;
     try {
-      localStorage.setItem(KEY, JSON.stringify(next));
+      const text = JSON.stringify(next);
+      localStorage.setItem(KEY, text);
+      saved = text;
       saveFailed = false;
     } catch {
       saveFailed = true;
@@ -62,6 +93,12 @@ export function usePlanner(): PlannerState | null {
 
 export function useSaveFailed(): boolean {
   return useSyncExternalStore(subscribe, () => saveFailed, () => false);
+}
+
+/** Asks the browser not to clear the data when it runs short of space. Firefox would interrupt with a question, so it is left out. */
+export function askToKeep() {
+  if (navigator.userAgent.includes("Firefox")) return;
+  navigator.storage?.persist?.().catch(() => {});
 }
 
 const plans = new WeakMap<PlannerState, Plan>();
@@ -98,8 +135,9 @@ export const updateSettings = (patch: Partial<Settings>) =>
   setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
 
 /** Saves a course. `previousCode` is null for a new one; a changed code is followed everywhere. */
-export const saveCourse = (previousCode: string | null, course: Course) =>
+export const saveCourse = (previousCode: string | null, edited: Course) =>
   setState((s) => {
+    const course = checkExempt(edited);
     if (previousCode === null) return { ...s, courses: [...s.courses, course] };
     const renamed = previousCode !== course.code;
     const courses = s.courses.map((c) => {
@@ -134,7 +172,7 @@ export function withGrade(course: Course, grade: Grade | undefined): Course {
   }
   const graded: Course = { ...course, grade, status: grade.letter === "F" ? "failed" : "done" };
   delete graded.finalTerm;
-  return graded;
+  return checkExempt(graded);
 }
 
 export const setGrade = (code: string, grade: Grade | undefined) =>
@@ -146,6 +184,13 @@ export const setGrade = (code: string, grade: Grade | undefined) =>
     }),
   );
 
+/** Leaves the final of a registered course for the next term. An earlier failure stands until the retake is graded. */
+export const deferFinal = (code: string) =>
+  setState((s) => {
+    const finalTerm = nextExamTerm(s.settings.registeredTerm ?? currentTerm(), currentTerm());
+    return tidy({ ...s, courses: s.courses.map((c) => (c.code === code ? { ...c, status: "deferred" as const, finalTerm } : c)) });
+  });
+
 export const register = (codes: string[], term: number) =>
   setState((s) => ({
     ...s,
@@ -156,6 +201,8 @@ export const register = (codes: string[], term: number) =>
 
 export const pinCourse = (code: string, term: number | null) =>
   setState((s) => ({ ...s, pins: term === null ? without(s.pins, [code]) : { ...s.pins, [code]: term } }));
+
+export const setMode = (mode: Mode) => setState((s) => withMode(s, mode, new Date()));
 
 export const clearPins = () => setState((s) => ({ ...s, pins: {} }));
 

@@ -1,4 +1,6 @@
 import type { Course, Mode, PlannerState } from "./types";
+import { isLadder } from "./english";
+import { belowMinimum, hourLimits, MODE_HOURS, officialLimit } from "./limits";
 import { isSummer, nextTerm, termAt, type TermIndex } from "./terms";
 
 export interface PlannedCourse {
@@ -26,12 +28,8 @@ export interface Plan {
   start: TermIndex;
 }
 
-/** How full a term gets, and how many hard courses may share it. */
-const MODES: Record<Mode, { load: number; maxHard: number }> = {
-  fast: { load: 1, maxHard: Infinity },
-  balanced: { load: 8 / 9, maxHard: 2 },
-  gpa: { load: 2 / 3, maxHard: 1 },
-};
+/** How many hard courses may share a term. How full a term gets is the student's own limit, which each style sets when chosen. */
+const MAX_HARD: Record<Mode, number> = { fast: Infinity, balanced: 2, gpa: 1 };
 
 const isHard = (c: Course) => c.difficulty >= 4;
 
@@ -45,7 +43,7 @@ export const examTerm = (c: Course): TermIndex | null => (c.status === "deferred
 
 /**
  * A prerequisite counts as met when it is finished, or failed with a mark that opens the next courses, or when it is not one of the
- * student's courses at all (EL099 is a placement requirement outside the plan).
+ * student's courses at all (EL099, for a student the placement test put above it).
  */
 export function missingPrereqs(course: Course, courses: Course[], finished?: Set<string>): string[] {
   const known = new Map(courses.map((c) => [c.code, c]));
@@ -89,7 +87,10 @@ function chainLengths(courses: Course[]): Map<string, number> {
   return memo;
 }
 
-type PlanInput = Pick<PlannerState, "courses" | "settings" | "pins">;
+export type PlanInput = Pick<PlannerState, "courses" | "settings" | "pins"> & {
+  /** Whether the GPA is under 2.00. Worked out from the grades unless given. */
+  low?: boolean;
+};
 /** Chooses which ready courses (most urgent first) share a term, within `room` hours. */
 type Picker = (ready: Course[], room: number, hardRoom: number, chain: Map<string, number>) => Course[];
 
@@ -138,26 +139,49 @@ const byFill: Picker = (ready, room, hardRoom, chain) => {
 const earlier = (a: Plan, b: Plan) => ((b.finish ?? Infinity) < (a.finish ?? Infinity) ? b : a);
 
 /** Neither way of filling terms always wins, so both are tried and the earlier graduation is kept. */
-export function buildPlan(state: PlanInput, now: Date): Plan {
-  const attempt = (extra: number) =>
-    earlier(schedule(state, now, byUrgency, extra), schedule(state, now, byFill, extra));
-  const plan = attempt(0);
-  const last = plan.terms.at(-1);
-  if (plan.finish === null || !last || last.registered || last.hours > last.capacity / 3) return plan;
+export const buildPlan = (state: PlanInput, now: Date): Plan => earlier(schedule(state, now, byUrgency), schedule(state, now, byFill));
 
-  // The last term is nearly empty. An hour or two more in the others may save it altogether.
-  const spare = Math.ceil(state.settings.maxHours * (1 - MODES[state.settings.mode].load));
-  for (let extra = 1; extra <= Math.min(spare, 3); extra++) {
-    const shorter = attempt(extra);
-    if (shorter.finish !== null && shorter.finish < plan.finish) return shorter;
-  }
-  return plan;
+/**
+ * The state after choosing another style, which brings its own hours. Courses fixed one by one stay where they are, but when
+ * the whole plan is fixed (following the advice can do that) no style could change it, so it is let go.
+ */
+export function withMode<S extends PlanInput>(state: S, mode: Mode, now: Date): S {
+  const planned = buildPlan(state, now).terms.filter((t) => !t.registered).flatMap((t) => t.courses);
+  const frozen = mode !== state.settings.mode && planned.some((c) => c.pinned) && planned.every((c) => c.pinned || isLadder(c.course));
+  return { ...state, settings: { ...state.settings, mode, ...MODE_HOURS[mode] }, pins: frozen ? {} : state.pins };
 }
 
-function schedule(state: PlanInput, now: Date, pick: Picker, extra: number): Plan {
+/** Every term with something in it, deferred finals included. A final can fall in a term with no courses, such as a summer the student does not study in. */
+export function termsWithExams(plan: Plan, courses: Course[]): (PlannedTerm & { exams: Course[] })[] {
+  const deferred = courses.filter((c) => c.status === "deferred");
+  const empty = [...new Set(deferred.map((c) => examTerm(c)!))].filter((term) => !plan.terms.some((t) => t.term === term));
+  return [...plan.terms, ...empty.map((term) => ({ term, registered: false, courses: [], hours: 0, capacity: 0 }))]
+    .sort((a, b) => a.term - b.term)
+    .map((t) => ({ ...t, exams: deferred.filter((c) => examTerm(c) === t.term) }));
+}
+
+export interface Outcome {
+  finish: TermIndex;
+  terms: number;
+  /** The most hours a regular term can hold. */
+  hours: number;
+}
+
+/** What choosing a style would lead to. Null when there is nothing to plan, or it cannot be planned. */
+export function outcomeOf(state: PlanInput, mode: Mode, now: Date): Outcome | null {
+  // The style in use keeps the hours the student may have changed.
+  const chosen = mode === state.settings.mode ? state : withMode(state, mode, now);
+  const plan = buildPlan(chosen, now);
+  const used = plan.terms.filter((t) => t.courses.length);
+  if (plan.finish === null || !used.some((t) => !t.registered)) return null;
+  return { finish: plan.finish, terms: used.length, hours: chosen.settings.maxHours };
+}
+
+function schedule(state: PlanInput, now: Date, pick: Picker): Plan {
   const { courses, settings, pins } = state;
-  const { includeSummer, maxHours, summerMaxHours } = settings;
-  const rules = MODES[settings.mode];
+  const { includeSummer } = settings;
+  const low = state.low ?? belowMinimum(courses);
+  const maxHard = MAX_HARD[settings.mode];
   const current = termAt(now);
 
   const finished = new Set(courses.filter((c) => c.status === "done").map((c) => c.code));
@@ -184,7 +208,7 @@ function schedule(state: PlanInput, now: Date, pick: Picker, extra: number): Pla
         course, pinned: false, missing: missingPrereqs(course, courses, finished),
       })),
       hours: registered.reduce((s, c) => s + c.hours, 0),
-      capacity: isSummer(registeredTerm) ? summerMaxHours : maxHours,
+      capacity: officialLimit(registeredTerm, low),
     });
     registered.forEach((c) => finished.add(c.code));
   }
@@ -193,15 +217,15 @@ function schedule(state: PlanInput, now: Date, pick: Picker, extra: number): Pla
   let left = courses.filter((c) => c.status !== "done" && c.status !== "registered" && c.status !== "deferred");
   const chain = chainLengths(left);
   const pinOf = (c: Course) => {
-    const pin = pins[c.code];
+    const pin = isLadder(c) ? undefined : pins[c.code];
     return pin !== undefined && pin >= start && (includeSummer || !isSummer(pin)) ? pin : undefined;
   };
 
+  const limitOf = hourLimits(settings, start, low);
   // The bound only matters for pins set absurdly far away.
   for (let term = start, i = 0; left.length && i < 90; term = nextTerm(term, includeSummer), i++) {
-    const capacity = isSummer(term) ? summerMaxHours : maxHours;
+    const capacity = limitOf(term);
     deferred.forEach((c) => examTerm(c)! < term && finished.add(c.code));
-    const target = Math.min(capacity, Math.round(capacity * rules.load) + extra);
     const picked: PlannedCourse[] = left
       .filter((c) => pinOf(c) === term)
       .map((course) => ({ course, pinned: true, missing: missingPrereqs(course, courses, finished) }));
@@ -216,13 +240,17 @@ function schedule(state: PlanInput, now: Date, pick: Picker, extra: number): Pla
     const ready = left
       .filter((c) => pinOf(c) === undefined && missingPrereqs(c, courses, finished).length === 0)
       .sort((a, b) =>
+        Number(isLadder(b)) - Number(isLadder(a)) ||
         chain.get(b.code)! - chain.get(a.code)! ||
         b.hours - a.hours ||
         a.year - b.year || a.semester - b.semester,
       );
 
-    pick(ready, target - hours, rules.maxHard - hard, chain).forEach(add);
-    // A single course can be bigger than a light term's target, or even than the cap.
+    pick(ready, capacity - hours, maxHard - hard, chain).forEach(add);
+    // Courses fixed to this term may have left no room for the next English level, but it cannot wait.
+    const level = ready.find((c) => isLadder(c) && c.hours <= capacity);
+    if (level && !picked.some((p) => p.course === level)) add(level);
+    // A single course can be bigger than the limit.
     if (!picked.length && ready.length) {
       const fits = ready.find((c) => c.hours <= capacity) ?? (isSummer(term) ? undefined : ready[0]);
       if (fits) add(fits);
@@ -238,7 +266,7 @@ function schedule(state: PlanInput, now: Date, pick: Picker, extra: number): Pla
     left = left.filter((c) => !codes.has(c.code));
   }
 
-  absorbTail(terms, courses, rules.maxHard);
+  absorbTail(terms, courses, maxHard);
   const ends = [...deferred.map((c) => examTerm(c)!), ...terms.filter((t) => t.courses.length).map((t) => t.term)];
   return { terms, unplaced: left, finish: left.length || !ends.length ? null : Math.max(...ends), start };
 }

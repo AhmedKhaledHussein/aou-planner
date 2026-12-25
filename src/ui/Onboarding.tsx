@@ -4,38 +4,53 @@ import { clsx } from "clsx";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { courseName, shortCode } from "@/core/catalog";
+import { checkExempt, ENGLISH, isExempt, isExtra, placeInEnglish, type EnglishLevel } from "@/core/english";
 import { classify, gpa, hoursBy } from "@/core/grades";
+import { belowMinimum, LIMIT, officialLimit } from "@/core/limits";
 import { missingPrereqs, OPENS_AT, unlocks } from "@/core/planner";
-import { adviceOf, currentTerm, planOf, setGrade, setState, updateSettings } from "@/core/store";
+import { KEY } from "@/core/storage";
+import { adviceOf, askToKeep, currentTerm, saveCourse, planOf, setGrade, setMode, setState, updateSettings } from "@/core/store";
 import { deferredExamTerms, termLabel } from "@/core/terms";
 import type { Course, Mode, PlannerState, Status } from "@/core/types";
 import { GradeInput, Stepper } from "./controls";
-import { CapIcon, CheckIcon, CoursesIcon, DevicesIcon, GpaIcon, LockIcon, RocketIcon, ScalesIcon, SparkIcon, TargetIcon, type Icon } from "./icons";
+import { electivesFor, isOpenSlot, slotOf } from "@/core/electives";
+import { ElectiveDialog } from "./ElectivePicker";
+import { NoGrade, useLevels } from "./EnglishLevel";
+import { HourLimit } from "./HourLimit";
+import { CapIcon, CheckIcon, CoursesIcon, DevicesIcon, GpaIcon, HourglassIcon, LockIcon, RocketIcon, ScalesIcon, SparkIcon, TargetIcon, type Icon } from "./icons";
 import { CLASS, MODE, MODE_HINT } from "./labels";
 import { Logo } from "./Logo";
+import { ModeOutcome } from "./ModeOutcome";
 import { CountUp } from "./motion";
 import { PreparingArt } from "./PreparingArt";
 import { useLang } from "./prefs";
 import { RestoreButton } from "./RestoreButton";
 import { TransferButton } from "./Transfer";
 
-const STEPS = ["welcome", "faculty", "level", "done", "missed", "now", "taste", "preparing", "ready"] as const;
+const STEPS = ["welcome", "faculty", "english", "level", "done", "missed", "now", "taste", "preparing", "ready"] as const;
 type Step = (typeof STEPS)[number];
 /** The ones that ask something, and so are numbered. */
-const ASKING = ["faculty", "level", "done", "missed", "now", "taste"] as const satisfies Step[];
+const ASKING = ["faculty", "english", "level", "done", "missed", "now", "taste"] as const satisfies Step[];
 
 const PLACE = "aou-planner-setup";
 const PREPARING_MS = 7000;
 const MODES: { id: Mode; icon: Icon }[] = [{ id: "fast", icon: RocketIcon }, { id: "balanced", icon: ScalesIcon }, { id: "gpa", icon: TargetIcon }];
 
-/** `level` is year × 10 + term of the study plan, zero until it is chosen. `filled` is the one already ticked up to. */
-interface Place { step: Step; level: number; filled: number }
+/** `level` is year × 10 + term of the study plan, zero until it is chosen. `filled` is the one already ticked up to. `english` says that question was answered.
+ * `past` is for a student in their first term who has finished courses all the same. */
+interface Place { step: Step; level: number; filled: number; english?: boolean; past?: boolean }
+
+/** Questions that make no sense to someone who has only just joined. */
+const PAST: Step[] = ["done", "missed"];
+const FIRST_TERM = 11;
 
 function savedPlace(): Place {
   try {
-    const p = JSON.parse(sessionStorage.getItem(PLACE) ?? "null");
-    // The work behind "preparing" is not saved, so it starts again from the last question.
-    if (p && STEPS.includes(p.step)) return { step: p.step === "preparing" || p.step === "ready" ? "taste" : p.step, level: Number(p.level) || 0, filled: Number(p.filled) || 0 };
+    const p = JSON.parse(localStorage.getItem(PLACE) ?? "null");
+    if (p && STEPS.includes(p.step)) return { step: p.step, level: Number(p.level) || 0, filled: Number(p.filled) || 0, english: p.english === true, past: p.past === true };
+    // Answers without a place were left behind by a version that forgot it. They are all still there, so carry on from them.
+    const known = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    if (known?.courses?.some((c: Course) => c.status !== "todo")) return { step: "done", level: 0, filled: 0 };
   } catch {
     // Starting over is fine.
   }
@@ -45,7 +60,7 @@ function savedPlace(): Place {
 /** The next setup, if there is one, starts from the welcome. */
 export function forgetPlace() {
   try {
-    sessionStorage.removeItem(PLACE);
+    localStorage.removeItem(PLACE);
   } catch {
     // Harmless if it stays.
   }
@@ -60,7 +75,7 @@ const setStatus = (codes: Set<string>, status: Status) => (s: PlannerState): Pla
     delete next.finalTerm;
     // Retaking a failed course does not erase the failure.
     if (!(c.grade?.letter === "F" && (status === "registered" || status === "failed"))) delete next.grade;
-    return next;
+    return checkExempt(next);
   }),
 });
 
@@ -74,7 +89,7 @@ const finish = (codes: string[]) => (s: PlannerState) => {
 /** Fills in the terms before the student's own. Anything they gave a grade or another status is left alone. */
 const reach = (level: number) => (s: PlannerState): PlannerState => ({
   ...s,
-  courses: s.courses.map((c) => (c.grade || (c.status !== "done" && c.status !== "todo") ? c : { ...c, status: at(c) < level ? "done" : "todo" })),
+  courses: s.courses.map((c) => (c.grade || isExempt(c) || (c.status !== "done" && c.status !== "todo") ? c : { ...c, status: at(c) < level ? "done" : "todo" })),
 });
 
 /** Going back and unticking a course can leave others without what they need. */
@@ -83,8 +98,15 @@ const settle = (s: PlannerState): PlannerState => {
   return stuck.length ? setStatus(new Set(stuck.map((c) => c.code)), "todo")(s) : s;
 };
 
+/** What was picked for this term belongs to an earlier answer. A course being retaken goes back to failed. */
+const unregister = (s: PlannerState): PlannerState => {
+  const now = s.courses.filter((c) => c.status === "registered");
+  const codes = (failed: boolean) => new Set(now.filter((c) => (c.grade?.letter === "F") === failed).map((c) => c.code));
+  return setStatus(codes(false), "todo")(setStatus(codes(true), "failed")(s));
+};
+
 export function Onboarding({ state }: { state: PlannerState }) {
-  const { lang, tr, count } = useLang();
+  const { lang, tr, count, list } = useLang();
   const router = useRouter();
   const [place, setPlace] = useState(savedPlace);
   const { step, level } = place;
@@ -94,32 +116,86 @@ export function Onboarding({ state }: { state: PlannerState }) {
 
   useEffect(() => {
     try {
-      sessionStorage.setItem(PLACE, JSON.stringify(place));
+      localStorage.setItem(PLACE, JSON.stringify(place));
     } catch {
-      // Only a refresh in the middle would notice.
+      // Only coming back in the middle would notice.
     }
   }, [place]);
 
+  // Everything was answered on an earlier visit, so there is nothing left to ask.
+  const [answered] = useState(step === "preparing" || step === "ready");
+  useEffect(() => {
+    if (!answered) return;
+    forgetPlace();
+    setState((s) => ({ ...s, onboarded: true }));
+  }, [answered]);
+  const levels = useLevels();
+
+  // Someone in their first term has nothing behind them, unless they say so or a grade already does.
+  const isNew = (s: PlannerState) => level === FIRST_TERM && !place.past && !s.courses.some((c) => c.grade || c.status === "failed" || c.status === "deferred");
+  const asking = ASKING.filter((s) => !(PAST.includes(s) && isNew(state)));
+
+  // The placement test decides a new student's English course, so it is taken for them.
+  const placed = isNew(state) && settings.english ? ENGLISH[settings.english - 1] : undefined;
+  const enrol = step === "now" && courses.some((c) => c.code === placed && c.status === "todo") ? placed : undefined;
+  useEffect(() => {
+    if (enrol) setState(setStatus(new Set([enrol]), "registered"));
+  }, [enrol]);
+
+  /** The elective place waiting for its course, and what to do with it then. */
+  const [choosing, setChoosing] = useState<{ code: string; then: (code: string) => void } | null>(null);
+  const forStep: Partial<Record<Step, Status[]>> = { done: ["done"], missed: ["failed", "deferred"], now: ["registered"] };
+  const unnamed = courses.filter((c) => isOpenSlot(c) && forStep[step]?.includes(c.status));
+
   const go = (by: number) => {
     // Only when the answer is new, or the student's own corrections would be undone.
-    if (by > 0 && step === "level" && level !== place.filled) setState(reach(level));
-    if (by > 0 && (step === "done" || step === "missed")) setState(settle);
-    setPlace((p) => ({ ...p, step: STEPS[STEPS.indexOf(p.step) + by], filled: step === "level" && by > 0 ? level : p.filled }));
+    if (by > 0 && step === "level" && level !== place.filled) setState((s) => reach(level)(unregister(s)));
+    if (by > 0 && step !== "now") setState(settle);
+    let to = STEPS.indexOf(step) + by;
+    while (PAST.includes(STEPS[to]) && isNew(state)) to += by;
+    setPlace((p) => ({ ...p, step: STEPS[to], filled: step === "level" && by > 0 ? level : p.filled }));
     window.scrollTo(0, 0);
   };
   const enter = (path: string) => {
+    askToKeep();
     forgetPlace();
     router.push(path);
     setState((s) => ({ ...s, onboarded: true }));
   };
 
+  if (answered) return null;
   if (step === "preparing") return <Preparing state={state} onDone={() => go(1)} />;
   if (step === "ready") return <Ready state={state} enter={enter} />;
   if (step === "welcome") return <Welcome onStart={() => go(1)} />;
 
-  const years = [...new Set(courses.map((c) => c.year))].sort((a, b) => a - b);
-  const reachable = courses.filter((c) => c.status !== "done" && !missingPrereqs(c, courses).length);
+  const extra = courses.filter(isExtra);
+  const years = [...new Set(courses.filter((c) => !isExtra(c)).map((c) => c.year))].sort((a, b) => a - b);
+  const ready = (c: Pick<Course, "prereqs">) => !missingPrereqs(c as Course, courses).length;
+  // An elective place with nothing to put in it yet is not open either.
+  const reachable = courses.filter((c) => c.status !== "done" && ready(c) &&
+    (!isOpenSlot(c) || c.status !== "todo" || electivesFor(slotOf(c)!).some((e) => e.listed && ready({ prereqs: e.prereqs ?? [] }))));
+  const fresh = isNew(state);
+  const open = reachable.filter((c) => c.status !== "deferred");
+  const own = (c: Course) => !fresh || at(c) === FIRST_TERM || c.code === placed;
+  /** Ticking an elective place asks for its course first. */
+  const tick = (c: Course, then: (code: string) => void) => (isOpenSlot(c) ? setChoosing({ code: c.code, then }) : then(c.code));
+  const electiveButton = (c: Course) => slotOf(c) && (
+    <span className="basis-full pb-2.5 ps-2">
+      <button type="button" onClick={() => setChoosing({ code: c.code, then: () => {} })}
+        className={clsx("min-h-11 w-full rounded-xl border px-3 text-sm font-medium transition-colors", isOpenSlot(c) ? "border-warn/50 bg-warn-soft text-warn-text" : "border-line bg-surface hover:bg-sunken")}>
+        {isOpenSlot(c) ? tr("اختار المادة", "Choose the course") : tr("غيّر المادة", "Change the course")}
+      </button>
+    </span>
+  );
+  const chosenFor = courses.find((c) => c.code === choosing?.code);
+  const openGroups = [
+    { title: tr("مواد الترم الأول", "First term courses"), courses: open.filter(own) },
+    { title: tr("تقدر تسجّلها كمان", "Also open to you"), courses: open.filter((c) => !own(c)) },
+  ].filter((g) => g.courses.length);
+  const later = fresh ? courses.filter((c) => c.year === 1 && !isExtra(c) && c.status !== "done" && !ready(c)) : [];
   const registered = courses.filter((c) => c.status === "registered");
+  const taking = registered.reduce((n, c) => n + c.hours, 0);
+  const most = officialLimit(now, belowMinimum(courses));
   const exams = [now, ...deferredExamTerms(now)];
 
   const page: Record<(typeof ASKING)[number], { title: string; hint: string; body: ReactNode }> = {
@@ -138,6 +214,25 @@ export function Onboarding({ state }: { state: PlannerState }) {
         </div>
       ),
     },
+    english: {
+      title: tr("طلعت في أنهي مستوى إنجليزي؟", "Which English level did you get?"),
+      hint: tr("ده نتيجة اختبار تحديد المستوى اللي بتعمله أول ما تسجّل في الجامعة. لو عدّيت المستويات دي خلاص، اختار اللي بدأت منه.", "This is the result of the placement test taken when you join. If you have passed some levels since, choose the one you started from."),
+      body: (
+        <div className="space-y-4">
+          <div role="radiogroup" aria-label={tr("مستوى الإنجليزي", "English level")} className="grid gap-2 sm:grid-cols-2">
+            {levels.map(({ level: value, title, text }) => (
+              <Choice key={title} name="english" checked={!!place.english && settings.english === value} mark={value && value < 6 ? String(value) : undefined} icon={value ? CapIcon : HourglassIcon} title={title} text={text}
+                onPick={() => {
+                  setState((s) => placeInEnglish(unregister(s), value as EnglishLevel | undefined));
+                  // The terms before the student's own have to be ticked again for the levels just added.
+                  setPlace((p) => ({ ...p, english: true, filled: 0 }));
+                }} />
+            ))}
+          </div>
+          <p className="rounded-xl bg-sunken p-3.5 text-sm leading-relaxed text-muted">{tr("المستويات 1 و2 و3 (EL097 وEL098 وEL099) تحضيرية: مش بتدخل في المعدل ولا في ساعات التخرّج. من المستوى 4 بيبدأ الحساب.", "Levels 1, 2 and 3 (EL097, EL098 and EL099) are preparatory: they count in neither your GPA nor your degree hours. Counting starts at level 4.")}</p>
+        </div>
+      ),
+    },
     level: {
       title: tr("إنت في الترم الكام فعليًا؟", "Which term are you actually in?"),
       hint: tr("اختار مكانك في خطة الكلية، وهنعلّملك على مواد الترمات اللي قبله. الخطوة الجاية تعدّل اللي مش مظبوط.", "Choose where you are in the study plan and we will tick the terms before it. You can correct them in the next step."),
@@ -149,7 +244,7 @@ export function Onboarding({ state }: { state: PlannerState }) {
               {[1, 2].map((s) => {
                 const on = level === y * 10 + s;
                 return (
-                  <button key={s} type="button" aria-pressed={on} onClick={() => setPlace((p) => ({ ...p, level: y * 10 + s }))}
+                  <button key={s} type="button" aria-pressed={on} onClick={() => setPlace((p) => (p.level === y * 10 + s ? p : { ...p, level: y * 10 + s, past: false }))}
                     className={clsx("min-h-11 flex-1 rounded-xl border px-2 text-sm font-medium transition-[background-color,color,border-color,scale] active:scale-95", on ? "border-brand bg-brand text-brand-ink" : "border-line bg-surface hover:bg-sunken")}>
                     {s === 1 ? tr("الترم الأول", "Term 1") : tr("الترم التاني", "Term 2")}
                   </button>
@@ -166,14 +261,25 @@ export function Onboarding({ state }: { state: PlannerState }) {
       hint: tr("علّم على اللي نجحت فيه واكتب الدرجة من 100 أو التقدير زي B+‎. ممكن تسيب الدرجة فاضية وتكمّلها بعدين.", "Tick what you passed and enter a mark out of 100 or a letter such as B+. You can leave a grade blank and add it later."),
       body: (
         <div className="space-y-8">
+          {extra.length > 0 && (
+            <section>
+              <h2 className="mb-1 text-lg font-semibold">{tr("مستويات الإنجليزي", "English levels")}</h2>
+              <p className="mb-3 text-sm text-muted">{tr("علّم على اللي عدّيته، ومش محتاجة درجة.", "Tick the ones you passed. They need no grade.")}</p>
+              <div className="grid gap-2 md:grid-cols-2">
+                {extra.map((c) => (
+                  <Row key={c.code} course={c} on={c.status === "done"} onChange={(on) => setState(on ? finish([c.code]) : setStatus(new Set([c.code]), "todo"))}><NoGrade course={c} /></Row>
+                ))}
+              </div>
+            </section>
+          )}
           {years.map((y) => {
-            const list = courses.filter((c) => c.year === y);
+            const list = courses.filter((c) => c.year === y && !isExtra(c));
             const all = list.every((c) => c.status === "done");
             return (
               <section key={y}>
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <h2 className="text-lg font-semibold">{tr(`السنة ${y}`, `Year ${y}`)}</h2>
-                  <button type="button" className="btn btn-quiet" onClick={() => setState(all ? setStatus(new Set(list.map((c) => c.code)), "todo") : finish(list.map((c) => c.code)))}>
+                  <button type="button" className="btn btn-quiet" onClick={() => setState(all ? setStatus(new Set(list.filter((c) => !isExempt(c)).map((c) => c.code)), "todo") : finish(list.map((c) => c.code)))}>
                     {all ? tr("شيل الكل", "Untick all") : tr("علّم الكل", "Tick all")}
                   </button>
                 </div>
@@ -181,10 +287,11 @@ export function Onboarding({ state }: { state: PlannerState }) {
                   {list.map((c) => {
                     const failed = c.status === "failed" && !!c.grade;
                     return (
-                      <Row key={c.code} course={c} on={c.status === "done"} bad={failed}
+                      <Row key={slotOf(c) ?? c.code} course={c} on={c.status === "done"} bad={failed}
                         text={failed ? tr("درجة رسوب، هتلاقيها في الخطوة الجاية", "A failing grade, see the next step") : undefined}
-                        onChange={(on) => setState(on ? finish([c.code]) : setStatus(new Set([c.code]), "todo"))}>
-                        {(c.status === "done" || failed) && <GradeInput grade={c.grade} label={`${tr("درجة", "Grade for")} ${courseName(c, lang)}`} onCommit={(g) => setGrade(c.code, g)} />}
+                        onChange={(on) => (on ? tick(c, (code) => setState(finish([code]))) : setState(setStatus(new Set([c.code]), "todo")))}>
+                        {isExempt(c) ? <NoGrade course={c} /> : (c.status === "done" || failed) && <GradeInput grade={c.grade} label={`${tr("درجة", "Grade for")} ${courseName(c, lang)}`} onCommit={(g) => setGrade(c.code, g)} />}
+                        {c.status === "done" && electiveButton(c)}
                       </Row>
                     );
                   })}
@@ -221,7 +328,7 @@ export function Onboarding({ state }: { state: PlannerState }) {
                     {chip(deferred, "deferred", tr("أجّلت الفاينل", "Final deferred"), "border-warn bg-warn-soft text-warn-text")}
                   </span>
                 </div>
-                {failed && (
+                {failed && !isExtra(c) && (
                   <div className="mt-3 flex items-center justify-between gap-4 border-t border-line pt-3">
                     <p className="text-xs leading-relaxed text-muted">{unlocks(c.code, courses).length
                       ? tr(`جبت كام من 100؟ من ${OPENS_AT} لـ 49 تقدر تسجّل المواد اللي بعدها وإنت بتعيدها.`, `What was your mark? From ${OPENS_AT} to 49 you can take the courses after it while you retake it.`)
@@ -237,6 +344,7 @@ export function Onboarding({ state }: { state: PlannerState }) {
                     </select>
                   </label>
                 )}
+                {(failed || deferred) && slotOf(c) && <div className="mt-3 flex">{electiveButton(c)}</div>}
               </div>
             );
           })}
@@ -244,20 +352,48 @@ export function Onboarding({ state }: { state: PlannerState }) {
       ),
     },
     now: {
-      title: tr("مسجّل أنهي مواد دلوقتي؟", "Which courses are you taking now?"),
-      hint: tr(`دي المواد المفتوحة ليك في ${term}. لو مش مسجّل حاجة، كمّل عادي.`, `These are open to you in ${term}. If you are not registered, carry on.`),
+      title: fresh ? tr("هتسجّل إيه في أول ترم؟", "What are you taking in your first term?") : tr("مسجّل أنهي مواد دلوقتي؟", "Which courses are you taking now?"),
+      hint: fresh ? placed ? tr("مستواك في الإنجليزي متحدد لوحده. علّم على باقي المواد اللي هتسجّلها معاه.", "Your English level is already chosen. Tick the other courses you are taking with it.") : tr("دي المواد اللي تقدر تسجّلها وإنت لسه بادئ. علّم على اللي هتسجّله.", "These are open to you as a new student. Tick the ones you are taking.") : tr(`دي المواد المفتوحة ليك في ${term}. لو مش مسجّل حاجة، كمّل عادي.`, `These are open to you in ${term}. If you are not registered, carry on.`),
       body: (
         <>
           <p aria-live="polite" className={clsx("mb-3 text-sm font-medium", registered.length ? "text-brand" : "text-muted")}>
-            {registered.length ? `${count(registered.length, "course")} · ${count(registered.reduce((n, c) => n + c.hours, 0), "hour")}` : tr("لسه ماخترتش حاجة", "Nothing chosen yet")}
+            {registered.length ? `${count(registered.length, "course")} · ${count(taking, "hour")}` : tr("لسه ماخترتش حاجة", "Nothing chosen yet")}
           </p>
-          <div className="grid gap-2 md:grid-cols-2">
-            {!reachable.some((c) => c.status !== "deferred") && <Empty />}
-            {reachable.filter((c) => c.status !== "deferred").map((c) => (
-              <Row key={c.code} course={c} on={c.status === "registered"} text={c.grade?.letter === "F" ? tr("بتعيدها", "Retake") : undefined}
-                onChange={(on) => setState(setStatus(new Set([c.code]), on ? "registered" : c.grade?.letter === "F" ? "failed" : "todo"))} />
+          {taking > most && (
+            <p role="alert" className="mb-3 rounded-xl bg-warn-soft px-3.5 py-3 text-sm text-warn-text">
+              {tr(`ده أكتر من حد الجامعة، ${count(most, "hour")}. الزيادة مسموحة في ترم التخرّج بس، وبموافقة.`, `This is over the university's limit of ${count(most, "hour")}. More is only allowed in your graduating term, with approval.`)}
+            </p>
+          )}
+          {!open.length && <Empty />}
+          <div className="space-y-6">
+            {openGroups.map((g) => (
+              <section key={g.title}>
+                {fresh && <h2 className="mb-2.5 text-lg font-semibold">{g.title}</h2>}
+                <div className="grid gap-2 md:grid-cols-2">
+                  {g.courses.map((c) => (
+                    <Row key={slotOf(c) ?? c.code} course={c} on={c.status === "registered"} locked={c.code === placed} text={c.code === placed ? tr("مستواك في الإنجليزي، إجباري", "Your English level, required") : c.grade?.letter === "F" ? tr("بتعيدها", "Retake") : undefined}
+                      onChange={(on) => (on ? tick(c, (code) => setState(setStatus(new Set([code]), "registered"))) : setState(setStatus(new Set([c.code]), c.grade?.letter === "F" ? "failed" : "todo")))}>
+                      {c.status === "registered" && electiveButton(c)}
+                    </Row>
+                  ))}
+                </div>
+              </section>
             ))}
           </div>
+          {later.length > 0 && (
+            <div className="mt-6 rounded-xl bg-sunken p-3.5 text-sm text-muted">
+              <p className="font-medium text-ink">{tr("باقي مواد السنة الأولى بتفتح بعدين", "The rest of year 1 opens later")}</p>
+              <ul className="mt-1.5 space-y-1">
+                {later.map((c) => <li key={c.code}>{courseName(c, lang)} (<bdi>{c.code}</bdi>){tr("، بعد", ", after")} {list(missingPrereqs(c, courses))}</li>)}
+              </ul>
+            </div>
+          )}
+          {fresh && (
+            <button type="button" className="mt-4 min-h-11 text-sm font-medium text-brand underline" onClick={() => {
+              setPlace((p) => ({ ...p, past: true, step: "done" }));
+              window.scrollTo(0, 0);
+            }}>{tr("خلصت مواد قبل كده؟ ضيفها", "Already finished some courses? Add them")}</button>
+          )}
         </>
       ),
     },
@@ -267,12 +403,12 @@ export function Onboarding({ state }: { state: PlannerState }) {
       body: (
         <div className="space-y-4">
           <div role="radiogroup" aria-label={tr("نوع الخطة", "Plan style")} className="grid gap-2 md:grid-cols-3">
-            {MODES.map(({ id, icon }) => <Choice key={id} name="mode" checked={settings.mode === id} onPick={() => updateSettings({ mode: id })} icon={icon} title={tr(...MODE[id])} text={tr(...MODE_HINT[id])} />)}
+            {MODES.map(({ id, icon }) => <Choice key={id} name="mode" checked={settings.mode === id} onPick={() => setMode(id)} icon={icon} title={tr(...MODE[id])} text={tr(...MODE_HINT[id])}><ModeOutcome state={state} mode={id} /></Choice>)}
           </div>
           <div className="panel divide-y divide-line px-4">
             <div className="flex min-h-16 items-center justify-between gap-4 py-2.5">
               <span className="text-sm font-medium">{tr("أقصى ساعات في الترم", "Most hours in a term")}</span>
-              <Stepper label={tr("أقصى ساعات في الترم", "Most hours in a term")} value={settings.maxHours} min={9} max={24} onChange={(maxHours) => updateSettings({ maxHours })} />
+              <Stepper label={tr("أقصى ساعات في الترم", "Most hours in a term")} value={settings.maxHours} min={9} max={LIMIT.regular} onChange={(maxHours) => updateSettings({ maxHours })} />
             </div>
             <label className="flex min-h-16 items-center justify-between gap-4 py-2.5 text-sm font-medium">
               {tr("بدرس في الترم الصيفي", "I take summer terms")}
@@ -281,9 +417,10 @@ export function Onboarding({ state }: { state: PlannerState }) {
             {settings.includeSummer && (
               <div className="flex min-h-16 items-center justify-between gap-4 py-2.5">
                 <span className="text-sm font-medium">{tr("أقصى ساعات في الترم الصيفي", "Most hours in summer")}</span>
-                <Stepper label={tr("أقصى ساعات في الترم الصيفي", "Most hours in summer")} value={settings.summerMaxHours} min={3} max={18} onChange={(summerMaxHours) => updateSettings({ summerMaxHours })} />
+                <Stepper label={tr("أقصى ساعات في الترم الصيفي", "Most hours in summer")} value={settings.summerMaxHours} min={4} max={LIMIT.summer} onChange={(summerMaxHours) => updateSettings({ summerMaxHours })} />
               </div>
             )}
+            <HourLimit state={state} className="py-3" />
             <label className="flex min-h-16 items-center gap-4 py-2.5 text-sm font-medium">
               <span className="shrink-0">{tr("المعدل اللي عايزه", "Target GPA")}</span>
               <input type="range" min={2} max={4} step={0.05} value={settings.targetGpa} onChange={(e) => updateSettings({ targetGpa: Number(e.target.value) })} className="h-11 min-w-0 flex-1 accent-brand" />
@@ -296,13 +433,13 @@ export function Onboarding({ state }: { state: PlannerState }) {
   };
 
   const { title, hint, body } = page[step];
-  const number = ASKING.indexOf(step);
+  const number = asking.indexOf(step);
   const hours = hoursBy(courses);
   return (
     <main className="mx-auto max-w-3xl px-4 pb-32 pt-6 sm:pt-12">
-      <p className="text-sm text-muted">{tr(`خطوة ${number + 1} من ${ASKING.length}`, `Step ${number + 1} of ${ASKING.length}`)}</p>
+      <p className="text-sm text-muted">{tr(`خطوة ${number + 1} من ${asking.length}`, `Step ${number + 1} of ${asking.length}`)}</p>
       <div aria-hidden className="mt-2 flex gap-1.5">
-        {ASKING.map((s, i) => <span key={s} className={clsx("h-1.5 rounded-full transition-all duration-500 ease-(--spring)", i === number ? "w-10 bg-brand" : i < number ? "w-5 bg-brand/50" : "w-5 bg-line")} />)}
+        {asking.map((s, i) => <span key={s} className={clsx("h-1.5 rounded-full transition-all duration-500 ease-(--spring)", i === number ? "w-10 bg-brand" : i < number ? "w-5 bg-brand/50" : "w-5 bg-line")} />)}
       </div>
       <div key={step} className="rise mt-4">
         <h1 className="text-2xl font-bold sm:text-4xl">{title}</h1>
@@ -313,14 +450,21 @@ export function Onboarding({ state }: { state: PlannerState }) {
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
           <p className="flex-1 text-sm font-medium" aria-live="polite">
-            {number >= 2 && tr(`${hours.done} من ${hours.total} ساعة خلصت`, `${hours.done} of ${hours.total} hours done`)}
+            {unnamed.length > 0 ? <span className="text-warn-text">{tr("حدّد مادتك الاختيارية الأول", "Choose your elective first")}</span> : number >= 3 && !fresh && tr(`${hours.done} من ${hours.total} ساعة خلصت`, `${hours.done} of ${hours.total} hours done`)}
           </p>
           <button type="button" className="btn btn-quiet" onClick={() => go(-1)}>{tr("رجوع", "Back")}</button>
-          <button type="button" className="btn btn-main" disabled={step === "level" && !level} onClick={() => go(1)}>
+          <button type="button" className="btn btn-main" disabled={unnamed.length > 0 || (step === "level" && !level) || (step === "english" && !place.english)} onClick={() => go(1)}>
             {step === "taste" ? tr("جهّز خطتي", "Prepare my plan") : tr("اللي بعده", "Next")}
           </button>
         </div>
       </div>
+      {choosing && chosenFor && (
+        <ElectiveDialog courses={courses} course={chosenFor} ready={step !== "done"} onClose={() => setChoosing(null)}
+          onSave={(chosen) => {
+            saveCourse(chosenFor.code, chosen);
+            choosing.then(chosen.code);
+          }} />
+      )}
     </main>
   );
 }
@@ -449,12 +593,12 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   return <section role="radiogroup" aria-label={title}><h2 className="mb-2 text-sm font-semibold">{title}</h2>{children}</section>;
 }
 
-function Choice({ name, checked, onPick, icon: Glyph, title, text }: { name: string; checked: boolean; onPick: () => void; icon: Icon; title: string; text?: string }) {
+function Choice({ name, checked, onPick, icon: Glyph, mark, title, text, children }: { name: string; checked: boolean; onPick: () => void; icon: Icon; /** Shown in place of the icon. */ mark?: string; title: string; text?: string; children?: ReactNode }) {
   return (
     <label className={clsx("relative flex items-start gap-3 rounded-2xl border p-4 transition-[background-color,border-color,scale] duration-200 active:scale-[0.98] has-focus-visible:outline-2 has-focus-visible:outline-brand", checked ? "border-brand bg-brand-soft" : "border-line bg-surface hover:bg-sunken")}>
       <input type="radio" name={name} className="sr-only" checked={checked} onChange={onPick} />
-      <span className={clsx("grid size-10 shrink-0 place-items-center rounded-xl", checked ? "bg-brand text-brand-ink" : "bg-sunken text-muted")}><Glyph className="size-5" /></span>
-      <span className="min-w-0 flex-1 self-center"><b className="block text-sm font-semibold">{title}</b>{text && <span className="mt-0.5 block text-xs leading-relaxed text-muted">{text}</span>}</span>
+      <span className={clsx("grid size-10 shrink-0 place-items-center rounded-xl", checked ? "bg-brand text-brand-ink" : "bg-sunken text-muted")}>{mark ? <b className="text-lg font-bold tabular-nums">{mark}</b> : <Glyph className="size-5" />}</span>
+      <span className="min-w-0 flex-1 self-center"><b className="block text-sm font-semibold">{title}</b>{text && <span className="mt-0.5 block text-xs leading-relaxed text-muted">{text}</span>}{children}</span>
       {checked && <CheckIcon className="size-4 shrink-0 self-center text-brand" />}
     </label>
   );
@@ -470,13 +614,14 @@ function Name({ course, text }: { course: Course; text?: string }) {
   );
 }
 
-function Row({ course, on, bad, text, onChange, children }: { course: Course; on: boolean; bad?: boolean; text?: string; onChange: (on: boolean) => void; children?: ReactNode }) {
+function Row({ course, on, bad, locked, text, onChange, children }: { course: Course; on: boolean; bad?: boolean; /** Decided for the student. */ locked?: boolean; text?: string; onChange: (on: boolean) => void; children?: ReactNode }) {
   return (
-    <div className={clsx("flex items-center gap-2 rounded-2xl border pe-2 transition-[background-color,border-color] duration-200 has-focus-visible:outline-2 has-focus-visible:outline-brand", bad ? "border-bad/40 bg-bad-soft" : on ? "border-brand/40 bg-brand-soft" : "border-line bg-surface hover:bg-sunken")}>
+    <div className={clsx("flex flex-wrap items-center gap-x-2 rounded-2xl border pe-2 transition-[background-color,border-color] duration-200 has-focus-visible:outline-2 has-focus-visible:outline-brand", bad ? "border-bad/40 bg-bad-soft" : on ? "border-brand/40 bg-brand-soft" : "border-line bg-surface hover:bg-sunken")}>
       <label className="flex min-h-15 min-w-0 flex-1 items-center gap-3 py-2 ps-3">
-        <input type="checkbox" className="size-5 shrink-0 accent-brand" checked={on} onChange={(e) => onChange(e.target.checked)} />
+        <input type="checkbox" className="size-5 shrink-0 accent-brand" checked={on} disabled={locked} onChange={(e) => onChange(e.target.checked)} />
         <span className="min-w-0 flex-1"><Name course={course} text={text} /></span>
       </label>
+      {locked && <LockIcon className="size-4 shrink-0 text-brand" aria-hidden />}
       {children}
     </div>
   );

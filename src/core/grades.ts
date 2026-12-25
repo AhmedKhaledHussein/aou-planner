@@ -1,3 +1,4 @@
+import { isExempt, isExtra } from "./english";
 import type { Course, Grade, Letter } from "./types";
 
 /**
@@ -72,7 +73,7 @@ export interface GpaSummary {
   cgpa: number | null;
   points: number;
   hours: number;
-  /** Completed courses that still have no grade. */
+  /** Completed courses that still have no grade. An exemption never gets one. */
   missing: number;
 }
 
@@ -85,11 +86,12 @@ export function gpa(courses: Course[]): GpaSummary {
   let hours = 0;
   let missing = 0;
   for (const c of courses) {
+    if (isExtra(c)) continue;
     if (stillFailed(c)) {
       hours += c.hours;
     } else if (c.status === "done") {
       if (!c.grade) {
-        missing++;
+        if (!isExempt(c)) missing++;
         continue;
       }
       points += pointsFor(c.grade.letter) * c.hours;
@@ -120,7 +122,7 @@ export type TargetResult =
 
 /** Average the student needs across every hour still ahead to graduate with `target`. */
 export function neededFor(courses: Course[], target: number): TargetResult {
-  const ahead = courses.filter(isAhead).reduce((s, c) => s + c.hours, 0);
+  const ahead = courses.filter((c) => isAhead(c) && !isExtra(c)).reduce((s, c) => s + c.hours, 0);
   if (!ahead) return { kind: "finished" };
   const { points, hours } = gpa(courses.filter((c) => !isAhead(c)));
   const average = (target * (hours + ahead) - points) / ahead;
@@ -131,7 +133,9 @@ export function neededFor(courses: Course[], target: number): TargetResult {
   return { kind: "needed", average: Math.ceil((average - 1e-9) * 100) / 100, letter };
 }
 
-export function hoursBy(courses: Course[]) {
+/** Hours of the degree. Preparatory levels are not part of it. */
+export function hoursBy(all: Course[]) {
+  const courses = all.filter((c) => !isExtra(c));
   const sum = (list: Course[]) => list.reduce((s, c) => s + c.hours, 0);
   const total = sum(courses);
   const done = sum(courses.filter((c) => c.status === "done"));
