@@ -4,6 +4,7 @@ import { asksFor, swap } from "./prereqs";
 import { useSyncExternalStore } from "react";
 import { follow, ifFailed, recommend, type FailureImpact, type Recommendation } from "./fastest";
 import { checkExempt } from "./english";
+import { failsOf, withFails } from "./grades";
 import { buildPlan, withMode, type Plan } from "./planner";
 import { freshState, KEY, load } from "./storage";
 import { nextExamTerm, termAt } from "./terms";
@@ -164,7 +165,10 @@ export const deleteCourse = (code: string) =>
     }),
   );
 
-/** A grade settles the course: F means failed, anything else means completed. */
+/**
+ * A grade settles the course: F means failed, anything else means completed. Failing a retake is one more failure,
+ * while a new mark for a course that already stands as failed only corrects it.
+ */
 export function withGrade(course: Course, grade: Grade | undefined): Course {
   if (!grade) {
     const rest = { ...course };
@@ -173,7 +177,8 @@ export function withGrade(course: Course, grade: Grade | undefined): Course {
   }
   const graded: Course = { ...course, grade, status: grade.letter === "F" ? "failed" : "done" };
   delete graded.finalTerm;
-  return checkExempt(graded);
+  const again = graded.status === "failed" && course.status !== "failed";
+  return checkExempt(withFails(graded, failsOf(course) + (again ? 1 : 0)));
 }
 
 export const setGrade = (code: string, grade: Grade | undefined) =>

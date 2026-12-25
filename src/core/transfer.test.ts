@@ -11,7 +11,8 @@ const used = (): PlannerState => {
   });
   Object.assign(s.courses[8], { status: "failed", grade: { letter: "F", numeric: 34 } });
   Object.assign(s.courses[9], { status: "deferred", finalTerm: 6080 });
-  Object.assign(s.courses[10], { status: "registered" });
+  Object.assign(s.courses[10], { status: "registered", grade: { letter: "F" }, fails: 2 });
+  Object.assign(s.courses[1], { fails: 3 });
   s.settings = { ...s.settings, mode: "fast", maxHours: 15, registeredTerm: 6078 };
   s.pins = { TM351: 6084 };
   return s;

@@ -5,20 +5,21 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { courseName, MAJORS, shortCode } from "@/core/catalog";
 import { checkExempt, ENGLISH, isExempt, isExtra, placeInEnglish, type EnglishLevel } from "@/core/english";
-import { classify, gpa, hoursBy } from "@/core/grades";
+import { classify, failsOf, gpa, hoursBy, withFails } from "@/core/grades";
 import { belowMinimum, LIMIT, officialLimit } from "@/core/limits";
 import { changeMajor } from "@/core/major";
 import { examHours, examTerm, missingPrereqs, OPENS_AT, unlocks } from "@/core/planner";
 import { KEY } from "@/core/storage";
-import { adviceOf, askToKeep, currentTerm, saveCourse, planOf, setGrade, setMode, setState, updateSettings } from "@/core/store";
+import { adviceOf, askToKeep, currentTerm, saveCourse, planOf, setMode, setState, updateSettings, withGrade } from "@/core/store";
 import { deferredExamTerms, termLabel } from "@/core/terms";
-import type { Course, Mode, PlannerState, Status } from "@/core/types";
+import type { Course, Grade, Mode, PlannerState, Status } from "@/core/types";
 import { GradeInput, Stepper } from "./controls";
 import { choices } from "@/core/prereqs";
 import { electivesFor, isOpenElective, isOpenSlot, slotOf } from "@/core/electives";
 import { DeferredHours } from "./DeferredFinals";
 import { ElectiveDialog } from "./ElectivePicker";
 import { NoGrade, useLevels } from "./EnglishLevel";
+import { Failures } from "./Failures";
 import { HourLimit } from "./HourLimit";
 import { CapIcon, CheckIcon, CoursesIcon, DevicesIcon, GpaIcon, HourglassIcon, LockIcon, RocketIcon, ScalesIcon, SparkIcon, TargetIcon, type Icon } from "./icons";
 import { CLASS, MAJOR, MAJOR_HINT, MAJOR_MARK, MODE, MODE_HINT } from "./labels";
@@ -81,7 +82,8 @@ const setStatus = (codes: Set<string>, status: Status) => (s: PlannerState): Pla
     delete next.finalTerm;
     // Retaking a failed course does not erase the failure.
     if (!(c.grade?.letter === "F" && (status === "registered" || status === "failed"))) delete next.grade;
-    return checkExempt(next);
+    // Neither does passing it since. A final that was deferred is another story, told in its own step.
+    return checkExempt(withFails(next, status === "deferred" ? 0 : failsOf(c)));
   }),
 });
 
@@ -101,8 +103,17 @@ const finish = (codes: string[]) => (s: PlannerState) => {
 /** Fills in the terms before the student's own. Anything they gave a grade or another status is left alone. */
 const reach = (level: number) => (s: PlannerState): PlannerState => ({
   ...s,
-  courses: s.courses.map((c) => (c.grade || isExempt(c) || (c.status !== "done" && c.status !== "todo") ? c : { ...c, status: at(c) < level ? "done" : "todo" })),
+  courses: s.courses.map((c) => (c.grade || c.fails || isExempt(c) || (c.status !== "done" && c.status !== "todo") ? c : { ...c, status: at(c) < level ? "done" : "todo" })),
 });
+
+const change = (code: string, edit: (c: Course) => Course) => setState((s) => ({ ...s, courses: s.courses.map((c) => (c.code === code ? edit(c) : c)) }));
+
+/** A mark typed for a finished course. A failing one can be a slip, and correcting it takes that failure back. */
+const mark = (grade: Grade | undefined) => (c: Course): Course => {
+  const before = failsOf(c) - (c.status === "failed" ? 1 : 0);
+  const next = withGrade(grade ? c : { ...c, status: "done" }, grade);
+  return withFails(next, before + (next.status === "failed" ? 1 : 0));
+};
 
 /** Going back and unticking a course can leave others without what they need. */
 const settle = (s: PlannerState): PlannerState => {
@@ -201,6 +212,7 @@ export function Onboarding({ state }: { state: PlannerState }) {
       </button>
     </span>
   );
+  const failures = (c: Course) => <Failures course={c} onChange={(n) => change(c.code, (x) => withFails(x, n))} />;
   const chosenFor = courses.find((c) => c.code === choosing?.code);
   const openGroups = [
     { title: tr("مواد الترم الأول", "First term courses"), courses: open.filter(own) },
@@ -290,7 +302,7 @@ export function Onboarding({ state }: { state: PlannerState }) {
     },
     done: {
       title: tr("خلصت أنهي مواد، وجبت فيها كام؟", "Which courses have you passed, and with what grade?"),
-      hint: tr("علّم على اللي نجحت فيه من أي سنة وأي ترم، واكتب الدرجة من 100 أو التقدير زي B+‎. ممكن تسيب الدرجة فاضية وتكمّلها بعدين.", "Tick what you passed, from any year and term, and enter a mark out of 100 or a letter such as B+. You can leave a grade blank and add it later."),
+      hint: tr("علّم على اللي نجحت فيه من أي سنة وأي ترم، حتى لو سقطت فيه قبلها. واكتب الدرجة من 100 أو التقدير زي B+‎، أو سيبها فاضية وكمّلها بعدين.", "Tick what you passed, from any year and term, even if you had failed it before. Enter a mark out of 100 or a letter such as B+. You can leave a grade blank and add it later."),
       body: (
         <div className="space-y-8">
           {extra.length > 0 && (
@@ -299,7 +311,7 @@ export function Onboarding({ state }: { state: PlannerState }) {
               <p className="mb-3 text-sm text-muted">{tr("علّم على اللي عدّيته، ومش محتاجة درجة.", "Tick the ones you passed. They need no grade.")}</p>
               <div className="grid gap-2 md:grid-cols-2">
                 {extra.map((c) => (
-                  <Row key={c.code} course={c} on={c.status === "done"} onChange={(on) => setState(on ? finish([c.code]) : setStatus(new Set([c.code]), "todo"))}><NoGrade course={c} /></Row>
+                  <Row key={c.code} course={c} on={c.status === "done"} onChange={(on) => setState(on ? finish([c.code]) : setStatus(new Set([c.code]), "todo"))}><NoGrade course={c} />{c.status === "done" && <div className="basis-full pb-1.5 ps-11">{failures(c)}</div>}</Row>
                 ))}
               </div>
             </section>
@@ -327,7 +339,8 @@ export function Onboarding({ state }: { state: PlannerState }) {
                       <Row key={slotOf(c) ?? c.code} course={c} on={c.status === "done"} bad={failed}
                         text={failed ? tr("درجة رسوب، هتلاقيها في الخطوة الجاية", "A failing grade, see the next step") : undefined}
                         onChange={(on) => (on ? tick(c, (code) => setState(finish([code]))) : setState(setStatus(new Set([c.code]), "todo")))}>
-                        {isExempt(c) ? <NoGrade course={c} /> : (c.status === "done" || failed) && <GradeInput grade={c.grade} label={`${tr("درجة", "Grade for")} ${courseName(c, lang)}`} onCommit={(g) => setGrade(c.code, g)} />}
+                        {isExempt(c) ? <NoGrade course={c} /> : (c.status === "done" || failed) && <GradeInput grade={c.grade} label={`${tr("درجة", "Grade for")} ${courseName(c, lang)}`} onCommit={(g) => change(c.code, mark(g))} />}
+                        {c.status === "done" && !isExempt(c) && <div className="basis-full pb-1.5 ps-11">{failures(c)}</div>}
                         {c.status === "done" && electiveButton(c)}
                       </Row>
                     );
@@ -341,7 +354,7 @@ export function Onboarding({ state }: { state: PlannerState }) {
     },
     missed: {
       title: tr("فيه مواد رسبت فيها أو أجّلت الفاينل؟", "Any courses you failed, or finals you deferred?"),
-      hint: tr("علّم على اللي لسه ماعوّضتوش بس. لو مفيش، كمّل عادي.", "Mark only what you have not made up yet. If there are none, carry on."),
+      hint: tr("علّم على اللي لسه مانجحتش فيه بس، وحدّد سقطت كام مرة. لو مفيش، كمّل عادي.", "Mark only what you have not passed yet, and how many times you failed it. If there are none, carry on."),
       body: (
         <div className="grid gap-2">
           {!reachable.length && <Empty />}
@@ -370,9 +383,10 @@ export function Onboarding({ state }: { state: PlannerState }) {
                     <p className="text-xs leading-relaxed text-muted">{unlocks(c.code, courses).length
                       ? tr(`جبت كام من 100؟ من ${OPENS_AT} لـ 49 تقدر تسجّل المواد اللي بعدها وإنت بتعيدها.`, `What was your mark? From ${OPENS_AT} to 49 you can take the courses after it while you retake it.`)
                       : tr("جبت كام من 100؟ (اختياري)", "What was your mark? (optional)")}</p>
-                    <GradeInput grade={c.grade?.numeric === undefined ? undefined : c.grade} label={`${tr("درجة", "Grade for")} ${courseName(c, lang)}`} onCommit={(g) => setGrade(c.code, g ?? { letter: "F" })} />
+                    <GradeInput grade={c.grade?.numeric === undefined ? undefined : c.grade} label={`${tr("درجة", "Grade for")} ${courseName(c, lang)}`} onCommit={(g) => change(c.code, (x) => withFails(withGrade(x, g ?? { letter: "F" }), failsOf(x)))} />
                   </div>
                 )}
+                {(failed || deferred) && <div className="mt-3 border-t border-line pt-2">{failures(c)}</div>}
                 {deferred && (
                   <label className="mt-3 flex items-center justify-between gap-4 border-t border-line pt-3 text-xs text-muted">
                     {tr("هتمتحنه في", "You will sit it in")}

@@ -34,6 +34,8 @@ export interface Course {
   credit?: "none" | "exempt";
   /** When a deferred final exam will be sat. */
   finalTerm?: number;
+  /** How often it was failed, when that is more than the grade shows. Read it with `failsOf`. */
+  fails?: number;
 }
 
 export interface Settings {

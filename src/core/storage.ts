@@ -32,6 +32,7 @@ const courseSchema = z.object({
   credit: z.enum(["none", "exempt"]).optional(),
   slot: z.enum(["University Elective", "Faculty Elective", "Faculty Elective 2"]).optional(),
   finalTerm: z.number().int().optional(),
+  fails: z.number().int().min(1).max(20).optional(),
 });
 
 const uniqueCodes = (courses: { code: string }[]) => new Set(courses.map((c) => c.code)).size === courses.length;
