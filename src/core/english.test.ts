@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ENGLISH, isExtra, LEVELS, placeInEnglish } from "./english";
 import { recommend } from "./fastest";
 import { gpa, hoursBy, neededFor, projectGpa } from "./grades";
-import { buildPlan } from "./planner";
+import { buildPlan, withMode } from "./planner";
 import { freshState, KEY, load, salvage } from "./storage";
 import { withGrade } from "./store";
 import { pack, unpack } from "./transfer";
@@ -68,6 +68,36 @@ describe("English placement", () => {
       const s = { ...placeInEnglish(freshState(), level), onboarded: true };
       expect(await unpack(await pack(s))).toEqual(JSON.parse(JSON.stringify(s)));
     }
+  });
+});
+
+describe("English levels", () => {
+  const spots = (s: PlannerState, level: number) => {
+    const { terms } = buildPlan(s, NOW);
+    return ENGLISH.slice(level - 1, 4).map((e) => terms.findIndex((t) => t.courses.some((c) => c.course.code === e)));
+  };
+
+  it("follow one another up to EL111 with no term skipped, in every style, with or without summers", () => {
+    for (const level of [1, 2, 3, 4] as const) {
+      for (const includeSummer of [false, true]) {
+        for (const mode of ["fast", "balanced", "gpa"] as const) {
+          const placed = placeInEnglish(freshState(), level);
+          const s = withMode({ ...placed, settings: { ...placed.settings, includeSummer } }, mode, NOW);
+          expect(spots(s, level)).toEqual(ENGLISH.slice(level - 1, 4).map((_, i) => i));
+          const advice = recommend(s, NOW, false)!;
+          expect(advice).toMatchObject({ finish: buildPlan(s, NOW).finish, proven: true });
+          ENGLISH.slice(level - 1, 4).forEach((e, i) => expect(advice.schedule[i].codes).toContain(e));
+        }
+      }
+    }
+  });
+
+  it("cannot be put off, except EL112", () => {
+    const s = placeInEnglish(freshState(), 3);
+    const late = 2028 * 3;
+    const moved = { ...s, pins: { EL099: late, EL111: late, EL112: late } };
+    expect(spots(moved, 3)).toEqual([0, 1]);
+    expect(buildPlan(moved, NOW).terms.find((t) => t.term === late)!.courses.map((c) => c.course.code)).toContain("EL112");
   });
 });
 

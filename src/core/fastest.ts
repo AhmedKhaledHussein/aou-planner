@@ -1,4 +1,5 @@
 import { buildPlan, examTerm, missingPrereqs, OPENS_AT, opensNext, unlocks, type Plan, type PlanInput } from "./planner";
+import { isLadder } from "./english";
 import { belowMinimum, hourLimits } from "./limits";
 import { isSummer, nextTerm, termAt, type TermIndex } from "./terms";
 import type { Course, Grade, PlannerState } from "./types";
@@ -208,6 +209,9 @@ class Search {
         if (this.chain[i] > end - t) late = true;
         else if (this.chain[i] === end - t) must |= 1 << i;
       });
+      // The next English level cannot wait.
+      const level = this.open(done, t).find((i) => isLadder(this.courses[i]) && this.courses[i].hours <= this.capacity(t));
+      if (level !== undefined) must |= 1 << level;
       const banned = t < banTerms ? ban : 0;
       if (!late && !(must & banned)) {
         const sets = this.fullTerms(done, t, must, banned);
@@ -216,7 +220,7 @@ class Search {
           if (rest) return [set, ...rest];
         }
         // An idle term is only ever useful when nothing open fits it, as in a short summer.
-        if (!sets.length) {
+        if (!sets.length && level === undefined) {
           const rest = visit(done, t + 1);
           if (rest) return [0, ...rest];
         }

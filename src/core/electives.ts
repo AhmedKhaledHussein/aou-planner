@@ -3,7 +3,7 @@ import type { Course, Difficulty, ElectiveSlot } from "./types";
 /**
  * What can fill the plan's three elective places. "listed" courses are in the elective tables of the Egypt
  * branch's Student Prospectus 2020-2021 (appendix 5, tables 2 and 4), the latest one published. Faculty ones
- * are also in its current course catalogue, where the descriptions come from. Left out: courses since made
+ * are also in its current course catalogue, where the descriptions come from, except MT101. Left out: courses since made
  * compulsory, those for other branches or needing business courses, and second language levels.
  * The others are three-hour computing courses of the catalogue that no table calls elective.
  */
@@ -36,6 +36,7 @@ const UNIVERSITY: Elective[] = [
 ];
 
 const FACULTY: Elective[] = [
+  faculty("MT101", "General Mathematics", "الرياضيات العامة", 2, [], "مادة رياضيات عامة من غير متطلبات قبلها", "A general mathematics course with no prerequisites"),
   faculty("TM287", "Web Applications Development", "تطوير تطبيقات الويب", 3, ["TM105"], "JavaScript وPHP وMySQL، ودور المتصفح والسيرفر في موقع شغال", "JavaScript, PHP and MySQL, and what the browser and the server each do"),
   faculty("M109", ".NET Programming", "البرمجة بـ ‎.NET", 3, ["EL111"], "أساسيات عمل برامج كائنية بإطار ‎.NET", "The basics of object-oriented programs in the .NET Framework"),
   faculty("MS102", "Physics", "الفيزياء", 3, ["EL111"], "الظواهر الفيزيائية اللي أجهزة معالجة ونقل المعلومات قايمة عليها", "The physics behind devices that process and transmit information"),

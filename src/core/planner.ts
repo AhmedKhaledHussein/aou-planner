@@ -1,4 +1,5 @@
 import type { Course, Mode, PlannerState } from "./types";
+import { isLadder } from "./english";
 import { belowMinimum, hourLimits, MODE_HOURS, officialLimit } from "./limits";
 import { isSummer, nextTerm, termAt, type TermIndex } from "./terms";
 
@@ -146,7 +147,7 @@ export const buildPlan = (state: PlanInput, now: Date): Plan => earlier(schedule
  */
 export function withMode<S extends PlanInput>(state: S, mode: Mode, now: Date): S {
   const planned = buildPlan(state, now).terms.filter((t) => !t.registered).flatMap((t) => t.courses);
-  const frozen = mode !== state.settings.mode && planned.length > 0 && planned.every((c) => c.pinned);
+  const frozen = mode !== state.settings.mode && planned.some((c) => c.pinned) && planned.every((c) => c.pinned || isLadder(c.course));
   return { ...state, settings: { ...state.settings, mode, ...MODE_HOURS[mode] }, pins: frozen ? {} : state.pins };
 }
 
@@ -216,7 +217,7 @@ function schedule(state: PlanInput, now: Date, pick: Picker): Plan {
   let left = courses.filter((c) => c.status !== "done" && c.status !== "registered" && c.status !== "deferred");
   const chain = chainLengths(left);
   const pinOf = (c: Course) => {
-    const pin = pins[c.code];
+    const pin = isLadder(c) ? undefined : pins[c.code];
     return pin !== undefined && pin >= start && (includeSummer || !isSummer(pin)) ? pin : undefined;
   };
 
@@ -239,12 +240,16 @@ function schedule(state: PlanInput, now: Date, pick: Picker): Plan {
     const ready = left
       .filter((c) => pinOf(c) === undefined && missingPrereqs(c, courses, finished).length === 0)
       .sort((a, b) =>
+        Number(isLadder(b)) - Number(isLadder(a)) ||
         chain.get(b.code)! - chain.get(a.code)! ||
         b.hours - a.hours ||
         a.year - b.year || a.semester - b.semester,
       );
 
     pick(ready, capacity - hours, maxHard - hard, chain).forEach(add);
+    // Courses fixed to this term may have left no room for the next English level, but it cannot wait.
+    const level = ready.find((c) => isLadder(c) && c.hours <= capacity);
+    if (level && !picked.some((p) => p.course === level)) add(level);
     // A single course can be bigger than the limit.
     if (!picked.length && ready.length) {
       const fits = ready.find((c) => c.hours <= capacity) ?? (isSummer(term) ? undefined : ready[0]);

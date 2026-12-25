@@ -417,7 +417,7 @@ export function Onboarding({ state }: { state: PlannerState }) {
             {settings.includeSummer && (
               <div className="flex min-h-16 items-center justify-between gap-4 py-2.5">
                 <span className="text-sm font-medium">{tr("أقصى ساعات في الترم الصيفي", "Most hours in summer")}</span>
-                <Stepper label={tr("أقصى ساعات في الترم الصيفي", "Most hours in summer")} value={settings.summerMaxHours} min={3} max={LIMIT.summer} onChange={(summerMaxHours) => updateSettings({ summerMaxHours })} />
+                <Stepper label={tr("أقصى ساعات في الترم الصيفي", "Most hours in summer")} value={settings.summerMaxHours} min={4} max={LIMIT.summer} onChange={(summerMaxHours) => updateSettings({ summerMaxHours })} />
               </div>
             )}
             <HourLimit state={state} className="py-3" />

@@ -5,6 +5,7 @@ import { clsx } from "clsx";
 import { useState, type CSSProperties } from "react";
 import { EXTRA, courseName, shortCode } from "@/core/catalog";
 import { LIMIT } from "@/core/limits";
+import { isLadder } from "@/core/english";
 import { externalPrereqs, metAfter, missingPrereqs, termsWithExams, type PlannedCourse, type PlannedTerm } from "@/core/planner";
 import { clearPins, currentTerm, pinCourse, planOf, setMode, updateSettings } from "@/core/store";
 import { isSummer, nextTerm, termLabel } from "@/core/terms";
@@ -60,6 +61,10 @@ export default function PlanPage() {
     if (plan.terms.find((t) => t.term === term)?.courses.some((c) => c.course.code === course.code)) return;
     const blocked = blockers(course, term);
     const code = shortCode(course.code, lang);
+    if (isLadder(course)) {
+      notify("error", tr(`${code} مكانها ثابت`, `${code} cannot be moved`), { text: tr("مستويات الإنجليزي لحد EL111 لازم تتاخد ورا بعض من غير ما تفوّت ترم.", "English levels up to EL111 are taken term after term, with none skipped.") });
+      return;
+    }
     if (blocked.length) {
       const names = list(blocked.map((b) => shortCode(b, lang)));
       notify("error", tr(`${code} محتاجة ${names} الأول`, `${code} needs ${names} first`), { text: tr("اختار ترم بعد ما المتطلبات تخلص.", "Choose a term after its prerequisites.") });
@@ -151,7 +156,7 @@ export default function PlanPage() {
           {settings.includeSummer && (
             <div className="max-sm:flex max-sm:items-center max-sm:justify-between">
               <p className="font-medium sm:mb-1.5">{tr("أقصى ساعات في الترم الصيفي", "Most hours in summer")}</p>
-              <Stepper label={tr("أقصى ساعات في الترم الصيفي", "Most hours in summer")} value={settings.summerMaxHours} min={3} max={LIMIT.summer} onChange={(summerMaxHours) => set({ summerMaxHours })} />
+              <Stepper label={tr("أقصى ساعات في الترم الصيفي", "Most hours in summer")} value={settings.summerMaxHours} min={4} max={LIMIT.summer} onChange={(summerMaxHours) => set({ summerMaxHours })} />
             </div>
           )}
           <HourLimit state={state} className="w-full" />
@@ -235,7 +240,7 @@ function TermRow({ planned: t, exams = [], blocked, index = 0 }: { planned: Plan
         <span className={clsx("block h-full rounded-full", over ? "bg-bad" : "bg-brand/70")} style={{ width: `${Math.min(100, (t.hours / t.capacity) * 100)}%` }} />
       </span>
       <div className={clsx("track h-16 max-sm:flex max-sm:h-auto max-sm:min-h-12 max-sm:flex-col max-sm:gap-1.5 max-sm:bg-transparent! max-sm:bg-none!", isOver && (blocked ? "outline-2 outline-bad" : "outline-2 outline-brand"))} style={{ "--units": Math.max(t.capacity, t.hours) } as CSSProperties}>
-        {t.courses.map((c) => <DraggableBlock key={c.course.code} planned={c} fixed={t.registered} />)}
+        {t.courses.map((c) => <DraggableBlock key={c.course.code} planned={c} fixed={t.registered} held={isLadder(c.course)} />)}
       </div></>}
       {exams.length > 0 && (
         <ul className={clsx("flex flex-wrap gap-2", !examOnly && "mt-3")}>
@@ -253,7 +258,7 @@ function TermRow({ planned: t, exams = [], blocked, index = 0 }: { planned: Plan
   );
 }
 
-function DraggableBlock({ planned, fixed }: { planned: PlannedCourse; fixed: boolean }) {
+function DraggableBlock({ planned, fixed, held }: { planned: PlannedCourse; fixed: boolean; /** Can be picked up, to be told why it stays. */ held: boolean }) {
   const { course, pinned, missing } = planned;
   const open = useOpenCourse();
   const { setNodeRef, listeners, isDragging } = useDraggable({ id: course.code, disabled: fixed });
@@ -264,7 +269,7 @@ function DraggableBlock({ planned, fixed }: { planned: PlannedCourse; fixed: boo
       course={course}
       pinned={pinned}
       problem={missing.length > 0}
-      grip={!fixed}
+      grip={!fixed && !held}
       style={{ viewTransitionName: courseTransition(course.code) }}
       onClick={() => open(course.code)}
       onContextMenu={(e) => e.preventDefault()}

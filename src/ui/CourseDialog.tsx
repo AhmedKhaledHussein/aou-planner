@@ -1,6 +1,6 @@
 "use client";
 
-import { isExempt, isExtra } from "@/core/english";
+import { isExempt, isExtra, isLadder } from "@/core/english";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { courseName, shortCode } from "@/core/catalog";
 import { contentOf } from "@/core/content";
@@ -321,7 +321,8 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
               {opens.length > 0 && <span className="mt-1.5 block text-xs leading-relaxed text-muted">{tr("المواد اللي بعدها بتتحط في الخطة من الترم اللي بعد الامتحان.", "The courses after it are planned from the term after the exam.")}</span>}
             </label>
           )}
-          {course && ahead && (
+          {course && ahead && isLadder(course) && <p className="rounded-xl bg-sunken p-3 text-sm leading-relaxed text-muted">{tr("مستويات الإنجليزي لحد EL111 إجبارية وبتتاخد ورا بعض، فالخطة بتحطها في أول ترم متاح.", "English levels up to EL111 are compulsory and taken term after term, so the plan puts this one in the first term open to it.")}</p>}
+          {course && ahead && !isLadder(course) && (
             <label className="block">
               <span className={label}>{tr("الترم", "Term")}</span>
               <select className="field" value={term} onChange={(e) => setTerm(e.target.value)}>

@@ -16,6 +16,13 @@ export const LEVELS: EnglishLevel[] = [1, 2, 3, 4, 5, 6];
 export const isExtra = (c: Pick<Course, "credit">) => c.credit === "none";
 export const isExempt = (c: Pick<Course, "credit">) => c.credit === "exempt";
 
+/**
+ * From the level a student starts at up to EL111, English is compulsory and taken term after term with no gap.
+ * EL112 can be taken whenever the student likes after that.
+ */
+const LADDER = new Set<string>(ENGLISH.slice(0, 4));
+export const isLadder = (c: Pick<Course, "code">) => LADDER.has(c.code);
+
 /** An exemption ends when the course is graded, or is no longer completed. */
 export function checkExempt(course: Course): Course {
   if (!isExempt(course) || (course.status === "done" && !course.grade)) return course;
