@@ -2,25 +2,33 @@
 
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
+import { placeInEnglish, type EnglishLevel } from "@/core/english";
 import { SCALE } from "@/core/grades";
 import { freshState } from "@/core/storage";
 import { setState } from "@/core/store";
 import { downloadBackup } from "@/ui/backup";
 import { TONES } from "@/ui/bits";
 import { notify } from "@/ui/notify";
+import { useLevels } from "@/ui/EnglishLevel";
 import { Segmented } from "@/ui/controls";
 import { setLang, setTheme, useLang, useTheme, type Lang, type Theme } from "@/ui/prefs";
 import { TransferButton } from "@/ui/Transfer";
 import { forgetPlace } from "@/ui/Onboarding";
 import { RestoreButton } from "@/ui/RestoreButton";
 import { usePlannerState } from "@/ui/Shell";
-import { AppearanceIcon, BackupIcon, CalculatorIcon, DevicesIcon, DownloadIcon, LanguageIcon, TrashIcon, type Icon } from "@/ui/icons";
+import { AppearanceIcon, BackupIcon, CalculatorIcon, CapIcon, DevicesIcon, DownloadIcon, LanguageIcon, TrashIcon, type Icon } from "@/ui/icons";
 
 export default function SettingsPage() {
   const state = usePlannerState();
   const { lang, tr } = useLang();
   const theme = useTheme();
   const router = useRouter();
+
+  const levels = useLevels();
+  const changeEnglish = (value: string) => {
+    const undo = setState((s) => placeInEnglish(s, value ? (Number(value) as EnglishLevel) : undefined));
+    notify("success", tr("مستوى الإنجليزي اتغيّر", "English level changed"), { text: tr("ورتّبنا خطتك عليه.", "Your plan was arranged around it."), undo });
+  };
 
   const reset = () => {
     forgetPlace();
@@ -39,6 +47,11 @@ export default function SettingsPage() {
         <Row icon={AppearanceIcon} title={tr("الشكل", "Appearance")}>
           <Segmented<Theme> label={tr("الشكل", "Appearance")} value={theme} onChange={setTheme}
             options={[{ value: "system", label: tr("زي الجهاز", "Match device") }, { value: "light", label: tr("فاتح", "Light") }, { value: "dark", label: tr("غامق", "Dark") }]} />
+        </Row>
+        <Row icon={CapIcon} title={tr("مستوى الإنجليزي", "English level")} hint={tr("اللي طلعت فيه في اختبار تحديد المستوى. المستويات 1 و2 و3 مش محسوبة في المعدل ولا في الساعات.", "Your placement test result. Levels 1, 2 and 3 count in neither your GPA nor your hours.")}>
+          <select className="field" aria-label={tr("مستوى الإنجليزي", "English level")} value={state.settings.english ?? ""} onChange={(e) => changeEnglish(e.target.value)}>
+            {levels.map((l) => <option key={l.title} value={l.level ?? ""}>{l.level ? l.title : tr("مش محدّد", "Not set")}</option>)}
+          </select>
         </Row>
         <Row icon={DevicesIcon} title={tr("افتح خطتك على جهاز تاني", "Open your plan on another device")} hint={tr("بياناتك على الجهاز ده بس. اللينك أو الكود بيفتحوا نفس المواد والدرجات والخطة على موبايلك أو اللاب، من غير حساب.", "Your data is only on this device. A link or code opens the same courses, grades and plan on your phone or laptop, with no account.")}>
           <TransferButton state={state} />

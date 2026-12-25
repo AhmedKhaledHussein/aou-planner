@@ -3,12 +3,15 @@
 import { clsx } from "clsx";
 import { useState } from "react";
 import { courseName, shortCode } from "@/core/catalog";
-import { classify, gpa, neededFor, projectGpa, SCALE } from "@/core/grades";
+import { isOpenSlot } from "@/core/electives";
+import { isExempt, isExtra } from "@/core/english";
+import { classify, gpa, hoursBy, neededFor, projectGpa, SCALE } from "@/core/grades";
 import { missingPrereqs } from "@/core/planner";
 import { setGrade, updateSettings } from "@/core/store";
 import type { Course, Letter } from "@/core/types";
 import { DifficultyBadge, StatusBadge } from "@/ui/bits";
 import { GradeInput, Segmented } from "@/ui/controls";
+import { NoGrade } from "@/ui/EnglishLevel";
 import { useOpenCourse } from "@/ui/CourseDialog";
 import { CLASS, STATUS } from "@/ui/labels";
 import { CountUp } from "@/ui/motion";
@@ -17,6 +20,9 @@ import { usePlannerState } from "@/ui/Shell";
 import { ChevronIcon, ClockIcon, LockIcon, PlusIcon, SearchIcon } from "@/ui/icons";
 
 type Filter = "all" | "done" | "ahead";
+
+/** Year × 10 + term of the study plan. Preparatory English comes before it all. */
+const groupOf = (c: Course) => (isExtra(c) ? 0 : c.year * 10 + c.semester);
 
 const digits = (s: string) => s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
 
@@ -38,7 +44,7 @@ export default function CoursesPage() {
     (filter === "all" || (filter === "done") === (c.status === "done")) &&
     (!q || [c.code, c.name, courseName(c, lang)].some((s) => s.toLowerCase().includes(q))),
   );
-  const groups = [...new Set(shown.map((c) => c.year * 10 + c.semester))].sort((a, b) => a - b);
+  const groups = [...new Set(shown.map(groupOf))].sort((a, b) => a - b);
   const semester = (s: number) => [tr("الترم الأول", "first term"), tr("الترم التاني", "second term"), tr("الترم الصيفي", "summer term")][s - 1];
 
   return (
@@ -111,7 +117,7 @@ export default function CoursesPage() {
 
         {groups.map((g) => {
           const year = Math.floor(g / 10);
-          const inGroup = (c: Course) => c.year * 10 + c.semester === g;
+          const inGroup = (c: Course) => groupOf(c) === g;
           const average = gpa(courses.filter(inGroup)).cgpa;
           const all = courses.filter(inGroup);
           return (
@@ -121,9 +127,9 @@ export default function CoursesPage() {
                   <ChevronIcon className="size-4 -rotate-90 transition-transform group-open:rotate-0 rtl:rotate-90 rtl:group-open:rotate-0" aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <h2 className="font-semibold">{tr(`السنة ${year}، ${semester(g % 10)}`, `Year ${year}, ${semester(g % 10)}`)}</h2>
+                  <h2 className="font-semibold">{g ? tr(`السنة ${year}، ${semester(g % 10)}`, `Year ${year}, ${semester(g % 10)}`) : tr("مستويات الإنجليزي", "English levels")}</h2>
                   <span className="block text-xs text-muted">
-                    {count(all.reduce((n, c) => n + c.hours, 0), "hour")} · <span className="text-ok-text">{tr(`${all.filter((c) => c.status === "done").length} من ${all.length} خلصت`, `${all.filter((c) => c.status === "done").length} of ${all.length} completed`)}</span>
+                    {g ? count(hoursBy(all).total, "hour") : tr("مش محسوبة في الساعات ولا المعدل", "Not in your hours or GPA")} · <span className="text-ok-text">{tr(`${all.filter((c) => c.status === "done").length} من ${all.length} خلصت`, `${all.filter((c) => c.status === "done").length} of ${all.length} completed`)}</span>
                   </span>
                 </span>
                 {average !== null && <span className="text-sm text-muted">{tr("معدل", "GPA")} <b className="tabular-nums text-ink">{average.toFixed(2)}</b></span>}
@@ -142,6 +148,7 @@ export default function CoursesPage() {
                           <DifficultyBadge difficulty={c.difficulty} />
                         </span>
                         <span className="mt-0.5 block text-sm max-sm:leading-snug sm:mt-1 sm:text-muted">{name}</span>
+                        {isOpenSlot(c) && <span className="mt-0.5 block text-xs font-medium text-brand">{tr("دوس واختار مادتك", "Tap to choose your course")}</span>}
                         <span className="mt-0.5 block text-xs leading-relaxed text-muted sm:hidden">
                           {count(c.hours, "hour")} · {locked
                             ? <span className="text-bad">{tr("محتاجة", "Needs")} {list(waiting.map((w) => shortCode(w, lang)))}</span>
@@ -156,9 +163,9 @@ export default function CoursesPage() {
                         <span className="min-w-0 text-xs text-muted max-sm:hidden">
                           {locked ? (
                             <span className="flex items-center gap-1.5 text-bad"><LockIcon className="size-3.5 shrink-0" aria-hidden />{tr("محتاجة", "Needs")} {list(waiting.map((w) => shortCode(w, lang)))}</span>
-                          ) : c.status === "done" ? tr("الدرجة", "Grade") : c.status === "registered" || c.status === "deferred" ? tr("تقدير متوقع", "Expected grade") : <span className="text-brand">{tr("تقدر تسجّلها", "Ready to register")}</span>}
+                          ) : isExtra(c) && c.status !== "todo" ? tr(...STATUS[c.status]) : c.status === "done" ? tr("الدرجة", "Grade") : c.status === "registered" || c.status === "deferred" ? tr("تقدير متوقع", "Expected grade") : <span className="text-brand">{tr("تقدر تسجّلها", "Ready to register")}</span>}
                         </span>
-                        {c.status === "done" ? (
+                        {isExtra(c) || isExempt(c) ? <NoGrade course={c} /> : c.status === "done" ? (
                           <GradeInput grade={c.grade} label={`${tr("درجة", "Grade for")} ${name}`} onCommit={(grade) => setGrade(c.code, grade)} />
                         ) : (
                           <select

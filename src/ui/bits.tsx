@@ -23,7 +23,7 @@ export function StatCard({ title, value, hint, icon: Icon, tone, index = 0, clas
     <div className={clsx("panel lift rise group flex items-start justify-between gap-2 p-3.5 sm:p-4", className)} style={{ "--i": index } as CSSProperties}>
       <div className="min-w-0">
         <p className="text-xs font-medium text-muted">{title}</p>
-        <p className="mt-1 text-lg font-semibold tabular-nums sm:text-2xl">{value}</p>
+        <p className="mt-1 text-lg font-semibold tabular-nums max-[359px]:text-base sm:text-2xl">{value}</p>
         {hint && <p className="mt-0.5 text-xs text-muted">{hint}</p>}
       </div>
       <span className={clsx("grid size-9 shrink-0 place-items-center rounded-xl transition-transform sm:size-10 sm:rounded-2xl duration-300 group-hover:-rotate-6 group-hover:scale-110", TONES[tone])}><Icon className="size-[22px]" /></span>

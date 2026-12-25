@@ -45,7 +45,7 @@ export function Block({ course, pinned, problem, grip, className, style, ...rest
       {...rest}
     >
       <span className="flex items-center gap-2.5 px-3 py-1.5 sm:hidden">
-        <b className="w-[4.25rem] shrink-0 text-[13px] font-semibold leading-tight"><bdi>{shortCode(course.code, lang)}</bdi></b>
+        <b className="w-[4.25rem] shrink-0 text-[13px] font-semibold leading-tight [overflow-wrap:anywhere]"><bdi>{shortCode(course.code, lang)}</bdi></b>
         <span className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-snug">{name}</span>
         {pinned && <PinIcon className="size-3.5 shrink-0 text-brand" />}
         <span className="shrink-0 rounded-full bg-sunken px-2 py-0.5 text-[11px] font-semibold tabular-nums text-muted">{course.hours}</span>

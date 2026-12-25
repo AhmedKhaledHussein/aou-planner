@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { freshCourses, V1_DEFAULT_DONE } from "./catalog";
+import { EXTRA, freshCourses, V1_DEFAULT_DONE } from "./catalog";
 import { letterFor, SCALE } from "./grades";
 import type { Course, Difficulty, Grade, PlannerState, Settings, Status } from "./types";
 
@@ -27,10 +27,14 @@ const courseSchema = z.object({
   year: z.number().int().min(1).max(10),
   semester: z.number().int().min(1).max(3),
   grade: z.object({ letter, numeric: z.number().min(0).max(100).optional() }).optional(),
+  credit: z.enum(["none", "exempt"]).optional(),
+  slot: z.enum(["University Elective", "Faculty Elective", "Faculty Elective 2"]).optional(),
   finalTerm: z.number().int().optional(),
 });
 
 const uniqueCodes = (courses: { code: string }[]) => new Set(courses.map((c) => c.code)).size === courses.length;
+
+const englishSchema = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6)]).optional();
 
 const stateSchema = z.object({
   version: z.literal(2),
@@ -44,6 +48,7 @@ const stateSchema = z.object({
     targetGpa: z.number().min(0).max(4),
     registeredTerm: z.number().int().optional(),
     startTerm: z.number().int().optional(),
+    english: englishSchema,
   }),
   pins: z.record(z.string(), z.number().int()),
 });
@@ -160,6 +165,43 @@ export function parseBackup(text: string): PlannerState | null {
   return null;
 }
 
+/** One damaged value must not cost a student everything else, so each part is read on its own and only the bad ones are dropped. */
+export function salvage(data: unknown): PlannerState | null {
+  const outer = z.object({
+    onboarded: z.boolean().catch(true),
+    courses: z.array(z.unknown()),
+    settings: z.record(z.string(), z.unknown()).catch({}),
+    pins: z.record(z.string(), z.unknown()).catch({}),
+  }).safeParse(data);
+  if (!outer.success) return null;
+  const official = new Map([...EXTRA, ...freshCourses()].map((c) => [c.code, c]));
+  const seen = new Set<string>();
+  const courses = outer.data.courses.flatMap((raw): Course[] => {
+    if (!raw || typeof raw !== "object" || !("code" in raw) || typeof raw.code !== "string" || seen.has(raw.code)) return [];
+    const known = official.get(raw.code) ?? { name: raw.code, hours: 3, difficulty: 3, status: "todo", prereqs: [], year: 1, semester: 1 };
+    // Whatever cannot be read falls back to the study plan.
+    const sound = Object.entries(courseSchema.shape).flatMap(([key, schema]) => {
+      const value = schema.safeParse((raw as Record<string, unknown>)[key]);
+      return value.success && value.data !== undefined ? [[key, value.data]] : [];
+    });
+    const course = courseSchema.safeParse({ ...known, ...Object.fromEntries(sound) });
+    if (!course.success) return [];
+    seen.add(raw.code);
+    return [course.data];
+  });
+  if (!courses.length) return null;
+  const settings = Object.entries(stateSchema.shape.settings.shape).flatMap(([key, schema]) => {
+    const value = schema.safeParse(outer.data.settings[key]);
+    return value.success && value.data !== undefined ? [[key, value.data]] : [];
+  });
+  const pins = Object.entries(outer.data.pins).filter(([, t]) => Number.isInteger(t));
+  const whole = stateSchema.safeParse({
+    version: 2, onboarded: outer.data.onboarded, courses,
+    settings: { ...DEFAULT_SETTINGS, ...Object.fromEntries(settings) }, pins: Object.fromEntries(pins),
+  });
+  return whole.success ? whole.data : null;
+}
+
 /* ---------- Browser storage ---------- */
 
 export const KEY = "aou-planner-v2";
@@ -180,7 +222,13 @@ export function load(store: Storage): PlannerState {
   if (raw !== null) {
     const parsed = stateSchema.safeParse(readJson(store, KEY));
     if (parsed.success) return parsed.data;
-    store.setItem(`${KEY}-unreadable`, raw);
+    try {
+      store.setItem(`${KEY}-unreadable`, raw);
+    } catch {
+      // A full store must not stop the rescue below.
+    }
+    const rescued = salvage(readJson(store, KEY));
+    if (rescued) return rescued;
   }
   return fromV1(readJson(store, V1_COURSES), readJson(store, V1_ROADMAP)) ?? freshState();
 }

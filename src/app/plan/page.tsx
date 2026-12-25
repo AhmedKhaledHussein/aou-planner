@@ -3,7 +3,7 @@
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { clsx } from "clsx";
 import { useState, type CSSProperties } from "react";
-import { courseName, shortCode } from "@/core/catalog";
+import { EXTRA, courseName, shortCode } from "@/core/catalog";
 import { externalPrereqs, metAfter, missingPrereqs, type PlannedCourse, type PlannedTerm } from "@/core/planner";
 import { clearPins, currentTerm, pinCourse, planOf, updateSettings } from "@/core/store";
 import { isSummer, nextTerm, termLabel } from "@/core/terms";
@@ -77,7 +77,8 @@ export default function PlanPage() {
   for (let t = !settings.includeSummer && isSummer(now) ? now + 1 : now; starts.length < 5; t = nextTerm(t, settings.includeSummer)) starts.push(t);
   const registered = plan.terms.find((t) => t.registered);
   const lastTerm = plan.terms.at(-1);
-  const outside = externalPrereqs(courses);
+  // A known placement answers for the preparatory levels that are not in the plan.
+  const outside = externalPrereqs(courses).filter((c) => !settings.english || !EXTRA.some((e) => e.code === c));
   const pinned = plan.terms.some((t) => t.courses.some((c) => c.pinned));
   const broken = plan.terms.flatMap((t) => t.courses).filter((c) => c.missing.length);
 
@@ -190,7 +191,7 @@ export default function PlanPage() {
 
       {outside.length > 0 && (
         <p className="mt-8 text-sm text-muted">
-          {tr(`${list(outside)} مطلوبة لبعض موادك بس مش في الخطة، فاعتبرنا إنك عدّيتها أو اتعفيت منها بامتحان تحديد المستوى. لو لأ، ضيفها من صفحة المواد.`, `${list(outside)} is required by some of your courses but is not part of the plan. We assume you passed it or were exempted by the placement test. If not, add it on the courses page.`)}
+          {tr(`${list(outside)} مطلوبة لبعض موادك بس مش في الخطة، فاعتبرنا إنك عدّيتها أو اتعفيت منها بامتحان تحديد المستوى. لو لأ، حدّد مستواك من الإعدادات.`, `${list(outside)} is required by some of your courses but is not part of the plan. We assume you passed it or were exempted by the placement test. If not, set your English level in Settings.`)}
         </p>
       )}
     </div>

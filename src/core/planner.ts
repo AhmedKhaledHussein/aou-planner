@@ -45,7 +45,7 @@ export const examTerm = (c: Course): TermIndex | null => (c.status === "deferred
 
 /**
  * A prerequisite counts as met when it is finished, or failed with a mark that opens the next courses, or when it is not one of the
- * student's courses at all (EL099 is a placement requirement outside the plan).
+ * student's courses at all (EL099, for a student the placement test put above it).
  */
 export function missingPrereqs(course: Course, courses: Course[], finished?: Set<string>): string[] {
   const known = new Map(courses.map((c) => [c.code, c]));

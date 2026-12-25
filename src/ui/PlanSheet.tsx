@@ -1,5 +1,6 @@
 "use client";
 
+import { isExempt, isExtra } from "@/core/english";
 import { clsx } from "clsx";
 import { courseName, shortCode } from "@/core/catalog";
 import { classify, gpa, hoursBy } from "@/core/grades";
@@ -87,7 +88,7 @@ export function PlanSheet({ state, plan, notes }: { state: PlannerState; plan: P
                 <li key={c.code} className="flex break-inside-avoid items-baseline gap-2 border-b border-line py-1">
                   <b className="w-16 shrink-0 font-semibold"><bdi>{shortCode(c.code, lang)}</bdi></b>
                   <span className="min-w-0 flex-1">{courseName(c, lang)}</span>
-                  <b className="font-semibold text-ok-text">{c.grade ? letter(c.grade.letter) : "—"}</b>
+                  <b className="font-semibold text-ok-text">{c.grade ? letter(c.grade.letter) : isExempt(c) ? "CR" : isExtra(c) ? tr("مش محسوبة", "Not counted") : "—"}</b>
                 </li>
               ))}
             </ul>

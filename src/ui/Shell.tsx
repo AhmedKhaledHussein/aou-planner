@@ -3,9 +3,9 @@
 import { clsx } from "clsx";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { Toaster } from "sonner";
-import { usePlanner, useSaveFailed } from "@/core/store";
+import { askToKeep, usePlanner, useSaveFailed } from "@/core/store";
 import type { PlannerState } from "@/core/types";
 import { CourseDialogProvider } from "./CourseDialog";
 import { Dock, type DockLink } from "./Dock";
@@ -34,6 +34,11 @@ const LINKS: DockLink[] = [
   { href: "/settings", icon: SettingsIcon, ar: "الإعدادات", en: "Settings" },
 ];
 
+/** Facebook, Instagram and the like open links in a browser of their own, whose data the phone's real browser never sees. */
+const INSIDE_APP = /FBAN|FBAV|FB_IAB|Instagram|Messenger|Snapchat|TikTok|musical_ly|BytedanceWebview|Line\/|Twitter/i;
+const never = () => () => {};
+const useInsideApp = () => useSyncExternalStore(never, () => INSIDE_APP.test(navigator.userAgent), () => false);
+
 export function Shell({ children }: { children: ReactNode }) {
   const state = usePlanner();
   const saveFailed = useSaveFailed();
@@ -41,6 +46,10 @@ export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { lang, tr } = useLang();
   const ready = !!state?.onboarded;
+  const insideApp = useInsideApp();
+  useEffect(() => {
+    if (ready) askToKeep();
+  }, [ready]);
 
   return (
     <>
@@ -75,6 +84,11 @@ export function Shell({ children }: { children: ReactNode }) {
         </header>
 
         <DemoTag className="flex justify-center px-4 py-2 md:hidden" />
+        {insideApp && (
+          <p className="bg-brand-soft px-4 py-3 text-center text-sm print:hidden">
+            {tr("إنت فاتح الموقع من جوه تطبيق تاني، والبيانات هنا مش هتلاقيها في Safari أو Chrome. افتح اللينك في المتصفح نفسه عشان بياناتك تفضل معاك.", "You opened this inside another app. What you save here will not be in Safari or Chrome, so open the link in your browser to keep your data in one place.")}
+          </p>
+        )}
         {saveFailed && (
           <p role="alert" className="bg-bad-soft px-4 py-3 text-center text-sm text-bad">
             {tr("المتصفح مانع حفظ بياناتك، والتعديلات هتضيع لما تقفل الصفحة. نزّل نسخة احتياطية من الإعدادات.", "Your browser is blocking saving, so changes will be lost when you close this page. Export a backup from Settings.")}

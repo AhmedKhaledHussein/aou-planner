@@ -10,6 +10,9 @@ export interface Grade {
   numeric?: number;
 }
 
+/** The elective places of the study plan, by the code each has until a course is chosen. */
+export type ElectiveSlot = "University Elective" | "Faculty Elective" | "Faculty Elective 2";
+
 export interface Course {
   code: string;
   name: string;
@@ -21,6 +24,10 @@ export interface Course {
   year: number;
   semester: number;
   grade?: Grade;
+  /** Set once a course was chosen for an elective place, so the choice can be changed. */
+  slot?: ElectiveSlot;
+  /** "none": a preparatory level, outside the degree's hours and GPA. "exempt": skipped by the placement test, so its hours count but no grade does. */
+  credit?: "none" | "exempt";
   /** When a deferred final exam will be sat. */
   finalTerm?: number;
 }
@@ -35,6 +42,8 @@ export interface Settings {
   registeredTerm?: number;
   /** First term to plan. Undefined = the next one. */
   startTerm?: number;
+  /** Level reached in the English placement test (see english.ts). Undefined = not known. */
+  english?: 1 | 2 | 3 | 4 | 5 | 6;
 }
 
 export interface PlannerState {

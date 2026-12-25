@@ -1,3 +1,4 @@
+import { electiveName } from "./electives";
 import type { Course, Difficulty } from "./types";
 
 type Row = [
@@ -42,19 +43,31 @@ const ROWS: Row[] = [
   ["Faculty Elective 2", "Faculty Elective", "اختياري كلية 2", 3, 1, [], 4, 2],
 ];
 
+/** Preparatory English levels, for students the placement test puts in them. Not part of the 131 hours. */
+const PREPARATORY: Row[] = [
+  ["EL097", "English Orientation, Level 1", "إنجليزي تحضيري، المستوى 1", 4, 1, [], 1, 1],
+  ["EL098", "English Orientation, Level 2", "إنجليزي تحضيري، المستوى 2", 4, 1, ["EL097"], 1, 1],
+  ["EL099", "English Orientation, Level 3", "إنجليزي تحضيري، المستوى 3", 4, 1, ["EL098"], 1, 1],
+];
+
 /** A fresh copy of the study plan, with nothing completed. */
 export function freshCourses(): Course[] {
-  return ROWS.map(([code, name, , hours, difficulty, prereqs, year, semester]) => ({
-    code, name, hours, difficulty, prereqs: [...prereqs], year, semester, status: "todo",
-  }));
+  return ROWS.map(toCourse);
 }
 
-const ARABIC = new Map(ROWS.map((r) => [r[0], { en: r[1], ar: r[2] }]));
+function toCourse([code, name, , hours, difficulty, prereqs, year, semester]: Row): Course {
+  return { code, name, hours, difficulty, prereqs: [...prereqs], year, semester, status: "todo" };
+}
+
+export const EXTRA: Course[] = PREPARATORY.map((r) => ({ ...toCourse(r), credit: "none" }));
+
+const ARABIC = new Map([...PREPARATORY, ...ROWS].map((r) => [r[0], { en: r[1], ar: r[2] }]));
 
 /** Arabic name, unless the student renamed the course. */
 export function courseName(course: Pick<Course, "code" | "name">, lang: "ar" | "en"): string {
   const known = ARABIC.get(course.code);
-  return lang === "ar" && known && known.en === course.name ? known.ar : course.name;
+  if (lang === "en") return course.name;
+  return (known?.en === course.name ? known.ar : electiveName(course)) ?? course.name;
 }
 
 const ELECTIVES: Record<string, { ar: string; en: string }> = {
@@ -63,7 +76,7 @@ const ELECTIVES: Record<string, { ar: string; en: string }> = {
   "Faculty Elective 2": { ar: "اختياري ك2", en: "Fac elec. 2" },
 };
 
-/** Electives have no real code yet, so they get a short readable one. */
+/** An elective has no real code until one is chosen, so it gets a short readable one. */
 export function shortCode(code: string, lang: "ar" | "en"): string {
   return ELECTIVES[code]?.[lang] ?? code;
 }

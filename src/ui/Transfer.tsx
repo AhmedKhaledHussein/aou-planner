@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { isExtra } from "@/core/english";
 import { gpa, hoursBy } from "@/core/grades";
 import { setState } from "@/core/store";
 import { pack, unpack } from "@/core/transfer";
@@ -127,7 +128,7 @@ export function PlanFromLink({ state }: { state: PlannerState }) {
     <Sheet title={tr("فيه خطة جاية من جهاز تاني", "A plan from another device")} onClose={() => setArrived(null)}>
       <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
         {[
-          [tr("خلصت", "Completed"), count(arrived.courses.filter((c) => c.status === "done").length, "course")],
+          [tr("خلصت", "Completed"), count(arrived.courses.filter((c) => c.status === "done" && !isExtra(c)).length, "course")],
           [tr("الساعات", "Hours"), tr(`${hours.done} من ${hours.total}`, `${hours.done} of ${hours.total}`)],
           [tr("المعدل", "GPA"), cgpa === null ? "—" : cgpa.toFixed(2)],
         ].map(([name, value]) => <div key={name} className="rounded-xl bg-sunken p-3"><dt className="text-xs text-muted">{name}</dt><dd className="mt-0.5 text-sm font-semibold">{value}</dd></div>)}
