@@ -11,12 +11,12 @@ export function DemoTag({ className }: { className: string }) {
   return (
     <p className={clsx("items-center gap-2 bg-warn-soft text-xs text-warn-text print:hidden", className)}>
       <SparkIcon className="size-4 shrink-0" />
-      <span><b className="font-semibold">{tr("نسخة تجريبية", "Demo version")}</b>{tr("، وكليات وتخصصات أكثر قريبًا", ", more faculties and majors soon")}</span>
+      <span><b className="font-semibold">{tr("نسخة تجريبية", "Demo version")}</b>{tr("، وكليات وتخصصات أكتر قريب", ", more faculties and majors soon")}</span>
     </p>
   );
 }
 
-const link = "font-semibold text-brand underline decoration-brand/30 underline-offset-4 hover:decoration-brand";
+const link = "inline-block py-1 font-semibold text-brand underline decoration-brand/30 underline-offset-4 hover:decoration-brand";
 
 /** Where the courses come from and who built the site. Also closes the printed plan. */
 export function Credits() {
@@ -24,9 +24,9 @@ export function Credits() {
   return (
     <>
       <p>
-        {tr("المواد وبياناتها مأخوذة من ", "Courses and their details come from the ")}
+        {tr("المواد وبياناتها متاخدة من ", "Courses and their details come from the ")}
         <a href={UNIVERSITY} target="_blank" rel="noopener noreferrer" className={link}>{tr("الجامعة العربية المفتوحة", "Arab Open University")}</a>
-        {tr("، والموقع غير تابع لها رسميًا.", ". This site is not officially affiliated with it.")}
+        {tr("، والموقع مش تابع ليها رسميًا.", ". This site is not officially affiliated with it.")}
       </p>
       <p>
         {tr("تصميم وتطوير المهندس ", "Designed and built by Eng. ")}
@@ -43,8 +43,8 @@ export function Footer() {
       <div className="flex items-start gap-3.5 rounded-[18px] bg-warn-soft p-4 text-sm sm:items-center sm:p-5">
         <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-surface/70 text-warn-text"><SparkIcon className="size-6" /></span>
         <div>
-          <h2 className="font-semibold text-warn-text">{tr("هذه نسخة تجريبية", "This is a demo version")}</h2>
-          <p className="mt-0.5">{tr("ما زلنا نطوّر الموقع. هو الآن لطلاب علوم الحاسب، وسيشمل قريبًا كليات وتخصصات أكثر.", "The site is still being developed. It covers Computer Science for now, and more faculties and majors are coming soon.")}</p>
+          <h2 className="font-semibold text-warn-text">{tr("دي نسخة تجريبية", "This is a demo version")}</h2>
+          <p className="mt-0.5">{tr("لسه بنطوّر في الموقع. دلوقتي هو لطلاب علوم الحاسب، وقريب هيبقى فيه كليات وتخصصات أكتر.", "The site is still being developed. It covers Computer Science for now, and more faculties and majors are coming soon.")}</p>
         </div>
       </div>
       <div className="mt-5 flex flex-col gap-2 border-t border-line pt-5 text-sm text-muted md:flex-row md:justify-between md:gap-6"><Credits /></div>

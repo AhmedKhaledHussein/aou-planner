@@ -70,9 +70,9 @@ const RLM = "\u200F";
 const LRM = "\u200E";
 
 const FORMS = {
-  hour: { ar: ["ساعة واحدة", "ساعتان", "ساعات", "ساعة"], en: ["hour", "hours"] },
-  term: { ar: ["فصل واحد", "فصلان", "فصول", "فصلًا"], en: ["term", "terms"] },
-  course: { ar: ["مادة واحدة", "مادتان", "مواد", "مادة"], en: ["course", "courses"] },
+  hour: { ar: ["ساعة واحدة", "ساعتين", "ساعات", "ساعة"], en: ["hour", "hours"] },
+  term: { ar: ["ترم واحد", "ترمين", "ترمات", "ترم"], en: ["term", "terms"] },
+  course: { ar: ["مادة واحدة", "مادتين", "مواد", "مادة"], en: ["course", "courses"] },
 };
 
 export function useLang() {
@@ -80,7 +80,7 @@ export function useLang() {
   return {
     lang,
     tr: (ar: string, en: string) => (lang === "ar" ? ar : en),
-    /** "3 ساعات", "ساعتان", "11 ساعة" — Arabic has more than one plural. */
+    /** "3 ساعات", "ساعتين", "11 ساعة" — Arabic has more than one plural. */
     count: (n: number, noun: keyof typeof FORMS) => {
       if (lang === "en") return `${n} ${FORMS[noun].en[n === 1 ? 0 : 1]}`;
       const [one, two, few, many] = FORMS[noun].ar;

@@ -35,15 +35,23 @@ const MODES: Record<Mode, { load: number; maxHard: number }> = {
 
 const isHard = (c: Course) => c.difficulty >= 4;
 
+/** A failed course with at least this mark still opens the courses after it. It has to be retaken all the same. */
+export const OPENS_AT = 30;
+export const opensNext = (c: Course) =>
+  c.status === "done" || (c.grade?.letter === "F" && (c.grade.numeric ?? 0) >= OPENS_AT);
+
+/** The term a deferred final is sat in. The course counts as passed from the term after. */
+export const examTerm = (c: Course): TermIndex | null => (c.status === "deferred" ? (c.finalTerm ?? 0) : null);
+
 /**
- * A prerequisite counts as met when it is finished, or when it is not one of the
+ * A prerequisite counts as met when it is finished, or failed with a mark that opens the next courses, or when it is not one of the
  * student's courses at all (EL099 is a placement requirement outside the plan).
  */
 export function missingPrereqs(course: Course, courses: Course[], finished?: Set<string>): string[] {
   const known = new Map(courses.map((c) => [c.code, c]));
   return course.prereqs.filter((p) => {
     const found = known.get(p);
-    return found && !(finished ? finished.has(p) : found.status === "done");
+    return found && !opensNext(found) && !finished?.has(p);
   });
 }
 
@@ -57,6 +65,12 @@ export function unlocks(code: string, courses: Course[]): Course[] {
   return courses.filter((c) => c.prereqs.includes(code));
 }
 
+/** The last term before a prerequisite is met. Infinity when the plan never gets to it. */
+export function metAfter(code: string, courses: Course[], plan: Plan): TermIndex {
+  const course = courses.find((c) => c.code === code);
+  return (course && examTerm(course)) ?? plan.terms.find((t) => t.courses.some((c) => c.course.code === code))?.term ?? Infinity;
+}
+
 /** Longest run of courses that has to happen one after another, starting here. */
 function chainLengths(courses: Course[]): Map<string, number> {
   const memo = new Map<string, number>();
@@ -65,7 +79,8 @@ function chainLengths(courses: Course[]): Map<string, number> {
     if (known !== undefined) return known;
     if (path.has(code)) return 0;
     path.add(code);
-    const length = 1 + Math.max(0, ...unlocks(code, courses).map((c) => visit(c.code, path)));
+    const next = courses.some((c) => c.code === code && opensNext(c)) ? [] : unlocks(code, courses);
+    const length = 1 + Math.max(0, ...next.map((c) => visit(c.code, path)));
     path.delete(code);
     memo.set(code, length);
     return length;
@@ -174,7 +189,8 @@ function schedule(state: PlanInput, now: Date, pick: Picker, extra: number): Pla
     registered.forEach((c) => finished.add(c.code));
   }
 
-  let left = courses.filter((c) => c.status !== "done" && c.status !== "registered");
+  const deferred = courses.filter((c) => c.status === "deferred");
+  let left = courses.filter((c) => c.status !== "done" && c.status !== "registered" && c.status !== "deferred");
   const chain = chainLengths(left);
   const pinOf = (c: Course) => {
     const pin = pins[c.code];
@@ -184,6 +200,7 @@ function schedule(state: PlanInput, now: Date, pick: Picker, extra: number): Pla
   // The bound only matters for pins set absurdly far away.
   for (let term = start, i = 0; left.length && i < 90; term = nextTerm(term, includeSummer), i++) {
     const capacity = isSummer(term) ? summerMaxHours : maxHours;
+    deferred.forEach((c) => examTerm(c)! < term && finished.add(c.code));
     const target = Math.min(capacity, Math.round(capacity * rules.load) + extra);
     const picked: PlannedCourse[] = left
       .filter((c) => pinOf(c) === term)
@@ -212,7 +229,8 @@ function schedule(state: PlanInput, now: Date, pick: Picker, extra: number): Pla
     }
 
     const pinsAhead = left.some((c) => (pinOf(c) ?? -1) > term);
-    if (!picked.length && !ready.length && !pinsAhead) break;
+    const examsAhead = deferred.some((c) => examTerm(c)! >= term);
+    if (!picked.length && !ready.length && !pinsAhead && !examsAhead) break;
     if (picked.length || !isSummer(term)) terms.push({ term, registered: false, courses: picked, hours, capacity });
 
     const codes = new Set(picked.map((p) => p.course.code));
@@ -221,8 +239,8 @@ function schedule(state: PlanInput, now: Date, pick: Picker, extra: number): Pla
   }
 
   absorbTail(terms, courses, rules.maxHard);
-  const last = terms.findLast((t) => t.courses.length);
-  return { terms, unplaced: left, finish: left.length || !last ? null : last.term, start };
+  const ends = [...deferred.map((c) => examTerm(c)!), ...terms.filter((t) => t.courses.length).map((t) => t.term)];
+  return { terms, unplaced: left, finish: left.length || !ends.length ? null : Math.max(...ends), start };
 }
 
 /**
@@ -232,7 +250,7 @@ function schedule(state: PlanInput, now: Date, pick: Picker, extra: number): Pla
 function absorbTail(terms: PlannedTerm[], courses: Course[], maxHard: number) {
   const tail = terms.at(-1);
   if (!tail || tail.registered || tail.hours > tail.capacity / 3 || tail.courses.some((c) => c.pinned)) return;
-  const status = new Map(courses.map((c) => [c.code, c.status]));
+  const byCode = new Map(courses.map((c) => [c.code, c]));
   const termOf = new Map(terms.flatMap((t) => t.courses.map((c) => [c.course.code, t.term] as const)));
   const extra = new Map<PlannedTerm, PlannedCourse[]>();
   const load = (t: PlannedTerm) => [...t.courses, ...(extra.get(t) ?? [])].map((c) => c.course);
@@ -245,7 +263,10 @@ function absorbTail(terms: PlannedTerm[], courses: Course[], maxHard: number) {
         !t.registered &&
         list.reduce((s, c) => s + c.hours, 0) + course.hours <= t.capacity &&
         !(isHard(course) && list.filter(isHard).length >= maxHard) &&
-        course.prereqs.every((p) => !status.has(p) || status.get(p) === "done" || (termOf.get(p) ?? Infinity) < t.term)
+        course.prereqs.every((p) => {
+          const pre = byCode.get(p);
+          return !pre || opensNext(pre) || (examTerm(pre) ?? termOf.get(p) ?? Infinity) < t.term;
+        })
       );
     });
     if (!home) return;

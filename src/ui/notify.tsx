@@ -45,10 +45,10 @@ function Card({ id, kind, title, text, undo, duration }: Options & { id: string 
         </div>
         {undo && (
           <button type="button" onClick={() => { undo(); toast.dismiss(id); }} className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl bg-brand-soft px-3 text-xs font-semibold text-brand transition-transform active:scale-95">
-            <UndoIcon className="size-3.5 ltr:-scale-x-100 rtl:scale-x-100" aria-hidden />{tr("تراجع", "Undo")}
+            <UndoIcon className="size-3.5 ltr:-scale-x-100 rtl:scale-x-100" aria-hidden />{tr("رجّعها", "Undo")}
           </button>
         )}
-        <button type="button" onClick={() => toast.dismiss(id)} aria-label={tr("إغلاق الإشعار", "Dismiss")} className="-ms-1 grid size-9 shrink-0 place-items-center rounded-xl text-muted hover:bg-sunken hover:text-ink">
+        <button type="button" onClick={() => toast.dismiss(id)} aria-label={tr("اقفل الإشعار", "Dismiss")} className="-ms-1 grid size-9 shrink-0 place-items-center rounded-xl text-muted hover:bg-sunken hover:text-ink">
           <CloseIcon className="size-4" aria-hidden />
         </button>
       </div>

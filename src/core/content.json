@@ -1,0 +1,2909 @@
+[
+ {
+  "code": "EL111",
+  "basis": "book",
+  "complete": false,
+  "unit": "unit",
+  "about": {
+   "en": "General English at Level 4 that works on the four skills, with extra weight on reading and on building short essays.",
+   "ar": "مادة إنجليزي عام (المستوى الرابع) بتشتغل على الأربع مهارات، والتركيز الأكبر على القراءة وكتابة المقال القصير."
+  },
+  "book": {
+   "title": "English for the 21st Century (C21), Level 4 Course Book, AOU Special Edition",
+   "authors": "Garnet Education"
+  },
+  "caution": {
+   "ar": "كتاب الجامعة ليه نسخة 6 وحدات ونسخة 12 وحدة. دي قايمة نسخة الـ6، فقارنها بكتابك.",
+   "en": "The university book exists in a 6-unit and a 12-unit edition. This is the 6-unit list, so compare it with your book."
+  },
+  "units": [
+   {
+    "n": 1,
+    "title": "Big questions",
+    "ar": "الأسئلة الكبيرة",
+    "covers": {
+     "ar": "إزاي تسأل السؤال الصح، وعلماء مشهورين، وطرق تعلم لغة.",
+     "en": "Asking good questions, famous scientists, and ways to learn a language."
+    }
+   },
+   {
+    "n": 2,
+    "title": "Stories",
+    "ar": "القصص",
+    "covers": {
+     "ar": "إيه اللي يخلي القصة حلوة، وحل لغز، وأزمنة الحكي في الماضي.",
+     "en": "What makes a good story, solving a mystery, and the past narrative tenses."
+    }
+   },
+   {
+    "n": 3,
+    "title": "Movement",
+    "ar": "الحركة",
+    "covers": {
+     "ar": "الرحلات، وتوسع المدن، والقواعد.",
+     "en": "Journeys, the growth of cities, and rules."
+    }
+   },
+   {
+    "n": 4,
+    "title": "Logical thinking",
+    "ar": "التفكير المنطقي",
+    "covers": {
+     "ar": "اللوجستيات، وألغاز المنطق، والهجرة.",
+     "en": "Logistics, logic puzzles, and migration."
+    }
+   },
+   {
+    "n": 5,
+    "title": "The mind",
+    "ar": "العقل",
+    "covers": {
+     "ar": "التركيز والإدراك والذاكرة.",
+     "en": "Concentration, perception, and memory."
+    }
+   },
+   {
+    "n": 6,
+    "title": "Risks & opportunities",
+    "ar": "المخاطر والفرص",
+    "covers": {
+     "ar": "الاختيارات ونتايجها، والشغل برة، ومواقف محيرة كل يوم.",
+     "en": "Choices and their results, working abroad, and everyday dilemmas."
+    }
+   }
+  ],
+  "videos": [
+   {
+    "title": "EL111 _Unit 1_ 21st century skills_AOU 2025-2026",
+    "url": "https://www.youtube.com/watch?v=t_VsIejMWZg"
+   },
+   {
+    "title": "شرح قواعد EL111 من الصفر | وحدات 5-8 | المستوى الرابع إنجليزي",
+    "url": "https://www.youtube.com/watch?v=UhhbnFCyRYo"
+   },
+   {
+    "title": "EL111 (playlist, units 1A to 3C and 6A)",
+    "url": "https://www.youtube.com/playlist?list=PLLtZYPd1hv0L8l-MmROkAixmNjk00Oqh0"
+   }
+  ],
+  "sources": [
+   {
+    "title": "AOU C21 Level 4 course book, contents page",
+    "url": "https://content.yudu.com/web/1xxwg/0A27nwn/AOUC21L4CB/html/5.html"
+   },
+   {
+    "title": "AOU C21 Level 4 course book, book map",
+    "url": "https://content.yudu.com/web/1xxwg/0A27nwn/AOUC21L4CB/html/6.html"
+   },
+   {
+    "title": "Garnet: AOU C21 Level 4 study sets, six units",
+    "url": "https://www.garneteducation.com/aou-c21-level-4-quizlet"
+   },
+   {
+    "title": "AOU Kuwait EL111 module specification",
+    "url": "https://www.aou.edu.kw/faculties/business/PublishingImages/Lists/Courses/AllItems/EL111.pdf"
+   }
+  ]
+ },
+ {
+  "code": "EL112",
+  "basis": "book",
+  "complete": true,
+  "unit": "unit",
+  "about": {
+   "en": "The step after EL111, at Level 5. It keeps the four skills going and moves writing up to full academic essays.",
+   "ar": "المادة اللي بعد EL111 (المستوى الخامس). بتكمل على الأربع مهارات وبتطلع بيك لكتابة مقال أكاديمي كامل."
+  },
+  "book": {
+   "title": "English for the 21st Century (C21), Level 5 Course Book, AOU Special Edition",
+   "authors": "Fiona Scott-Barrett, Jake Hughes"
+  },
+  "caution": null,
+  "units": [
+   {
+    "n": 1,
+    "title": "Education",
+    "ar": "التعليم",
+    "covers": {
+     "ar": "التعليم والتعلم الفعال، وإزاي تنظم مذاكرتك بنفسك، والتطوير الشخصي.",
+     "en": "Effective teaching and learning, organizing your own learning, and personal development."
+    }
+   },
+   {
+    "n": 2,
+    "title": "Collaboration",
+    "ar": "التعاون",
+    "covers": {
+     "ar": "بناء العلاقات، ومشاريع الفصل، والشغل في فريق أو لوحدك.",
+     "en": "Networking, class projects, and working in teams or alone."
+    }
+   },
+   {
+    "n": 3,
+    "title": "Culture",
+    "ar": "الثقافة",
+    "covers": {
+     "ar": "يعني إيه ثقافة وبنتكلم عنها إزاي.",
+     "en": "What culture means and how people talk about it."
+    }
+   },
+   {
+    "n": 4,
+    "title": "Identity",
+    "ar": "الهوية",
+    "covers": {
+     "ar": "يعني إيه هوية وبنعرفها إزاي.",
+     "en": "How identity can be defined."
+    }
+   },
+   {
+    "n": 5,
+    "title": "A better world?",
+    "ar": "عالم أفضل؟",
+    "covers": {
+     "ar": "مشاكل الكوكب والأفكار اللي بناخدها من الطبيعة.",
+     "en": "Problems facing the planet and ideas inspired by nature."
+    }
+   },
+   {
+    "n": 6,
+    "title": "The digitized world",
+    "ar": "العالم الرقمي",
+    "covers": {
+     "ar": "التحول الرقمي، والأتمتة، وهل الآلة ممكن تبقى زي البني آدم.",
+     "en": "Digital change, automation, and whether machines can be like humans."
+    }
+   }
+  ],
+  "videos": [
+   {
+    "title": "شرح الميد ترم لكورس EL112- 1_English for the 21st Century _Level 5-AOU KSA 2026",
+    "url": "https://www.youtube.com/watch?v=Qzyk1-Urc2w"
+   },
+   {
+    "title": "EL112- Unit 3- English for the 21st Century- Level 5",
+    "url": "https://www.youtube.com/watch?v=FUHwQWrcq1A"
+   },
+   {
+    "title": "EL112 Unit 4-6",
+    "url": "https://www.youtube.com/watch?v=cUiA9hQ12g4"
+   }
+  ],
+  "sources": [
+   {
+    "title": "AOU C21 Level 5 course book, contents page",
+    "url": "https://content.yudu.com/web/1xxwg/0A27nwn/AOUC21L5CB/html/5.html"
+   },
+   {
+    "title": "AOU C21 Level 5 course book, book map",
+    "url": "https://content.yudu.com/web/1xxwg/0A27nwn/AOUC21L5CB/html/6.html"
+   },
+   {
+    "title": "Garnet: AOU C21 Level 5 study sets, six units",
+    "url": "https://www.garneteducation.com/aou-c21-level-5-quizlet"
+   },
+   {
+    "title": "AOU Kuwait EL112 module specification",
+    "url": "https://www.aou.edu.kw/faculties/business/PublishingImages/Lists/Courses/AllItems/EL112.pdf"
+   }
+  ]
+ },
+ {
+  "code": "AR113",
+  "basis": "aou",
+  "complete": true,
+  "unit": "unit",
+  "about": {
+   "en": "A university Arabic course on rhetoric, reading poetry, and writing both practical and literary texts.",
+   "ar": "مادة عربي للجامعة: بلاغة، وتذوق الشعر، وكتابة وظيفية زي الرسايل وكتابة أدبية زي المقال والقصة."
+  },
+  "book": {
+   "title": "اللغة العربية مهارات وفنون",
+   "authors": "محمد حسان الطيان، إيهاب النجدي"
+  },
+  "caution": {
+   "ar": "شروحات 2026 اللي لقيناها بتغطي أول أربع وحدات بس.",
+   "en": "The 2026 lessons we found cover the first four units only."
+  },
+  "units": [
+   {
+    "n": 1,
+    "title": "Selections from Rhetoric",
+    "ar": "قطوف من البلاغة",
+    "covers": {
+     "ar": "الفصاحة والبلاغة وعلومها التلاتة: المعاني والبيان والبديع.",
+     "en": "Eloquence, rhetoric, and its three branches."
+    }
+   },
+   {
+    "n": 2,
+    "title": "On the Nature of Poetry",
+    "ar": "في طبيعة الشعر",
+    "covers": {
+     "ar": "يعني إيه شعر، والموسيقى والصورة الشعرية، وإزاي تقرا قصيدة.",
+     "en": "What poetry is, its music and imagery, and how to read a poem."
+    }
+   },
+   {
+    "n": 3,
+    "title": "Functional Writing",
+    "ar": "الكتابة الوظيفية",
+    "covers": {
+     "ar": "الرسايل، وكلمات المناسبات، والتلخيص.",
+     "en": "Letters, occasion speeches, and summarizing."
+    }
+   },
+   {
+    "n": 4,
+    "title": "Literary Writing",
+    "ar": "الكتابة الأدبية",
+    "covers": {
+     "ar": "المقالة والخاطرة والقصة.",
+     "en": "The article, the short reflection, and the story."
+    }
+   },
+   {
+    "n": 5,
+    "title": "Selected Texts and Language Skills",
+    "ar": "نصوص مختارة ومهارات لغوية",
+    "covers": {
+     "ar": "نصوص مختارة مع تدريب على المهارات اللغوية.",
+     "en": "Chosen texts with language practice."
+    }
+   }
+  ],
+  "videos": [
+   {
+    "title": "AR113 | الفصل الأول: الفصاحة والبلاغة | شرح كامل وحل الكويز",
+    "url": "https://www.youtube.com/watch?v=EpLFibAIbMU"
+   },
+   {
+    "title": "AR113 | الفصل الثاني: في طبيعة الشعر | شرح كامل وحل الكويز",
+    "url": "https://www.youtube.com/watch?v=wBzw6hFttNo"
+   },
+   {
+    "title": "Ar113 (playlist)",
+    "url": "https://www.youtube.com/playlist?list=PL92gDuhcy9Xzq2oWrUn-5_wxWIkp0FSrW"
+   }
+  ],
+  "sources": [
+   {
+    "title": "AOU Kuwait AR113 course description",
+    "url": "https://www.aou.edu.kw/faculties/business/PublishingImages/Lists/Courses/AllItems/AR113.pdf"
+   },
+   {
+    "title": "AOU Egypt course catalogue (language)",
+    "url": "https://www.aou.edu.eg/faculties/language/Pages/course-catalogue.aspx"
+   },
+   {
+    "title": "AR113 chapter 3 video",
+    "url": "https://www.youtube.com/watch?v=jNEoBsRDJkc"
+   },
+   {
+    "title": "AR113 chapter 4 video",
+    "url": "https://www.youtube.com/watch?v=vQtDnmPzrqo"
+   }
+  ]
+ },
+ {
+  "code": "GR118",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "A course on personal and social skills such as decisions, time, stress and teamwork, plus human rights and living with others.",
+   "ar": "مادة عن مهارات الحياة: القرارات والوقت والضغط والشغل الجماعي، ومعاها حقوق الإنسان والتعايش مع غيرك."
+  },
+  "book": null,
+  "caution": {
+   "ar": "دي مواضيع المادة من توصيف فرع مصر، مش أرقام شباتر الكتاب.",
+   "en": "These are topics from the Egypt branch description, not the book's chapter numbers."
+  },
+  "units": [
+   {
+    "n": 1,
+    "title": "Self-awareness skills",
+    "ar": "مهارات الوعي بالذات",
+    "covers": {
+     "ar": "",
+     "en": ""
+    }
+   },
+   {
+    "n": 2,
+    "title": "Self-confidence",
+    "ar": "الثقة بالنفس",
+    "covers": {
+     "ar": "",
+     "en": ""
+    }
+   },
+   {
+    "n": 3,
+    "title": "Decision-making skills",
+    "ar": "مهارات اتخاذ القرار",
+    "covers": {
+     "ar": "",
+     "en": ""
+    }
+   },
+   {
+    "n": 4,
+    "title": "Confrontation",
+    "ar": "المواجهة",
+    "covers": {
+     "ar": "",
+     "en": ""
+    }
+   },
+   {
+    "n": 5,
+    "title": "Time management",
+    "ar": "إدارة الوقت",
+    "covers": {
+     "ar": "",
+     "en": ""
+    }
+   },
+   {
+    "n": 6,
+    "title": "Effective leadership",
+    "ar": "القيادة الفعالة",
+    "covers": {
+     "ar": "",
+     "en": ""
+    }
+   },
+   {
+    "n": 7,
+    "title": "Effective communication skills",
+    "ar": "مهارات التواصل الفعال",
+    "covers": {
+     "ar": "",
+     "en": ""
+    }
+   },
+   {
+    "n": 8,
+    "title": "Handling psychological pressures",
+    "ar": "التعامل مع الضغوط النفسية",
+    "covers": {
+     "ar": "",
+     "en": ""
+    }
+   },
+   {
+    "n": 9,
+    "title": "Building teamwork",
+    "ar": "بناء العمل الجماعي",
+    "covers": {
+     "ar": "",
+     "en": ""
+    }
+   },
+   {
+    "n": 10,
+    "title": "Human rights",
+    "ar": "حقوق الإنسان",
+    "covers": {
+     "ar": "",
+     "en": ""
+    }
+   },
+   {
+    "n": 11,
+    "title": "Women's rights",
+    "ar": "حقوق المرأة",
+    "covers": {
+     "ar": "",
+     "en": ""
+    }
+   },
+   {
+    "n": 12,
+    "title": "Democracy",
+    "ar": "الديمقراطية",
+    "covers": {
+     "ar": "",
+     "en": ""
+    }
+   },
+   {
+    "n": 13,
+    "title": "Pluralism",
+    "ar": "التعددية",
+    "covers": {
+     "ar": "",
+     "en": ""
+    }
+   },
+   {
+    "n": 14,
+    "title": "Constructive thinking strategies",
+    "ar": "استراتيجيات التفكير البنّاء",
+    "covers": {
+     "ar": "",
+     "en": ""
+    }
+   }
+  ],
+  "videos": [
+   {
+    "title": "GR118 | المادة كاملة | الجزء 1 من 4",
+    "url": "https://www.youtube.com/watch?v=8Ot9pyq2q3I"
+   },
+   {
+    "title": "GR118 | المهارات الحياتية والتعايش | المراجعة الكاملة",
+    "url": "https://www.youtube.com/watch?v=zlr5LMZSPj8"
+   },
+   {
+    "title": "مهارات الحياة والتعايش GR118 (playlist)",
+    "url": "https://www.youtube.com/playlist?list=PLGtV_1NmeIwQ_lM4WppTXFB0laG84ms_F"
+   }
+  ],
+  "sources": [
+   {
+    "title": "AOU Egypt, College of Education programme specification, page 64",
+    "url": "https://www.aou.edu.eg/faculties/education/PublishingImages/Pages/undergraduate-programs/Program%20Specifications%20education%20-English.pdf"
+   },
+   {
+    "title": "AOU Kuwait GR118 course description",
+    "url": "https://www.aou.edu.kw/faculties/business/PublishingImages/Lists/Courses/AllItems/GR118.pdf"
+   },
+   {
+    "title": "Numo GR118 final summary (chapters 4 to 7)",
+    "url": "https://numo.academy/summaries/33d17a13-8ad9-4ad9-bb7f-371e21b847eb"
+   }
+  ]
+ },
+ {
+  "code": "GT101",
+  "basis": "lessons",
+  "complete": false,
+  "unit": "chapter",
+  "about": {
+   "en": "An entry course that mixes computer basics (software, hardware, networks, security) with study skills for university.",
+   "ar": "مادة تمهيدية بتجمع بين أساسيات الكمبيوتر (سوفتوير وهاردوير وشبكات وأمان) ومهارات المذاكرة في الجامعة."
+  },
+  "book": null,
+  "caution": {
+   "ar": "المادة ليها منهج جديد، ولسه مالقيناش قايمة شباتره كاملة. أول ما نلاقيها هنضيفها هنا.",
+   "en": "This course has a new curriculum, and its full chapter list has not been found yet. It will be added here once it is."
+  },
+  "units": [],
+  "videos": [
+   {
+    "title": "شرح مادة GT101 المنهج الجديد الجزء الأول | AOU",
+    "url": "https://www.youtube.com/watch?v=NVyp0tt2oBg"
+   },
+   {
+    "title": "GT101 - AOU (playlist)",
+    "url": "https://www.youtube.com/playlist?list=PL2z-Nh9gc4bxNwTk-9oMUiSaP1VcNYIdZ"
+   },
+   {
+    "title": "شرح GT101 | الاجتماع الرابع: برامج التطبيقات وبرامج النظام",
+    "url": "https://www.youtube.com/watch?v=FrqtmjrTFVY"
+   }
+  ],
+  "sources": [
+   {
+    "title": "AOU Kuwait GT101 module specification",
+    "url": "https://www.aou.edu.kw/faculties/business/PublishingImages/Lists/Courses/AllItems/GT101.pdf"
+   }
+  ]
+ },
+ {
+  "code": "GB102",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "An introduction to starting and running a small business, from the idea and the plan to money, marketing and legal form.",
+   "ar": "مقدمة في إزاي تبدأ مشروع صغير وتديره: من الفكرة والخطة لحد التمويل والتسويق والشكل القانوني."
+  },
+  "book": null,
+  "caution": {
+   "ar": "دي مواضيع أسابيع الدراسة من خطة فرع الكويت، وترقيمها مختلف عن وحدات الكتاب الحالي.",
+   "en": "These are weekly topics from the Kuwait branch plan. They are numbered differently from the units in the current book."
+  },
+  "units": [
+   {
+    "n": 1,
+    "title": "Basic Concepts of Entrepreneurship",
+    "ar": "المفاهيم الأساسية لريادة الأعمال",
+    "covers": {
+     "ar": "يعني إيه ريادة أعمال وفوايدها وصفات رائد الأعمال.",
+     "en": "The idea of entrepreneurship, its benefits, and the traits of an entrepreneur."
+    }
+   },
+   {
+    "n": 2,
+    "title": "How to Be an Entrepreneur",
+    "ar": "كيف تكون رائداً للأعمال",
+    "covers": {
+     "ar": "مين هو رائد الأعمال وبيفكر إزاي وإيه اللي بينجحه.",
+     "en": "Who the entrepreneur is, how they think, and what helps them succeed."
+    }
+   },
+   {
+    "n": 3,
+    "title": "The Business Project",
+    "ar": "المشروع التجاري",
+    "covers": {
+     "ar": "الفرق بين المشروع الصغير والكبير، وخطوات البداية، وتجنب الفشل.",
+     "en": "Small versus large projects, steps to start, and avoiding failure."
+    }
+   },
+   {
+    "n": 4,
+    "title": "Shaping Entrepreneurial Ideas into Real Opportunities",
+    "ar": "صياغة الأفكار الريادية وتحويلها إلى فرص حقيقية",
+    "covers": {
+     "ar": "تصفية الأفكار والمقارنة بينها بتحليل SWOT.",
+     "en": "Filtering ideas and comparing them with SWOT."
+    }
+   },
+   {
+    "n": 5,
+    "title": "The Business Plan",
+    "ar": "خطة الأعمال",
+    "covers": {
+     "ar": "يعني إيه خطة أعمال ومكوناتها ونموذج عملي.",
+     "en": "What a business plan is, its parts, and a worked model."
+    }
+   },
+   {
+    "n": 6,
+    "title": "Managing Entrepreneurial Projects",
+    "ar": "إدارة المشاريع الريادية",
+    "covers": {
+     "ar": "أساسيات إدارة المشاريع الصغيرة وتطبيقات عليها.",
+     "en": "Basics of managing small projects, with applications."
+    }
+   },
+   {
+    "n": 7,
+    "title": "Financing and Marketing",
+    "ar": "التمويل والتسويق",
+    "covers": {
+     "ar": "مصادر التمويل، وتكاليف المشروع، وعناصر التسويق الأربعة.",
+     "en": "Funding sources, project costs, and the four parts of marketing."
+    }
+   },
+   {
+    "n": 8,
+    "title": "Options for Starting the Project",
+    "ar": "خيارات إنشاء المشروع",
+    "covers": {
+     "ar": "تبدأ من الصفر، أو تشتري مشروع قائم، أو تاخد امتياز تجاري.",
+     "en": "Starting new, buying an existing business, or franchising."
+    }
+   },
+   {
+    "n": 9,
+    "title": "The Legal Form of Businesses",
+    "ar": "الشكل القانوني لمنشآت الأعمال",
+    "covers": {
+     "ar": "المؤسسة الفردية والشركة والشغل من البيت.",
+     "en": "Sole ownership, companies, and working from home."
+    }
+   },
+   {
+    "n": 10,
+    "title": "Examples of Practical Projects",
+    "ar": "أمثلة لمشروعات عملية",
+    "covers": {
+     "ar": "مشاريع صغيرة وتجهيزاتها ومشاريع من البيت على الإنترنت.",
+     "en": "Small projects, what they need, and online home businesses."
+    }
+   },
+   {
+    "n": 11,
+    "title": "Bodies That Support Entrepreneurs",
+    "ar": "جهات داعمة لرواد الأعمال",
+    "covers": {
+     "ar": "المشاريع الصغيرة والاقتصاد، ومين الجهات المانحة.",
+     "en": "Small business and the economy, and who gives funding."
+    }
+   },
+   {
+    "n": 12,
+    "title": "Ethics of the Entrepreneur",
+    "ar": "أخلاقيات رائد الأعمال",
+    "covers": {
+     "ar": "المصلحة العامة والبيئة والتعامل الأخلاقي.",
+     "en": "Public interest, the environment, and fair dealing."
+    }
+   }
+  ],
+  "videos": [
+   {
+    "title": "GB102 | الوحدة السابعة: شراء عمل تجاري قائم | شرح كامل وحل الأسئلة",
+    "url": "https://www.youtube.com/watch?v=pccthoVT67E"
+   },
+   {
+    "title": "GB102 | مراجعة فصول الامتحان (٧ و٨ و٩ و١١)",
+    "url": "https://www.youtube.com/watch?v=LnI-WkeepcQ"
+   },
+   {
+    "title": "GB102 (playlist)",
+    "url": "https://www.youtube.com/playlist?list=PLcR0DY7tndFq7M0q1U_06N9cYdYPAM2Et"
+   }
+  ],
+  "sources": [
+   {
+    "title": "AOU Kuwait GB102 course plan (Arabic)",
+    "url": "https://www.aou.edu.kw/faculties/business/PublishingImages/Lists/Courses/AllItems/GB102.pdf"
+   },
+   {
+    "title": "AOU Kuwait GB102E&A syllabus 2020/2021",
+    "url": "https://www.aou.edu.kw/faculties/business/PublishingImages/Lists/Courses/AllItems/GB102E.pdf"
+   },
+   {
+    "title": "GB102 unit 8 video",
+    "url": "https://www.youtube.com/watch?v=vaV3vzPKnrM"
+   },
+   {
+    "title": "GB102 unit 9 video",
+    "url": "https://www.youtube.com/watch?v=I5si05nUDVA"
+   },
+   {
+    "title": "GB102 unit 11 video",
+    "url": "https://www.youtube.com/watch?v=CoLMizhN4Sc"
+   }
+  ]
+ },
+ {
+  "code": "MST129",
+  "basis": "aou",
+  "complete": true,
+  "unit": "chapter",
+  "about": {
+   "en": "Calculus with a practical focus: functions, derivatives and integrals, and how to use them to solve problems in computing, data science and natural sciences.",
+   "ar": "مادة calculus بشكل عملي: الدوال والتفاضل والتكامل، وإزاي تستخدمهم في حل مسائل من الكمبيوتر والـ data science والعلوم."
+  },
+  "book": {
+   "title": "Calculus and Its Applications, 12th ed.",
+   "authors": "Goldstein, Schneider, Lay, Asmar"
+  },
+  "caution": null,
+  "units": [
+   {
+    "n": 1,
+    "title": "Functions",
+    "ar": "الدوال",
+    "covers": {
+     "ar": "رسم الدوال وأنواعها والعمليات عليها وأصفار الدالة والأسس.",
+     "en": "Graphs, important function types, algebra of functions, zeros and factoring, exponents."
+    }
+   },
+   {
+    "n": 2,
+    "title": "Derivatives",
+    "ar": "المشتقات",
+    "covers": {
+     "ar": "يعني إيه مشتقة وإزاي تحسبها.",
+     "en": "What a derivative is and how to compute it."
+    }
+   },
+   {
+    "n": 3,
+    "title": "Applications of Derivative",
+    "ar": "تطبيقات المشتقة",
+    "covers": {
+     "ar": "استخدام المشتقة في مسائل زي رسم الدوال وإيجاد أكبر وأصغر قيمة.",
+     "en": "Using derivatives in problems such as graphing and optimization."
+    }
+   },
+   {
+    "n": 4,
+    "title": "Techniques of Differentiation",
+    "ar": "طرق الاشتقاق",
+    "covers": {
+     "ar": "قواعد وطرق اشتقاق الدوال.",
+     "en": "Rules and methods for differentiating functions."
+    }
+   },
+   {
+    "n": 5,
+    "title": "Logarithmic Functions and Applications",
+    "ar": "الدوال اللوغاريتمية وتطبيقاتها",
+    "covers": {
+     "ar": "الدوال اللوغاريتمية وبنستخدمها فين.",
+     "en": "Logarithmic functions and where they are used."
+    }
+   },
+   {
+    "n": 6,
+    "title": "The Definite Integrals",
+    "ar": "التكامل المحدود",
+    "covers": {
+     "ar": "التكامل المحدود، والكتالوج بيربط التكامل بالمساحة ومتوسط قيمة الدالة.",
+     "en": "Definite integrals; the catalogue links integrals to area and average value."
+    }
+   },
+   {
+    "n": 7,
+    "title": "The Trigonometric Functions",
+    "ar": "الدوال المثلثية",
+    "covers": {
+     "ar": "الدوال المثلثية زي sin و cos في التفاضل والتكامل.",
+     "en": "Trigonometric functions within calculus."
+    }
+   },
+   {
+    "n": 8,
+    "title": "Techniques of Integration",
+    "ar": "طرق التكامل",
+    "covers": {
+     "ar": "طرق حل التكاملات.",
+     "en": "Methods for working out integrals."
+    }
+   }
+  ],
+  "videos": [
+   {
+    "title": "Calculus | MT129 - All Chapters",
+    "url": "https://www.youtube.com/playlist?list=PLCwnSiM1Xn3W8M3kHohmX8hpYlJYTxT7n"
+   },
+   {
+    "title": "AOU MST129 شرح مادة",
+    "url": "https://www.youtube.com/playlist?list=PLV-OgY45pHAk"
+   },
+   {
+    "title": "MST129 -Applied Calculus",
+    "url": "https://www.youtube.com/playlist?list=PLGtV_1NmeIwTcTs7slbN71vO0MZWTDqmD"
+   }
+  ],
+  "sources": [
+   {
+    "title": "MST129 Tutorial 1 slides (course contents slide), Scribd",
+    "url": "https://www.scribd.com/presentation/877591350/MST129-Tutorial-1-Functions"
+   },
+   {
+    "title": "AOU KSA course catalogue, Faculty of Computer Studies",
+    "url": "https://www.arabou.edu.sa/faculties/computer/Pages/course-catalogue.aspx"
+   },
+   {
+    "title": "MT129 module specification, AOU Kuwait (older course)",
+    "url": "https://www.aou.edu.kw/faculties/computer/PublishingImages/Lists/Courses/AllItems/MT129.pdf"
+   }
+  ]
+ },
+ {
+  "code": "MT131",
+  "basis": "aou",
+  "complete": true,
+  "unit": "topic",
+  "about": {
+   "en": "The maths behind computer science: logical reasoning, sets and functions, number theory, counting, and relations.",
+   "ar": "الرياضيات اللي ورا علوم الكمبيوتر: المنطق والمجموعات والدوال ونظرية الأعداد والعد والعلاقات."
+  },
+  "book": {
+   "title": "Discrete Mathematics and its Applications, 7th ed.",
+   "authors": "Kenneth H. Rosen"
+  },
+  "caution": {
+   "ar": "الترتيب من سلايدات الجامعة. بعض المحاضرات بتقف قبل الـ Graphs.",
+   "en": "The order is from the university slides. Some lecture series stop before Graphs."
+  },
+  "units": [
+   {
+    "n": 1,
+    "title": "Logic",
+    "ar": "المنطق",
+    "covers": {
+     "ar": "القضايا المنطقية والـ operators وجداول الصواب والـ implication والـ predicates والـ quantifiers.",
+     "en": "Propositions, logical operators, truth tables, implication, equivalence, predicates and quantifiers."
+    }
+   },
+   {
+    "n": 2,
+    "title": "Sets, Functions and Matrices",
+    "ar": "المجموعات والدوال والمصفوفات",
+    "covers": {
+     "ar": "المجموعات والعمليات عليها والدوال والـ zero-one matrices.",
+     "en": "Sets and set operations, functions, and zero-one matrices."
+    }
+   },
+   {
+    "n": 3,
+    "title": "Number Theory and Cryptography",
+    "ar": "نظرية الأعداد والتشفير",
+    "covers": {
+     "ar": "القسمة والأعداد الأولية والـ GCD والـ hashing والتشفير.",
+     "en": "Division, primes, greatest common divisors, hashing functions and cryptography."
+    }
+   },
+   {
+    "n": 4,
+    "title": "Counting",
+    "ar": "العد",
+    "covers": {
+     "ar": "طرق العد والتباديل والتوافيق.",
+     "en": "Counting techniques, permutations and combinations."
+    }
+   },
+   {
+    "n": 5,
+    "title": "Discrete Probability",
+    "ar": "الاحتمالات المتقطعة",
+    "covers": {
+     "ar": "أساسيات الاحتمالات المبنية على العد.",
+     "en": "Basic probability built on counting."
+    }
+   },
+   {
+    "n": 6,
+    "title": "Relations",
+    "ar": "العلاقات",
+    "covers": {
+     "ar": "تمثيل العلاقات والـ closures وعلاقات التكافؤ والترتيب الجزئي.",
+     "en": "Representing relations, closures, equivalence relations and partial orderings."
+    }
+   },
+   {
+    "n": 7,
+    "title": "Graphs",
+    "ar": "الجرافات",
+    "covers": {
+     "ar": "الـ graphs كنوع من الـ discrete structures.",
+     "en": "Graphs as a discrete structure."
+    }
+   }
+  ],
+  "videos": [
+   {
+    "title": "MT131 Complete - Dr.Khalid Khashan",
+    "url": "https://www.youtube.com/playlist?list=PLAd8vF3r0FU30-6gPnjaJDS1EOUxSMRMR"
+   },
+   {
+    "title": "M131 - Waleed Omar",
+    "url": "https://www.youtube.com/playlist?list=PLfogiL8aiDMQ6sedG6NnN5EAw9kcOG64l"
+   },
+   {
+    "title": "MT131",
+    "url": "https://www.youtube.com/playlist?list=PLUQ79Lr0zjCSLf6TDl_G36pk7Vz_5aFNv"
+   }
+  ],
+  "sources": [
+   {
+    "title": "MT131 Chapter 1 Logic slides, Nov 2022 (course contents slide), Scribd",
+    "url": "https://www.scribd.com/presentation/606502462/MT131-Chapter-1-Logic"
+   },
+   {
+    "title": "MT131 module specification, AOU Kuwait",
+    "url": "https://www.aou.edu.kw/faculties/computer/PublishingImages/Lists/Courses/AllItems/MT131.pdf"
+   },
+   {
+    "title": "MT131 Tutorial 7 Graphs, says it is the final tutorial",
+    "url": "https://www.youtube.com/watch?v=ex3zcd7Z65Q"
+   }
+  ]
+ },
+ {
+  "code": "MT132",
+  "basis": "aou",
+  "complete": true,
+  "unit": "part",
+  "about": {
+   "en": "An introduction to linear algebra: solving systems of equations with matrices, then vectors, vector spaces, linear transformations and eigenvalues.",
+   "ar": "مقدمة في الجبر الخطي: حل أنظمة المعادلات بالمصفوفات، وبعدها الـ vectors والـ vector spaces والتحويلات الخطية والـ eigenvalues."
+  },
+  "book": {
+   "title": "Introduction to Linear Algebra with Applications",
+   "authors": "J. DeFranza, D. Gagliardi"
+  },
+  "caution": null,
+  "units": [
+   {
+    "n": 1,
+    "title": "Systems of linear equations and matrices",
+    "ar": "أنظمة المعادلات الخطية والمصفوفات",
+    "covers": {
+     "ar": "حل أنظمة المعادلات والعمليات على المصفوفات والمعكوس والمحددات.",
+     "en": "Solving linear systems, matrix algebra, inverses, matrix equations and determinants."
+    }
+   },
+   {
+    "n": 2,
+    "title": "Vectors in Rn",
+    "ar": "المتجهات في Rn",
+    "covers": {
+     "ar": "العمليات على الـ vectors والـ linear combinations والاستقلال الخطي.",
+     "en": "Vector operations, linear combinations and linear independence."
+    }
+   },
+   {
+    "n": 3,
+    "title": "Vector spaces",
+    "ar": "الفضاءات المتجهة",
+    "covers": {
+     "ar": "الـ subspaces والـ span والـ basis والـ dimension.",
+     "en": "Subspaces, spans, bases and dimension."
+    }
+   },
+   {
+    "n": 4,
+    "title": "Linear transformations",
+    "ar": "التحويلات الخطية",
+    "covers": {
+     "ar": "التحويلات الخطية والـ null space والـ range.",
+     "en": "Linear transformations, null spaces and ranges."
+    }
+   },
+   {
+    "n": 5,
+    "title": "Eigenvalues, Eigenvectors and diagonalization",
+    "ar": "القيم الذاتية والمتجهات الذاتية والـ diagonalization",
+    "covers": {
+     "ar": "إيجاد الـ eigenvalues والـ eigenvectors وعمل diagonalization للمصفوفة.",
+     "en": "Finding eigenvalues and eigenvectors, and diagonalizing matrices."
+    }
+   }
+  ],
+  "videos": [
+   {
+    "title": "MT-132 AOU linear algebra",
+    "url": "https://www.youtube.com/playlist?list=PLf3ZoOIARB-0iOk-lTUj5jnesmfqSaRYy"
+   },
+   {
+    "title": "MT132",
+    "url": "https://www.youtube.com/playlist?list=PLcR0DY7tndFoijlF6uy97JFwAuGioJZZ6"
+   },
+   {
+    "title": "MT132",
+    "url": "https://www.youtube.com/playlist?list=PLUQ79Lr0zjCQG15446ri-vNEgBe0UWn94"
+   }
+  ],
+  "sources": [
+   {
+    "title": "MT132 module specification, AOU Kuwait",
+    "url": "https://www.aou.edu.kw/faculties/computer/PublishingImages/Lists/Courses/AllItems/MT132.pdf"
+   }
+  ]
+ },
+ {
+  "code": "TM103",
+  "basis": "aou",
+  "complete": true,
+  "unit": "chapter",
+  "about": {
+   "en": "How a computer works inside: how data is represented, the logic circuits, a simple teaching machine called MARIE, and memory.",
+   "ar": "الكمبيوتر شغال إزاي من جوه: تمثيل البيانات والدواير المنطقية وجهاز تعليمي بسيط اسمه MARIE والذاكرة."
+  },
+  "book": {
+   "title": "The Essentials of Computer Organization and Architecture, 4th ed.",
+   "authors": "Linda Null, Julia Lobur"
+  },
+  "caution": {
+   "ar": "توصيف الجامعة كاتب إن شابتر 5 ملخص قصير بس.",
+   "en": "The university specification covers chapter 5 as a short summary only."
+  },
+  "units": [
+   {
+    "n": 1,
+    "title": "Introduction to Computer Organization & Architecture",
+    "ar": "مقدمة في تنظيم ومعمارية الكمبيوتر",
+    "covers": {
+     "ar": "الأفكار الأساسية وتاريخ الكمبيوتر ونموذج Von Neumann.",
+     "en": "Main ideas, history of computers and the Von Neumann model."
+    }
+   },
+   {
+    "n": 2,
+    "title": "Data Representation in Computer Systems",
+    "ar": "تمثيل البيانات في الكمبيوتر",
+    "covers": {
+     "ar": "أنظمة الأعداد والأرقام السالبة والـ floating point.",
+     "en": "Number systems, signed integers and floating point."
+    }
+   },
+   {
+    "n": 3,
+    "title": "Boolean Algebra and Digital Logic",
+    "ar": "الجبر البولياني والمنطق الرقمي",
+    "covers": {
+     "ar": "تبسيط الـ Boolean expressions والـ gates والدواير.",
+     "en": "Boolean simplification, logic gates and circuits."
+    }
+   },
+   {
+    "n": 4,
+    "title": "MARIE - An Introduction to a Simple Computer",
+    "ar": "MARIE: مقدمة لكمبيوتر بسيط",
+    "covers": {
+     "ar": "تنظيم الـ CPU والبرمجة بالـ assembly على MARIE.",
+     "en": "CPU organization and assembly programming on MARIE."
+    }
+   },
+   {
+    "n": 5,
+    "title": "A Closer Look at Instruction Set Architectures",
+    "ar": "نظرة أقرب على الـ Instruction Set Architectures",
+    "covers": {
+     "ar": "ملخص قصير عن الـ instruction sets ومعاه الـ addressing modes.",
+     "en": "A short summary of instruction sets, including addressing modes."
+    }
+   },
+   {
+    "n": 6,
+    "title": "Memory",
+    "ar": "الذاكرة",
+    "covers": {
+     "ar": "أنواع الذاكرة وترتيبها والـ cache والـ cache mapping.",
+     "en": "Memory types and hierarchy, cache and cache mapping."
+    }
+   }
+  ],
+  "videos": [
+   {
+    "title": "TM103: Computer Organization and Architecture | Full Course - AOU",
+    "url": "https://www.youtube.com/playlist?list=PLQskkx1vdBegRFY0W96RD03XEs17bfFDM"
+   },
+   {
+    "title": "TM103 - By/ Ayman Metwali",
+    "url": "https://www.youtube.com/playlist?list=PLypVrIK5pYz1sQiiKeV6RyQ8gCNnz78-4"
+   },
+   {
+    "title": "TM103 | الفصل الأول 2027 - 2026",
+    "url": "https://www.youtube.com/playlist?list=PLZ9eaMub4S5Y"
+   }
+  ],
+  "sources": [
+   {
+    "title": "TM103 module specification, AOU Kuwait",
+    "url": "https://www.aou.edu.kw/faculties/computer/PublishingImages/Lists/Courses/AllItems/TM103.pdf"
+   },
+   {
+    "title": "AOU KSA course catalogue, Faculty of Computer Studies",
+    "url": "https://www.arabou.edu.sa/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "TM105",
+  "basis": "aou",
+  "complete": true,
+  "unit": "chapter",
+  "about": {
+   "en": "A first programming course in Java. You plan a solution in pseudocode, then write it using conditions, loops, methods and arrays.",
+   "ar": "أول مادة برمجة وبلغة Java. بتخطط الحل بالـ pseudocode وبعدها تكتبه بالشروط والـ loops والـ methods والـ arrays."
+  },
+  "book": {
+   "title": "Introduction to Java Programming, Comprehensive Version, 10th ed.",
+   "authors": "Y. Liang"
+  },
+  "caution": null,
+  "units": [
+   {
+    "n": 1,
+    "title": "Introduction to Computers, Programming, and Java",
+    "ar": "مقدمة عن الكمبيوتر والبرمجة و Java",
+    "covers": {
+     "ar": "يعني إيه برمجة، وكتابة وتشغيل برامج Java بسيطة.",
+     "en": "What programming is, and writing and running simple Java programs."
+    }
+   },
+   {
+    "n": 2,
+    "title": "Elementary Programming",
+    "ar": "أساسيات البرمجة",
+    "covers": {
+     "ar": "المتغيرات والثوابت والـ expressions.",
+     "en": "Variables, constants and expressions."
+    }
+   },
+   {
+    "n": 3,
+    "title": "Selections",
+    "ar": "الاختيار والشروط",
+    "covers": {
+     "ar": "اتخاذ القرار في البرنامج بجمل زي if.",
+     "en": "Making decisions with statements such as if."
+    }
+   },
+   {
+    "n": 4,
+    "title": "Mathematical Functions, Characters, and Strings",
+    "ar": "الدوال الرياضية والحروف والنصوص",
+    "covers": {
+     "ar": "استخدام دوال الرياضيات والتعامل مع الـ characters والـ strings.",
+     "en": "Using math functions and working with characters and strings."
+    }
+   },
+   {
+    "n": 5,
+    "title": "Loops",
+    "ar": "التكرار",
+    "covers": {
+     "ar": "تكرار خطوات في البرنامج.",
+     "en": "Repeating steps in a program."
+    }
+   },
+   {
+    "n": 6,
+    "title": "Methods",
+    "ar": "الـ Methods",
+    "covers": {
+     "ar": "تقسيم البرنامج لـ methods تقدر تستخدمها أكتر من مرة.",
+     "en": "Splitting a program into reusable methods."
+    }
+   },
+   {
+    "n": 7,
+    "title": "Single-Dimensional Arrays",
+    "ar": "المصفوفات أحادية البعد",
+    "covers": {
+     "ar": "تخزين مجموعة قيم في array والمرور عليها.",
+     "en": "Storing and going through a list of values."
+    }
+   },
+   {
+    "n": 8,
+    "title": "Multidimensional Arrays",
+    "ar": "المصفوفات متعددة الأبعاد",
+    "covers": {
+     "ar": "الـ arrays اللي فيها صفوف وأعمدة.",
+     "en": "Arrays with rows and columns."
+    }
+   }
+  ],
+  "videos": [
+   {
+    "title": "Tm105 Course",
+    "url": "https://www.youtube.com/playlist?list=PLhi8pAynD6Lfhsb0BIZmiWV5Vm_kIA_kO"
+   },
+   {
+    "title": "AOU TM105",
+    "url": "https://www.youtube.com/playlist?list=PLGsUcwQtjt4rvD_ug4t-wuU6kZr6v81Fz"
+   },
+   {
+    "title": "TM105",
+    "url": "https://www.youtube.com/playlist?list=PLcR0DY7tndFpWRSGVw90bNl7vtJ5F3H3j"
+   }
+  ],
+  "sources": [
+   {
+    "title": "TM105 module specification, AOU Kuwait",
+    "url": "https://www.aou.edu.kw/faculties/computer/PublishingImages/Lists/Courses/AllItems/TM105.pdf"
+   },
+   {
+    "title": "AOU KSA course catalogue, Faculty of Computer Studies",
+    "url": "https://www.arabou.edu.sa/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "TM298",
+  "basis": "lessons",
+  "complete": false,
+  "unit": "chapter",
+  "about": {
+   "en": "How an operating system manages the machine: processes, threads, CPU scheduling, synchronization, deadlocks and memory, with some Linux shell scripting.",
+   "ar": "إزاي نظام التشغيل بيدير الجهاز: الـ processes والـ threads وجدولة الـ CPU والـ synchronization والـ deadlock والذاكرة، ومعاهم شوية shell script على Linux."
+  },
+  "book": null,
+  "caution": {
+   "ar": "شابتر 7 مالقيناش عنوانه، فسايبين رقمه فاضي.",
+   "en": "The title of chapter 7 was not found, so its number is skipped."
+  },
+  "units": [
+   {
+    "n": 1,
+    "title": "Operating System",
+    "ar": "نظام التشغيل",
+    "covers": {
+     "ar": "مقدمة: الـ interrupts والذاكرة والتخزين والـ multiprocessing والـ virtualization والـ cloud.",
+     "en": "Introductory ideas: interrupts, memory and storage, multiprocessing, virtualization and cloud."
+    }
+   },
+   {
+    "n": 2,
+    "title": "OS Services",
+    "ar": "خدمات نظام التشغيل",
+    "covers": {
+     "ar": "خدمات النظام والـ system calls والـ linker والـ loader.",
+     "en": "OS services, system calls, linker and loader."
+    }
+   },
+   {
+    "n": 3,
+    "title": "Process",
+    "ar": "الـ Process",
+    "covers": {
+     "ar": "الـ processes والـ context switch والتواصل بينهم بالـ pipes والـ sockets.",
+     "en": "Processes, context switch, inter-process communication, pipes and sockets."
+    }
+   },
+   {
+    "n": 4,
+    "title": "Threads and Concurrency",
+    "ar": "الـ Threads والـ Concurrency",
+    "covers": {
+     "ar": "الـ threads والفرق بين concurrency و parallelism، والـ user threads والـ kernel threads.",
+     "en": "Threads, concurrency versus parallelism, user and kernel threads."
+    }
+   },
+   {
+    "n": 5,
+    "title": "CPU Scheduling",
+    "ar": "جدولة الـ CPU",
+    "covers": {
+     "ar": "خوارزميات زي FCFS و SJF و SRTF و round robin و priority.",
+     "en": "Algorithms such as FCFS, SJF, SRTF, round robin and priority."
+    }
+   },
+   {
+    "n": 6,
+    "title": "Synchronization tools",
+    "ar": "أدوات الـ Synchronization",
+    "covers": {
+     "ar": "الـ atomic variables والـ mutex locks والـ semaphores.",
+     "en": "Atomic variables, mutex locks and semaphores."
+    }
+   },
+   {
+    "n": 8,
+    "title": "DeadLock",
+    "ar": "الـ Deadlock",
+    "covers": {
+     "ar": "التعامل مع الـ deadlock وتوزيع الموارد.",
+     "en": "Handling deadlocks and resource allocation."
+    }
+   },
+   {
+    "n": 9,
+    "title": "Memory Management",
+    "ar": "إدارة الذاكرة",
+    "covers": {
+     "ar": "العناوين الـ logical والـ physical والـ swapping والـ segmentation والـ paging.",
+     "en": "Logical and physical addresses, swapping, segmentation and paging."
+    }
+   },
+   {
+    "n": 10,
+    "title": "Virtual Memory",
+    "ar": "الذاكرة الافتراضية",
+    "covers": {
+     "ar": "الـ page faults وخوارزميات الـ page replacement.",
+     "en": "Page faults and page replacement algorithms."
+    }
+   }
+  ],
+  "videos": [
+   {
+    "title": "TM298",
+    "url": "https://www.youtube.com/playlist?list=PLcR0DY7tndFpTPcSOARa2xphGEGtDbAdo"
+   },
+   {
+    "title": "TM298 Chapter 4 - Threads and Concurrency - Full Lesson",
+    "url": "https://www.youtube.com/watch?v=3dE4UqNTSdU"
+   },
+   {
+    "title": "TM298 Chapter 5 - CPU Scheduling - Full Lesson",
+    "url": "https://www.youtube.com/watch?v=M-hqRa8dm60"
+   }
+  ],
+  "sources": [
+   {
+    "title": "TM298 third-party course curriculum (2026), etqanx.com",
+    "url": "https://etqanx.com/courses/tm298-operating-system-concept-spring-26/lessons/6-tm298-chapter1_virtualization_cloudcopy-2/"
+   },
+   {
+    "title": "AOU KSA course catalogue, Faculty of Computer Studies",
+    "url": "https://www.arabou.edu.sa/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "M110",
+  "basis": "lessons",
+  "complete": false,
+  "unit": "lecture",
+  "about": {
+   "en": "A first programming course: you plan a solution as an algorithm, then write it in Python, up to files, classes and simple windows.",
+   "ar": "أول مادة برمجة: بتفكر في الحل كـ algorithm وبعدين تكتبه Python، لحد الـ files والـ OOP والـ GUI."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الأرقام هي أرقام المحاضرات. مالقيناش عنوان المحاضرة 6 و9.",
+   "en": "Numbers are lecture numbers. Titles for lectures 6 and 9 were not found."
+  },
+  "units": [
+   {
+    "n": 1,
+    "title": "Algorithm",
+    "ar": "الخوارزميات",
+    "covers": {
+     "ar": "إزاي تخطط الحل خطوات قبل ما تكتب كود.",
+     "en": "Planning a solution as steps before coding."
+    }
+   },
+   {
+    "n": 2,
+    "title": "Fundamentals of Python Programming",
+    "ar": "أساسيات البرمجة بـ Python",
+    "covers": {
+     "ar": "تشغيل Python والمتغيرات وأنواع البيانات والـ print والـ input.",
+     "en": "Running Python, data types, variables, printing and user input."
+    }
+   },
+   {
+    "n": 3,
+    "title": "Decision Structures and Boolean Logic",
+    "ar": "جمل الشرط والـ Boolean Logic",
+    "covers": {
+     "ar": "إزاي البرنامج ياخد قرار حسب شرط.",
+     "en": "Choosing what the program does based on conditions."
+    }
+   },
+   {
+    "n": 4,
+    "title": "Repetition Structures",
+    "ar": "التكرار (Loops)",
+    "covers": {
+     "ar": "تكرار الكود بالـ loops.",
+     "en": "Repeating code with loops."
+    }
+   },
+   {
+    "n": 5,
+    "title": "Collection Data Types: Lists, Tuples",
+    "ar": "أنواع البيانات المجمعة: Lists وTuples",
+    "covers": {
+     "ar": "تخزين قيم كتير مع بعض وأهم methods بتاعة الـ list.",
+     "en": "Storing many values and the main list methods."
+    }
+   },
+   {
+    "n": 7,
+    "title": "Functions",
+    "ar": "الدوال (Functions)",
+    "covers": {
+     "ar": "تقسيم البرنامج لـ functions بتاخد arguments وترجع قيمة.",
+     "en": "Splitting a program into functions with arguments and return values."
+    }
+   },
+   {
+    "n": 8,
+    "title": "Files and Exceptions",
+    "ar": "الملفات والأخطاء (Exceptions)",
+    "covers": {
+     "ar": "التعامل مع الملفات ومع الأخطاء وقت التشغيل.",
+     "en": "Working with files and handling runtime errors."
+    }
+   },
+   {
+    "n": 10,
+    "title": "OOP",
+    "ar": "البرمجة الكائنية (OOP)",
+    "covers": {
+     "ar": "ليه بنستخدم OOP وإزاي تعمل class وattributes.",
+     "en": "Why OOP is used, and building classes with attributes."
+    }
+   },
+   {
+    "n": 11,
+    "title": "GUI",
+    "ar": "واجهات المستخدم (GUI)",
+    "covers": {
+     "ar": "برامج ليها واجهة رسومية.",
+     "en": "Programs with a graphical interface."
+    }
+   }
+  ],
+  "videos": [
+   {
+    "title": "M110 - Python | AOU | Ahmed Mahmoud",
+    "url": "https://www.youtube.com/playlist?list=PLD0yN4S2Tczg"
+   },
+   {
+    "title": "M110 AOU",
+    "url": "https://www.youtube.com/playlist?list=PLXHaJTgp94Lm-dXMzVhqotWdsZz7qLNOm"
+   },
+   {
+    "title": "M110 | الفصل الأول 2027 - 2026",
+    "url": "https://www.youtube.com/playlist?list=PLqGzTgPhtXuO5z0VLhts3FDd_rLGRIWxb"
+   }
+  ],
+  "sources": [
+   {
+    "title": "AOU KSA course catalogue",
+    "url": "https://www.arabou.edu.sa/faculties/computer/Pages/course-catalogue.aspx"
+   },
+   {
+    "title": "Playlist with the same meeting titles, about 2023",
+    "url": "https://www.youtube.com/playlist?list=PLAP65ERBGrlwGK2Q4f3ZV1JHwAKGumLA-"
+   },
+   {
+    "title": "M110 Meeting 2 slides (Dr. Ahmad Mikati)",
+    "url": "https://www.scribd.com/presentation/768409942/Meeting2-Fundamentals-of-Python-Programming-s"
+   }
+  ]
+ },
+ {
+  "code": "TM112",
+  "basis": "lessons",
+  "complete": true,
+  "unit": "lecture",
+  "about": {
+   "en": "A broad tour of computing: how data is represented, networks, wireless, cloud, operating systems, then data safety and encryption.",
+   "ar": "جولة في أساسيات الـ IT: تمثيل البيانات والشبكات والـ cloud وأنظمة التشغيل، وبعدها أمان البيانات والتشفير."
+  },
+  "book": null,
+  "caution": {
+   "ar": "دي قايمة المنهج الجديد في خريف 2026. لو معاك ملزمة قديمة هتلاقيها مختلفة.",
+   "en": "This is the new curriculum taught in Fall 2026. Older notes will differ."
+  },
+  "units": [
+   {
+    "n": 1,
+    "title": "Living in a digital world",
+    "ar": "الحياة في عالم رقمي",
+    "covers": {
+     "ar": "مقدمة عن العالم الرقمي حوالينا.",
+     "en": "Introduction to the digital world around us."
+    }
+   },
+   {
+    "n": 2,
+    "title": "Binary data representation",
+    "ar": "تمثيل البيانات بالـ Binary",
+    "covers": {
+     "ar": "إزاي البيانات بتتمثل بالـ binary.",
+     "en": "How data is represented in binary."
+    }
+   },
+   {
+    "n": 3,
+    "title": "Digital media",
+    "ar": "الوسائط الرقمية",
+    "covers": {
+     "ar": "الوسائط (media) في شكلها الرقمي.",
+     "en": "Media in digital form."
+    }
+   },
+   {
+    "n": 4,
+    "title": "A world built of data",
+    "ar": "عالم مبني من البيانات",
+    "covers": {
+     "ar": "دور البيانات في الأنظمة اللي بنستخدمها.",
+     "en": "The role data plays in today's systems."
+    }
+   },
+   {
+    "n": 5,
+    "title": "Crossing boundaries",
+    "ar": "عبور الحدود",
+    "covers": {
+     "ar": "",
+     "en": ""
+    }
+   },
+   {
+    "n": 6,
+    "title": "Network technologies and Internet (1)",
+    "ar": "تقنيات الشبكات والإنترنت (1)",
+    "covers": {
+     "ar": "تقنيات الشبكات والإنترنت.",
+     "en": "Network technologies and the Internet."
+    }
+   },
+   {
+    "n": 7,
+    "title": "Wireless Communications and IoT",
+    "ar": "الاتصالات اللاسلكية والـ IoT",
+    "covers": {
+     "ar": "الاتصال اللاسلكي وإنترنت الأشياء.",
+     "en": "Wireless communication and the Internet of Things."
+    }
+   },
+   {
+    "n": 8,
+    "title": "Cloud Computing and Cell Phones",
+    "ar": "الـ Cloud Computing والموبايلات",
+    "covers": {
+     "ar": "الـ cloud والموبايلات.",
+     "en": "Cloud computing and mobile phones."
+    }
+   },
+   {
+    "n": 9,
+    "title": "Operating Systems",
+    "ar": "أنظمة التشغيل",
+    "covers": {
+     "ar": "أنظمة التشغيل.",
+     "en": "Operating systems."
+    }
+   },
+   {
+    "n": 10,
+    "title": "Dangerous Data",
+    "ar": "البيانات الخطيرة",
+    "covers": {
+     "ar": "المخاطر المرتبطة بالبيانات.",
+     "en": "The dangers linked to data."
+    }
+   },
+   {
+    "n": 11,
+    "title": "Data on Your Computer",
+    "ar": "البيانات على جهازك",
+    "covers": {
+     "ar": "البيانات الموجودة على جهازك.",
+     "en": "The data kept on your own computer."
+    }
+   },
+   {
+    "n": 12,
+    "title": "Cryptography",
+    "ar": "التشفير",
+    "covers": {
+     "ar": "حماية المعلومات بالتشفير.",
+     "en": "Keeping information secret with encryption."
+    }
+   }
+  ],
+  "videos": [
+   {
+    "title": "AOU TM112",
+    "url": "https://www.youtube.com/playlist?list=PLWZu7hXBSmMU"
+   },
+   {
+    "title": "TM112",
+    "url": "https://www.youtube.com/playlist?list=PLsUCtC3RiFVaVLxZM4HH39HGR2br_eKN0"
+   },
+   {
+    "title": "TM112 | الفصل الأول 2027 - 2026",
+    "url": "https://www.youtube.com/playlist?list=PLYS7tUNWxDyw"
+   }
+  ],
+  "sources": [
+   {
+    "title": "AOU Kuwait module specification (older)",
+    "url": "https://www.aou.edu.kw/faculties/computer/PublishingImages/Lists/Courses/AllItems/TM112.pdf"
+   },
+   {
+    "title": "AOU KSA course catalogue",
+    "url": "https://www.arabou.edu.sa/faculties/computer/Pages/course-catalogue.aspx"
+   },
+   {
+    "title": "Older 12-chapter playlist",
+    "url": "https://www.youtube.com/playlist?list=PLKN9NOoezPn33foSAppVe8kdRmDBnJgLT"
+   }
+  ]
+ },
+ {
+  "code": "M251",
+  "basis": "lessons",
+  "complete": false,
+  "unit": "lecture",
+  "about": {
+   "en": "Object-oriented programming in Java: classes, inheritance, interfaces and collections, then recursion and simple JavaFX screens.",
+   "ar": "البرمجة الكائنية بـ Java: classes ووراثة وinterfaces وcollections، وبعدها recursion وواجهات JavaFX."
+  },
+  "book": null,
+  "caution": {
+   "ar": "الأرقام هي أرقام المحاضرات، والمحاضرة 2 مالقيناش عنوانها. التوصيف القديم للجامعة فيه قايمة مختلفة.",
+   "en": "Numbers are lecture numbers, and lecture 2's title was not found. The university's older specification has a different list."
+  },
+  "units": [
+   {
+    "n": 1,
+    "title": "Java Revision",
+    "ar": "مراجعة Java",
+    "covers": {
+     "ar": "مراجعة على أساسيات البرمجة بـ Java.",
+     "en": "A refresher on programming in Java."
+    }
+   },
+   {
+    "n": 3,
+    "title": "Objects and Classes",
+    "ar": "الـ Objects والـ Classes",
+    "covers": {
+     "ar": "الـ classes والـ constructors ورسم UML والـ static والـ private.",
+     "en": "Classes, constructors, UML class diagrams, static members and private data."
+    }
+   },
+   {
+    "n": 4,
+    "title": "Thinking in Objects and ArrayList Class",
+    "ar": "التفكير بالـ Objects وكلاس ArrayList",
+    "covers": {
+     "ar": "الـ encapsulation وكلمة this والـ ArrayList والـ stack والـ queue.",
+     "en": "Encapsulation, the this keyword, ArrayList, stacks and queues."
+    }
+   },
+   {
+    "n": 5,
+    "title": "Inheritance & Polymorphism",
+    "ar": "الوراثة وتعدد الأشكال",
+    "covers": {
+     "ar": "كلاس يورث من كلاس، والـ overriding والـ polymorphism.",
+     "en": "Building a class on top of another, and overriding its methods."
+    }
+   },
+   {
+    "n": 6,
+    "title": "Abstract classes and interfaces",
+    "ar": "الـ Abstract Classes والـ Interfaces",
+    "covers": {
+     "ar": "الـ abstract class والـ interface وComparable وإمتى تستخدم إيه.",
+     "en": "Abstract classes, interfaces, Comparable, and when to use which."
+    }
+   },
+   {
+    "n": 7,
+    "title": "File IO & Exception Handling",
+    "ar": "الملفات والـ Exceptions",
+    "covers": {
+     "ar": "قراءة وكتابة الملفات والتعامل مع الـ exceptions.",
+     "en": "Reading and writing files, and handling exceptions."
+    }
+   },
+   {
+    "n": 8,
+    "title": "HashSet and HashMap",
+    "ar": "الـ HashSet والـ HashMap",
+    "covers": {
+     "ar": "مجموعات الـ Set والـ Map.",
+     "en": "Set and map collections."
+    }
+   },
+   {
+    "n": 9,
+    "title": "Recursion",
+    "ar": "الـ Recursion",
+    "covers": {
+     "ar": "method بتنادي نفسها.",
+     "en": "Methods that call themselves."
+    }
+   },
+   {
+    "n": 10,
+    "title": "JavaFX (Java GUI)",
+    "ar": "واجهات JavaFX",
+    "covers": {
+     "ar": "عمل واجهات رسومية بـ JavaFX.",
+     "en": "Building graphical windows with JavaFX."
+    }
+   },
+   {
+    "n": 11,
+    "title": "Events",
+    "ar": "الأحداث (Events)",
+    "covers": {
+     "ar": "إزاي الواجهة ترد على الأحداث.",
+     "en": "Reacting to events in a Java interface."
+    }
+   }
+  ],
+  "videos": [
+   {
+    "title": "أ. رمضان ابراهيم - M251",
+    "url": "https://www.youtube.com/playlist?list=PLRPN4w5X4M1s"
+   },
+   {
+    "title": "M251 | Object-Oriented Programming using Java | Arab Open University | شرح بالعربي",
+    "url": "https://www.youtube.com/playlist?list=PLGsUcwQtjt4pb9dktp2HMnbvHfnsXJREv"
+   },
+   {
+    "title": "M251 | الفصل الأول 2027 - 2026",
+    "url": "https://www.youtube.com/playlist?list=PLBRF5-u03iLg"
+   }
+  ],
+  "sources": [
+   {
+    "title": "AOU Kuwait module specification (older)",
+    "url": "https://www.aou.edu.kw/faculties/computer/PublishingImages/Lists/Courses/AllItems/M251.pdf"
+   },
+   {
+    "title": "AOU KSA course catalogue",
+    "url": "https://www.arabou.edu.sa/faculties/computer/Pages/course-catalogue.aspx"
+   },
+   {
+    "title": "M251 meetings 3 to 6 slides (AOU-Jordan)",
+    "url": "https://www.slideshare.net/slideshow/m251_meeting-3-objects-and-classes/284159837"
+   }
+  ]
+ },
+ {
+  "code": "TT284",
+  "basis": "ou",
+  "complete": true,
+  "unit": "block",
+  "about": {
+   "en": "How websites and web apps work, from HTML and CSS pages to client and server code with a database, mobile content and running a web project.",
+   "ar": "إزاي المواقع والـ web apps بتشتغل: من HTML وCSS لحد كود الـ client والـ server والـ database والموبايل وإدارة المشروع."
+  },
+  "book": null,
+  "caution": {
+   "ar": "عنوان بلوك 1 مؤكد، والتلاتة الباقيين ممكن صياغتهم تختلف. وشروحات 2026 بتستخدم أرقام شباتر بدل البلوكات.",
+   "en": "The title of block 1 is confirmed. The wording of the other three may differ. Lessons from 2026 use chapter numbers instead of blocks."
+  },
+  "units": [
+   {
+    "n": 1,
+    "title": "Foundations of web technology",
+    "ar": "أساسيات تقنيات الويب",
+    "covers": {
+     "ar": "أساسيات الويب: standards وتركيب الصفحة وسهولة الاستخدام وCSS والـ forms.",
+     "en": "Web basics: standards, page structure, usability, accessibility, CSS and forms."
+    }
+   },
+   {
+    "n": 2,
+    "title": "Web architectures",
+    "ar": "معماريات الويب",
+    "covers": {
+     "ar": "جزء الـ client وجزء الـ server، مع JavaScript وPHP وSQL.",
+     "en": "Client and server parts of a web app, with JavaScript, PHP and SQL."
+    }
+   },
+   {
+    "n": 3,
+    "title": "Mobile content",
+    "ar": "محتوى الموبايل",
+    "covers": {
+     "ar": "إزاي المحتوى يشتغل على أجهزة مختلفة ويوصل للموبايل.",
+     "en": "Making content portable and delivering it to mobile devices."
+    }
+   },
+   {
+    "n": 4,
+    "title": "Developing applications",
+    "ar": "تطوير التطبيقات",
+    "covers": {
+     "ar": "تطوير الـ web application والمحافظة عليه شغال.",
+     "en": "Developing a web application and keeping it running."
+    }
+   }
+  ],
+  "videos": [
+   {
+    "title": "TT284 AOU الجامعه العربية المفتوحة",
+    "url": "https://www.youtube.com/playlist?list=PLf3ZoOIARB-2vBGwgQn7P5EbNLIN-KtHy"
+   },
+   {
+    "title": "TT284 (AOU Jordan lectures, blocks 1 to 4)",
+    "url": "https://www.youtube.com/playlist?list=PL-THNM4p4qs_kqZNvGVQHuDM5zWHynDeG"
+   },
+   {
+    "title": "TT284 Chapter 5 - Form Validation and PHP - Full Lesson",
+    "url": "https://www.youtube.com/watch?v=KfJypehg_y4"
+   }
+  ],
+  "sources": [
+   {
+    "title": "TT284 flashcards with Block 1 part titles",
+    "url": "https://www.brainscape.com/packs/tt284-web-technologies-6355739"
+   },
+   {
+    "title": "TT284 Tutorial 10, Block 4 (tutorial slides)",
+    "url": "https://www.scribd.com/document/978964662/TT284-Tutorial-10-B4P1-V2"
+   }
+  ]
+ },
+ {
+  "code": "M269",
+  "basis": "aou",
+  "complete": true,
+  "unit": "unit",
+  "about": {
+   "en": "How to solve problems with algorithms and data structures in Python, how to judge their cost, and what computers cannot do.",
+   "ar": "إزاي تحل المشاكل بـ algorithms وdata structures بـ Python، وتقيس كفاءتها، وتعرف حدود اللي الكمبيوتر يقدر يعمله."
+  },
+  "book": null,
+  "caution": {
+   "ar": "بعض المحاضرات بترقّم الشباتر بشكل مختلف عن الوحدات دي.",
+   "en": "Some lectures number their chapters differently from these units."
+  },
+  "units": [
+   {
+    "n": 1,
+    "title": "Introduction",
+    "ar": "مقدمة",
+    "covers": {
+     "ar": "يعني إيه computation وأساسيات Python والتفكير الحسابي.",
+     "en": "What computation is, basic Python and computational thinking."
+    }
+   },
+   {
+    "n": 2,
+    "title": "From problems to programs",
+    "ar": "من المشكلة للبرنامج",
+    "covers": {
+     "ar": "الـ inputs والـ outputs والـ ADT والـ logic والـ pre/post-conditions.",
+     "en": "Inputs and outputs, ADTs, logic, pre- and post-conditions, divide and conquer."
+    }
+   },
+   {
+    "n": 3,
+    "title": "Sorting",
+    "ar": "الترتيب (Sorting)",
+    "covers": {
+     "ar": "الـ bubble والـ selection والـ insertion sort والـ recursion والـ heaps.",
+     "en": "Bubble, selection and insertion sort, recursion, trees and heaps."
+    }
+   },
+   {
+    "n": 4,
+    "title": "Searching",
+    "ar": "البحث (Searching)",
+    "covers": {
+     "ar": "البحث في lists ونصوص، KMP والـ hash tables والـ BST والـ AVL.",
+     "en": "Searching lists and text, KMP, hash tables, binary search trees and AVL trees."
+    }
+   },
+   {
+    "n": 5,
+    "title": "Optimisation",
+    "ar": "الـ Optimisation",
+    "covers": {
+     "ar": "الـ graphs والـ greedy والـ dynamic programming.",
+     "en": "Graphs, greedy methods and dynamic programming."
+    }
+   },
+   {
+    "n": 6,
+    "title": "Sets, logic and databases",
+    "ar": "المجموعات والمنطق وقواعد البيانات",
+    "covers": {
+     "ar": "الـ propositional والـ predicate logic وqueries بسيطة والمجموعات اللانهائية.",
+     "en": "Propositional and predicate logic, simple database queries, infinite sets."
+    }
+   },
+   {
+    "n": 7,
+    "title": "The limits of computation",
+    "ar": "حدود الحوسبة",
+    "covers": {
+     "ar": "إيه اللي ينفع يتحسب، والـ computational complexity.",
+     "en": "Computability and computational complexity."
+    }
+   }
+  ],
+  "videos": [
+   {
+    "title": "M269 _ Arab Open University (Dr. Khaled Suwais)",
+    "url": "https://www.youtube.com/playlist?list=PLYAHTH-D4ydZZXCQm_BoK_jahoZT-0COt"
+   },
+   {
+    "title": "AOU - M269",
+    "url": "https://www.youtube.com/playlist?list=PLVENzoOoKpbmNRGtrbh2cHeWkv4LlUA3j"
+   },
+   {
+    "title": "M269 | الفصل الأول 2027 - 2026",
+    "url": "https://www.youtube.com/playlist?list=PLXuaKd-dp2Rk"
+   }
+  ],
+  "sources": [
+   {
+    "title": "AOU Kuwait module specification",
+    "url": "https://www.aou.edu.kw/faculties/computer/PublishingImages/Lists/Courses/AllItems/M269.pdf"
+   },
+   {
+    "title": "AOU Kuwait M269 introduction slides, Spring 2018",
+    "url": "https://www.slideshare.net/slideshow/algorithms-and-data-structure-introduction/272576527"
+   },
+   {
+    "title": "AOU KSA course catalogue",
+    "url": "https://www.arabou.edu.sa/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "TM240",
+  "basis": "lessons",
+  "complete": true,
+  "unit": "lecture",
+  "about": {
+   "en": "Drawing with Java: shapes, transformations, text, images and animation, ending with splines and fractals.",
+   "ar": "الرسم بـ Java: أشكال وتحويلات ونصوص وصور وanimation، وفي الآخر splines وfractals."
+  },
+  "book": null,
+  "caution": {
+   "ar": "القايمة من سلايدات رافعها طالب، ومتوافقة مع شروحات المادة.",
+   "en": "The list is from slides a student shared, and it matches lessons for this course."
+  },
+  "units": [
+   {
+    "n": 1,
+    "title": "Introduction, graphics skeleton",
+    "ar": "مقدمة وهيكل برنامج الرسم",
+    "covers": {
+     "ar": "يعني إيه computer graphics واستخداماته وأول برنامج رسم بـ Java.",
+     "en": "What computer graphics is, its uses, and a first Java graphics program."
+    }
+   },
+   {
+    "n": 2,
+    "title": "Basic primitives",
+    "ar": "الأشكال الأساسية",
+    "covers": {
+     "ar": "رسم الأشكال الأساسية.",
+     "en": "Drawing basic shapes."
+    }
+   },
+   {
+    "n": 3,
+    "title": "Complex shapes",
+    "ar": "الأشكال المركبة",
+    "covers": {
+     "ar": "عمل أشكال أكثر تعقيدًا.",
+     "en": "Building more complex shapes."
+    }
+   },
+   {
+    "n": 4,
+    "title": "Geometric transformations",
+    "ar": "التحويلات الهندسية",
+    "covers": {
+     "ar": "تحويل الأشكال زي الـ rotation والـ scaling والـ shearing.",
+     "en": "Transforming shapes, such as rotating, scaling and shearing."
+    }
+   },
+   {
+    "n": 5,
+    "title": "Clipping and text",
+    "ar": "الـ Clipping والنصوص",
+    "covers": {
+     "ar": "قص جزء من الرسم (clipping) ورسم النصوص.",
+     "en": "Clipping a drawing and drawing text."
+    }
+   },
+   {
+    "n": 6,
+    "title": "Shape Rendering",
+    "ar": "عرض الأشكال (Rendering)",
+    "covers": {
+     "ar": "إزاي الأشكال بتتعرض على الشاشة.",
+     "en": "How shapes are rendered on screen."
+    }
+   },
+   {
+    "n": 7,
+    "title": "Image processing",
+    "ar": "معالجة الصور",
+    "covers": {
+     "ar": "معالجة الصور بالكود.",
+     "en": "Processing images in code."
+    }
+   },
+   {
+    "n": 8,
+    "title": "Animation",
+    "ar": "التحريك (Animation)",
+    "covers": {
+     "ar": "إزاي تخلي الرسمة تتحرك.",
+     "en": "Making drawings move."
+    }
+   },
+   {
+    "n": 9,
+    "title": "Animation applications and Printing",
+    "ar": "تطبيقات الـ Animation والطباعة",
+    "covers": {
+     "ar": "تطبيقات على الـ animation وطباعة الرسومات.",
+     "en": "Uses of animation, and printing graphics."
+    }
+   },
+   {
+    "n": 10,
+    "title": "Splines",
+    "ar": "منحنيات الـ Splines",
+    "covers": {
+     "ar": "رسم منحنيات ناعمة.",
+     "en": "Drawing smooth curves."
+    }
+   },
+   {
+    "n": 11,
+    "title": "Fractals",
+    "ar": "الـ Fractals",
+    "covers": {
+     "ar": "أشكال الـ fractals زي Mandelbrot.",
+     "en": "Fractal shapes, such as the Mandelbrot set."
+    }
+   }
+  ],
+  "videos": [
+   {
+    "title": "أ. عيد العمري (نسخة ٢٥) - TM240",
+    "url": "https://www.youtube.com/playlist?list=PLWVVmqLlVq8M"
+   },
+   {
+    "title": "ورشة عمل م. خلود العجيلي - TM240",
+    "url": "https://www.youtube.com/playlist?list=PLZIUW8MDLwg4"
+   },
+   {
+    "title": "Tm240/24-25",
+    "url": "https://www.youtube.com/playlist?list=PL92gDuhcy9XyaxIKySdssk661gWkVbKfK"
+   }
+  ],
+  "sources": [
+   {
+    "title": "TM240 lecture slides and labs (student repository)",
+    "url": "https://github.com/Shady-Abdulaziz/TM240"
+   },
+   {
+    "title": "AOU KSA course catalogue",
+    "url": "https://www.arabou.edu.sa/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "TM260",
+  "basis": "aou",
+  "complete": false,
+  "unit": "topic",
+  "about": {
+   "en": "Looks at the ethical, legal and professional side of working in IT: privacy, free expression, intellectual property, computer crime and security.",
+   "ar": "مادة عن أخلاقيات وقوانين شغل الـ IT: الخصوصية وحرية التعبير والملكية الفكرية والجرائم الإلكترونية والأمان."
+  },
+  "book": null,
+  "caution": {
+   "ar": "دي مواضيع من توصيف الجامعة، مش أرقام شباتر.",
+   "en": "These are topics from the university specification, not chapter numbers."
+  },
+  "units": [
+   {
+    "n": 1,
+    "title": "History of ITC",
+    "ar": "تاريخ تكنولوجيا المعلومات والحوسبة",
+    "covers": {
+     "ar": "إزاي مجال الـ IT والحوسبة اتطور.",
+     "en": "How IT and computing developed."
+    }
+   },
+   {
+    "n": 2,
+    "title": "An overview of Ethics",
+    "ar": "نظرة عامة على الأخلاقيات",
+    "covers": {
+     "ar": "مدخل لمعنى الأخلاقيات.",
+     "en": "A first look at what ethics means."
+    }
+   },
+   {
+    "n": 3,
+    "title": "Morality and Ethical Theories",
+    "ar": "الأخلاق والنظريات الأخلاقية",
+    "covers": {
+     "ar": "الأخلاق والنظريات اللي بنحكم بيها على الصح والغلط.",
+     "en": "Morality and the theories behind ethical judgement."
+    }
+   },
+   {
+    "n": 4,
+    "title": "Ethics, Technology and Value",
+    "ar": "الأخلاقيات والتكنولوجيا والقيم",
+    "covers": {
+     "ar": "علاقة التكنولوجيا بالأخلاقيات والقيم.",
+     "en": "How technology connects to ethics and values."
+    }
+   },
+   {
+    "n": 5,
+    "title": "Ethics for IT Professionals and IT Users",
+    "ar": "أخلاقيات العاملين في الـ IT والمستخدمين",
+    "covers": {
+     "ar": "السلوك الأخلاقي للي شغال في الـ IT وللي بيستخدمه.",
+     "en": "Ethical conduct for people who work in IT and people who use it."
+    }
+   },
+   {
+    "n": 6,
+    "title": "Anonymity, Security, Privacy and Civil Liberties",
+    "ar": "إخفاء الهوية والأمان والخصوصية والحريات المدنية",
+    "covers": {
+     "ar": "إخفاء الهوية والأمان والخصوصية وعلاقتهم بالحريات المدنية.",
+     "en": "Anonymity, security and privacy next to civil liberties."
+    }
+   },
+   {
+    "n": 7,
+    "title": "Invasion of privacy. Privacy in the Workplace and on the Internet",
+    "ar": "انتهاك الخصوصية، والخصوصية في الشغل وعلى الإنترنت",
+    "covers": {
+     "ar": "انتهاك الخصوصية في مكان الشغل وعلى النت.",
+     "en": "Privacy violations at work and online."
+    }
+   },
+   {
+    "n": 8,
+    "title": "Freedom of Expression",
+    "ar": "حرية التعبير",
+    "covers": {
+     "ar": "حرية التعبير كقضية من قضايا أخلاقيات الـ IT.",
+     "en": "Free expression as an IT ethics issue."
+    }
+   },
+   {
+    "n": 9,
+    "title": "Intellectual Property Rights and Computer Technology",
+    "ar": "حقوق الملكية الفكرية وتكنولوجيا الكمبيوتر",
+    "covers": {
+     "ar": "حقوق الملكية الفكرية في مجال الكمبيوتر.",
+     "en": "Intellectual property rights applied to computing."
+    }
+   },
+   {
+    "n": 10,
+    "title": "Software Issues: safety, risks, reliability and liabilities",
+    "ar": "مشاكل البرمجيات: السلامة والمخاطر والاعتمادية والمسؤولية",
+    "covers": {
+     "ar": "سلامة البرامج ومخاطرها والاعتماد عليها ومين المسؤول.",
+     "en": "How safe and reliable software is, its risks, and who is liable."
+    }
+   },
+   {
+    "n": 11,
+    "title": "Computer crime and computer security",
+    "ar": "جرائم الكمبيوتر وأمن الكمبيوتر",
+    "covers": {
+     "ar": "الجرائم الإلكترونية وتأمين الأجهزة.",
+     "en": "Computer crime and keeping computers secure."
+    }
+   },
+   {
+    "n": 12,
+    "title": "Computer and information system failure",
+    "ar": "فشل أنظمة الكمبيوتر والمعلومات",
+    "covers": {
+     "ar": "لما أنظمة الكمبيوتر والمعلومات تقع أو تفشل.",
+     "en": "Failures of computer and information systems."
+    }
+   },
+   {
+    "n": 13,
+    "title": "Social implications of the Internet",
+    "ar": "الآثار الاجتماعية للإنترنت",
+    "covers": {
+     "ar": "تأثير الإنترنت على المجتمع.",
+     "en": "What the Internet does to society."
+    }
+   },
+   {
+    "n": 14,
+    "title": "Cyber Security",
+    "ar": "الأمن السيبراني",
+    "covers": {
+     "ar": "قضايا الأمان في الفضاء الإلكتروني.",
+     "en": "Security issues in cyberspace."
+    }
+   },
+   {
+    "n": 15,
+    "title": "Information security",
+    "ar": "أمن المعلومات",
+    "covers": {
+     "ar": "حماية المعلومات.",
+     "en": "Protecting information."
+    }
+   },
+   {
+    "n": 16,
+    "title": "Legal issues in ITC",
+    "ar": "القضايا القانونية في تكنولوجيا المعلومات",
+    "covers": {
+     "ar": "المسائل القانونية اللي بتظهر في مجال الـ IT.",
+     "en": "Legal questions that come up in IT and computing."
+    }
+   }
+  ],
+  "videos": [
+   {
+    "title": "TM260 Lecture 1",
+    "url": "https://www.youtube.com/watch?v=lXvP4uajJBM"
+   },
+   {
+    "title": "TM260 - Lecture 2",
+    "url": "https://www.youtube.com/watch?v=5zsnE-SCm_4"
+   }
+  ],
+  "sources": [
+   {
+    "title": "AOU Kuwait module specification TM260",
+    "url": "https://www.aou.edu.kw/faculties/computer/PublishingImages/Lists/Courses/AllItems/TM260.pdf"
+   },
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   },
+   {
+    "title": "AOU ITC programme specification 2021",
+    "url": "https://www.arabou.edu.kw/admission/Documents/FCS%20-Programme%20Specification%20ITC.pdf"
+   }
+  ]
+ },
+ {
+  "code": "TM351",
+  "basis": "aou",
+  "complete": true,
+  "unit": "part",
+  "about": {
+   "en": "Covers the path of data from collecting and cleaning it to analysing and presenting it, plus relational and document databases, data warehousing, data mining and linked data.",
+   "ar": "بتاخد رحلة الداتا من أول ما تجمعها وتنضفها لحد ما تحللها وتعرضها، ومعاها قواعد البيانات الـ relational والـ document والـ data warehousing والـ data mining."
+  },
+  "book": {
+   "title": "TM351: data management and analysis (Open University course materials)",
+   "authors": "The Open University UK"
+  },
+  "caution": {
+   "ar": "الترقيم من ترتيب توصيف الجامعة. المحاضرات ممكن تعدّي أجزاء منهم.",
+   "en": "Numbered in the order of the university specification. Lectures may skip some parts."
+  },
+  "units": [
+   {
+    "n": 1,
+    "title": "Introducing data management and analysis",
+    "ar": "مقدمة في إدارة البيانات وتحليلها",
+    "covers": {
+     "ar": "مدخل عام للمادة.",
+     "en": "Opening overview of the course."
+    }
+   },
+   {
+    "n": 2,
+    "title": "Acquiring and representing data",
+    "ar": "الحصول على البيانات وتمثيلها",
+    "covers": {
+     "ar": "إزاي تجيب الداتا وبأي شكل تتخزن.",
+     "en": "Getting data and the forms it is held in."
+    }
+   },
+   {
+    "n": 3,
+    "title": "Data preparation",
+    "ar": "تجهيز البيانات",
+    "covers": {
+     "ar": "تجهيز الداتا قبل الاستخدام.",
+     "en": "Getting data ready for use."
+    }
+   },
+   {
+    "n": 4,
+    "title": "Data analysis",
+    "ar": "تحليل البيانات",
+    "covers": {
+     "ar": "تحليل الداتا.",
+     "en": "Analysing a dataset."
+    }
+   },
+   {
+    "n": 5,
+    "title": "Presentation: telling the story",
+    "ar": "العرض: احكي قصة البيانات",
+    "covers": {
+     "ar": "إزاي تعرض اللي الداتا بتقوله.",
+     "en": "Presenting what the data says."
+    }
+   },
+   {
+    "n": 6,
+    "title": "With data comes responsibility",
+    "ar": "البيانات مسؤولية",
+    "covers": {
+     "ar": "المسؤولية اللي عليك وإنت بتتعامل مع الداتا.",
+     "en": "Responsibilities that come with holding data."
+    }
+   },
+   {
+    "n": 7,
+    "title": "When spreadsheets fail",
+    "ar": "لما الـ spreadsheets متكفيش",
+    "covers": {
+     "ar": "إمتى الـ spreadsheets متنفعش.",
+     "en": "Where spreadsheets stop being enough."
+    }
+   },
+   {
+    "n": 8,
+    "title": "Databases",
+    "ar": "قواعد البيانات",
+    "covers": {
+     "ar": "مدخل لقواعد البيانات.",
+     "en": "Introduces databases."
+    }
+   },
+   {
+    "n": 9,
+    "title": "Relational databases I",
+    "ar": "قواعد البيانات العلائقية 1",
+    "covers": {
+     "ar": "الجزء الأول من الـ relational databases.",
+     "en": "First part on relational databases."
+    }
+   },
+   {
+    "n": 10,
+    "title": "Normalisation",
+    "ar": "الـ Normalisation",
+    "covers": {
+     "ar": "عمل normalisation لتصميم قاعدة البيانات.",
+     "en": "Normalising a database design."
+    }
+   },
+   {
+    "n": 11,
+    "title": "Relational databases II",
+    "ar": "قواعد البيانات العلائقية 2",
+    "covers": {
+     "ar": "الجزء التاني من الـ relational databases.",
+     "en": "Second part on relational databases."
+    }
+   },
+   {
+    "n": 12,
+    "title": "Data integrity",
+    "ar": "سلامة البيانات",
+    "covers": {
+     "ar": "إزاي الداتا المتخزنة تفضل صحيحة.",
+     "en": "Keeping stored data correct."
+    }
+   },
+   {
+    "n": 13,
+    "title": "Alternatives to relational databases",
+    "ar": "بدائل قواعد البيانات العلائقية",
+    "covers": {
+     "ar": "البدائل غير الـ relational databases.",
+     "en": "Options other than relational databases."
+    }
+   },
+   {
+    "n": 14,
+    "title": "Document databases",
+    "ar": "قواعد بيانات المستندات",
+    "covers": {
+     "ar": "قواعد البيانات اللي بتخزن documents.",
+     "en": "Databases that store documents."
+    }
+   },
+   {
+    "n": 15,
+    "title": "Complex queries and analysis",
+    "ar": "الاستعلامات المعقدة والتحليل",
+    "covers": {
+     "ar": "استعلامات وتحليلات أعقد.",
+     "en": "More complex queries and analysis."
+    }
+   },
+   {
+    "n": 16,
+    "title": "Scaling out: replication and sharding",
+    "ar": "التوسع: الـ replication والـ sharding",
+    "covers": {
+     "ar": "تكبير قاعدة البيانات بنسخ الداتا أو تقسيمها.",
+     "en": "Scaling a database by copying and splitting data."
+    }
+   },
+   {
+    "n": 17,
+    "title": "Distributed transactions",
+    "ar": "المعاملات الموزعة",
+    "covers": {
+     "ar": "الـ transactions لما الداتا تبقى موزعة.",
+     "en": "Transactions that run across distributed storage."
+    }
+   },
+   {
+    "n": 18,
+    "title": "Sample data investigation and report",
+    "ar": "نموذج لبحث في البيانات وتقرير",
+    "covers": {
+     "ar": "مثال على بحث في الداتا وتقريره.",
+     "en": "A worked example of an investigation and its report."
+    }
+   },
+   {
+    "n": 19,
+    "title": "Data warehousing",
+    "ar": "مستودعات البيانات",
+    "covers": {
+     "ar": "مدخل للـ data warehouse.",
+     "en": "Introduces data warehouses."
+    }
+   },
+   {
+    "n": 20,
+    "title": "Data mining I: classification tasks",
+    "ar": "التنقيب في البيانات 1: التصنيف",
+    "covers": {
+     "ar": "الـ data mining في مهام الـ classification.",
+     "en": "Data mining for classification."
+    }
+   },
+   {
+    "n": 21,
+    "title": "Data mining II: clustering tasks",
+    "ar": "التنقيب في البيانات 2: التجميع",
+    "covers": {
+     "ar": "الـ data mining في مهام الـ clustering.",
+     "en": "Data mining for clustering."
+    }
+   },
+   {
+    "n": 22,
+    "title": "Data mining III: semi-supervised techniques for investigating a data warehouse",
+    "ar": "التنقيب في البيانات 3: طرق semi-supervised لبحث الـ data warehouse",
+    "covers": {
+     "ar": "طرق semi-supervised عشان تستكشف الـ data warehouse.",
+     "en": "Semi-supervised ways to explore a data warehouse."
+    }
+   },
+   {
+    "n": 23,
+    "title": "With data comes responsibility II: keeping data safe",
+    "ar": "البيانات مسؤولية 2: الحفاظ على أمان البيانات",
+    "covers": {
+     "ar": "إزاي تحافظ على أمان الداتا.",
+     "en": "Keeping data safe."
+    }
+   },
+   {
+    "n": 24,
+    "title": "Linked Data on the Semantic Web",
+    "ar": "البيانات المترابطة على الويب الدلالي",
+    "covers": {
+     "ar": "مدخل للـ linked data والـ Semantic Web.",
+     "en": "Introduces linked data and the Semantic Web."
+    }
+   },
+   {
+    "n": 25,
+    "title": "Querying and manipulating linked data",
+    "ar": "الاستعلام عن البيانات المترابطة والتعامل معاها",
+    "covers": {
+     "ar": "الاستعلام من الـ linked data والتعديل عليها.",
+     "en": "Querying and changing linked data."
+    }
+   },
+   {
+    "n": 26,
+    "title": "Applications of Semantic Web data",
+    "ar": "تطبيقات بيانات الويب الدلالي",
+    "covers": {
+     "ar": "استخدامات داتا الـ Semantic Web.",
+     "en": "Uses of Semantic Web data."
+    }
+   }
+  ],
+  "videos": [
+   {
+    "title": "TM351 - أ. ميادة",
+    "url": "https://www.youtube.com/playlist?list=PLKpc9jN8aRkA"
+   },
+   {
+    "title": "أ. اماني عبده - TM351",
+    "url": "https://www.youtube.com/playlist?list=PLZaN8ZiW_Agw"
+   }
+  ],
+  "sources": [
+   {
+    "title": "AOU Kuwait module specification TM351",
+    "url": "https://www.aou.edu.kw/faculties/computer/PublishingImages/Lists/Courses/AllItems/TM351.pdf"
+   },
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "TM354",
+  "basis": "aou",
+  "complete": true,
+  "unit": "unit",
+  "about": {
+   "en": "Takes a software system from understanding the business domain and requirements, through analysis and design models, to architecture, testing and quality.",
+   "ar": "بتمشي مع السيستم من فهم الـ domain والـ requirements، لحد الـ analysis والـ design، وبعدها الـ architecture والـ testing والجودة."
+  },
+  "book": {
+   "title": "TM354 Software engineering (Open University module books, Blocks 1-3)",
+   "authors": "The Open University UK"
+  },
+  "caution": {
+   "ar": "وحدات الـ Case Study (4 و8 و12) ممكن ماتتشرحش لوحدها.",
+   "en": "The case study units (4, 8 and 12) may not be taught on their own."
+  },
+  "units": [
+   {
+    "n": 1,
+    "title": "Approaches to Software Development",
+    "ar": "أساليب تطوير البرمجيات",
+    "covers": {
+     "ar": "الطرق المختلفة لتطوير السوفتوير (Block 1).",
+     "en": "Different ways to develop software (Block 1)."
+    }
+   },
+   {
+    "n": 2,
+    "title": "Requirements Concepts",
+    "ar": "مفاهيم المتطلبات",
+    "covers": {
+     "ar": "أساسيات الـ requirements (Block 1).",
+     "en": "The basic ideas behind requirements (Block 1)."
+    }
+   },
+   {
+    "n": 3,
+    "title": "From Domain Modelling to Requirements Analysis",
+    "ar": "من نمذجة المجال لتحليل المتطلبات",
+    "covers": {
+     "ar": "الانتقال من الـ domain model لتحليل الـ requirements (Block 1).",
+     "en": "Moving from a model of the domain to requirements (Block 1)."
+    }
+   },
+   {
+    "n": 4,
+    "title": "The Case Study: Part 1",
+    "ar": "دراسة الحالة: الجزء 1",
+    "covers": {
+     "ar": "أول جزء من الـ case study (Block 1).",
+     "en": "First part of the running case study (Block 1)."
+    }
+   },
+   {
+    "n": 5,
+    "title": "Classes and Associations (Structural modelling of domain versus the solution)",
+    "ar": "الـ Classes والعلاقات بينها (النمذجة الهيكلية)",
+    "covers": {
+     "ar": "الـ structural modelling للـ domain وللحل (Block 2).",
+     "en": "Structural models of the domain and of the solution (Block 2)."
+    }
+   },
+   {
+    "n": 6,
+    "title": "Interactions (Dynamic modelling)",
+    "ar": "التفاعلات (النمذجة الديناميكية)",
+    "covers": {
+     "ar": "نمذجة التفاعلات، يعني الـ dynamic modelling (Block 2).",
+     "en": "Modelling how things interact (Block 2)."
+    }
+   },
+   {
+    "n": 7,
+    "title": "State and Activities (More dynamic modelling)",
+    "ar": "الحالات والأنشطة (تكملة النمذجة الديناميكية)",
+    "covers": {
+     "ar": "نمذجة الـ states والـ activities (Block 2).",
+     "en": "Modelling states and activities (Block 2)."
+    }
+   },
+   {
+    "n": 8,
+    "title": "The Case Study: Part 2",
+    "ar": "دراسة الحالة: الجزء 2",
+    "covers": {
+     "ar": "تاني جزء من الـ case study (Block 2).",
+     "en": "Second part of the case study (Block 2)."
+    }
+   },
+   {
+    "n": 9,
+    "title": "From Model to Implementation (architecture, patterns and reuse)",
+    "ar": "من النموذج للتنفيذ (architecture وpatterns وإعادة استخدام)",
+    "covers": {
+     "ar": "الـ architecture والـ patterns وإعادة الاستخدام وإنت رايح للتنفيذ (Block 3).",
+     "en": "Architecture, patterns and reuse on the way to code (Block 3)."
+    }
+   },
+   {
+    "n": 10,
+    "title": "Components, Patterns and Architecture (building blocks and enterprise architectures)",
+    "ar": "المكونات والأنماط والمعمارية (وحدات البناء والـ enterprise architectures)",
+    "covers": {
+     "ar": "وحدات البناء والـ enterprise architectures (Block 3).",
+     "en": "Building blocks and enterprise architectures (Block 3)."
+    }
+   },
+   {
+    "n": 11,
+    "title": "Product Quality: Metrics, Verification, Validation, Testing",
+    "ar": "جودة المنتج: المقاييس والتحقق والاختبار",
+    "covers": {
+     "ar": "قياس جودة المنتج والتأكد منه واختباره (Block 3).",
+     "en": "Measuring, checking and testing the product (Block 3)."
+    }
+   },
+   {
+    "n": 12,
+    "title": "The Case Study: Part 3",
+    "ar": "دراسة الحالة: الجزء 3",
+    "covers": {
+     "ar": "آخر جزء من الـ case study (Block 3).",
+     "en": "Final part of the case study (Block 3)."
+    }
+   }
+  ],
+  "videos": [
+   {
+    "title": "TM354",
+    "url": "https://www.youtube.com/playlist?list=PLfogiL8aiDMTdelFpE2XigoQ8dCbtSMYz"
+   },
+   {
+    "title": "Tm354 2024",
+    "url": "https://www.youtube.com/playlist?list=PL92gDuhcy9XztaX4E9kBVkzbaIsjbderV"
+   },
+   {
+    "title": "TM354-Software Engineering",
+    "url": "https://www.youtube.com/playlist?list=PLr9o3JjqJyH2oWor3I3QORKAnXok2q4Xz"
+   }
+  ],
+  "sources": [
+   {
+    "title": "AOU Kuwait module specification TM354",
+    "url": "https://www.aou.edu.kw/faculties/computer/PublishingImages/Lists/Courses/AllItems/TM354.pdf"
+   },
+   {
+    "title": "OU tutor briefing post on TM354",
+    "url": "https://learn1.open.ac.uk/mod/oublog/viewpost.php?post=149847"
+   },
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "TM358",
+  "basis": "ou",
+  "complete": true,
+  "unit": "block",
+  "about": {
+   "en": "An introduction to AI and machine learning that focuses on deep neural networks, then compares them with other methods and looks at data problems and social impact.",
+   "ar": "مدخل للـ AI والـ machine learning بتركيز على الـ deep learning والـ neural networks، وبعدها مقارنة بطرق تانية ومشاكل الداتا وتأثير ده على المجتمع."
+  },
+  "book": null,
+  "caution": null,
+  "units": [
+   {
+    "n": 1,
+    "title": "Introduction to neural networks/deep learning",
+    "ar": "مقدمة في الـ neural networks والـ deep learning",
+    "covers": {
+     "ar": "الـ neural networks والرياضة اللي وراها، والمثال التعرف على خط الإيد.",
+     "en": "Artificial neural networks and the maths under them, with handwriting recognition as the example."
+    }
+   },
+   {
+    "n": 2,
+    "title": "Image recognition with convolutional neural networks",
+    "ar": "التعرف على الصور بالـ convolutional neural networks",
+    "covers": {
+     "ar": "تصنيف الصور وتدريب الشبكات والتحيز في الداتا.",
+     "en": "Classifying images, training networks, and bias in data."
+    }
+   },
+   {
+    "n": 3,
+    "title": "Recurrent neural networks and long short term memory networks",
+    "ar": "الـ recurrent neural networks وشبكات LSTM",
+    "covers": {
+     "ar": "شبكات للداتا المتسلسلة زي التعرف على الكلام وتحليل المشاعر.",
+     "en": "Networks for sequences, used for speech recognition and sentiment analysis."
+    }
+   },
+   {
+    "n": 4,
+    "title": "Unsupervised learning and autoencoders",
+    "ar": "الـ unsupervised learning والـ autoencoders",
+    "covers": {
+     "ar": "التعلم من غير labels وتركيب الـ autoencoders وقضايا أخلاقية.",
+     "en": "Learning without labels, how autoencoders are built, and ethical issues."
+    }
+   },
+   {
+    "n": 5,
+    "title": "Alternatives to deep learning",
+    "ar": "بدائل الـ deep learning",
+    "covers": {
+     "ar": "طرق تانية زي الـ decision trees والـ Bayesian وإمتى تختارها.",
+     "en": "Other methods such as decision trees and Bayesian ones, and when to choose them."
+    }
+   },
+   {
+    "n": 6,
+    "title": "Handling data",
+    "ar": "التعامل مع البيانات",
+    "covers": {
+     "ar": "تجهيز الداتا والـ discretisation ومشكلة الداتا غير المتوازنة.",
+     "en": "Pre-processing, discretisation and imbalanced data."
+    }
+   }
+  ],
+  "videos": [
+   {
+    "title": "TM358 MID1",
+    "url": "https://www.youtube.com/watch?v=J8M-7ktaWAg"
+   },
+   {
+    "title": "TM358 MID2",
+    "url": "https://www.youtube.com/watch?v=0zFFAQEsee8"
+   },
+   {
+    "title": "TM358 PSO Question - AOU",
+    "url": "https://www.youtube.com/watch?v=HLHnTVs8obE"
+   }
+  ],
+  "sources": [
+   {
+    "title": "OU tutor recruitment briefing post on TM358",
+    "url": "https://learn1.open.ac.uk/mod/oublog/viewpost.php?post=235780"
+   },
+   {
+    "title": "AOU Egypt course catalogue",
+    "url": "https://www.aou.edu.eg/faculties/computer/Pages/course-catalogue.aspx"
+   }
+  ]
+ },
+ {
+  "code": "TM471A",
+  "basis": "aou",
+  "complete": true,
+  "unit": "part",
+  "about": {
+   "en": "The first half of the graduation project: choose an idea with a supervisor, propose it, present the plan and write the first report.",
+   "ar": "النص الأول من مشروع التخرج: تختار الفكرة مع المشرف وتقدم الـ proposal وتعرض الخطة وتكتب أول تقرير."
+  },
+  "book": null,
+  "caution": {
+   "ar": "النسب والمراحل من دليل الطالب 2021. تقسيمها بين الجزء الأول والتاني تقديري، فراجع مشرفك.",
+   "en": "Stages and weights are from the 2021 student handbook. How they split between parts A and B is an estimate, so check with your supervisor."
+  },
+  "units": [
+   {
+    "n": 1,
+    "title": "Project proposal",
+    "ar": "مقترح المشروع",
+    "covers": {
+     "ar": "بتكتب الخطوط الأساسية للمشروع بعد ما تتفق مع المشرف على الموضوع.",
+     "en": "Sets out the main outline of the project after agreeing the topic with the supervisor."
+    }
+   },
+   {
+    "n": 2,
+    "title": "Preliminary presentation",
+    "ar": "العرض التمهيدي",
+    "covers": {
+     "ar": "عرض مبدئي للمشروع (5%).",
+     "en": "An early presentation of the project (5%)."
+    }
+   },
+   {
+    "n": 3,
+    "title": "Report Part-1",
+    "ar": "التقرير: الجزء الأول",
+    "covers": {
+     "ar": "أول جزء من التقرير المكتوب (25%).",
+     "en": "The first part of the written report (25%)."
+    }
+   }
+  ],
+  "videos": [
+   {
+    "title": "TM471-1 - شرح متطلبات المشروع للجزء الأول",
+    "url": "https://www.youtube.com/watch?v=7RJXJRERDcY"
+   },
+   {
+    "title": "TM471 معلومات هامة وشرح مفصل لمشروع التخرج الجزء الاول",
+    "url": "https://www.youtube.com/watch?v=Um23jHZl7jQ"
+   },
+   {
+    "title": "ملخص مادة مشروع التخرج | TM471-A Part One | AOU |",
+    "url": "https://www.youtube.com/watch?v=Z0dd2E6He1M"
+   }
+  ],
+  "sources": [
+   {
+    "title": "AOU Kuwait ITC Student Handbook 2021",
+    "url": "https://www.aou.edu.kw/media/PublishingImages/Lists/Announcements/AllItems/ITC%20-%20Student%20Handbook%202021.pdf"
+   },
+   {
+    "title": "AOU Kuwait module specification TM471",
+    "url": "https://www.aou.edu.kw/faculties/computer/PublishingImages/Lists/Courses/AllItems/TM471.pdf"
+   },
+   {
+    "title": "AOU ITC programme specification 2021",
+    "url": "https://www.arabou.edu.kw/admission/Documents/FCS%20-Programme%20Specification%20ITC.pdf"
+   }
+  ]
+ },
+ {
+  "code": "TM471B",
+  "basis": "aou",
+  "complete": true,
+  "unit": "part",
+  "about": {
+   "en": "The second half of the graduation project: build the deliverable, finish the full report and present the result.",
+   "ar": "النص التاني من مشروع التخرج: تنفذ المشروع وتكمل التقرير النهائي وتعرض النتيجة."
+  },
+  "book": null,
+  "caution": {
+   "ar": "النسب والمراحل من دليل الطالب 2021. تقسيمها بين الجزء الأول والتاني تقديري، فراجع مشرفك.",
+   "en": "Stages and weights are from the 2021 student handbook. How they split between parts A and B is an estimate, so check with your supervisor."
+  },
+  "units": [
+   {
+    "n": 1,
+    "title": "Presentation (Final)",
+    "ar": "العرض النهائي",
+    "covers": {
+     "ar": "العرض النهائي للمشروع (10%).",
+     "en": "The final oral presentation (10%)."
+    }
+   },
+   {
+    "n": 2,
+    "title": "Report (Final)",
+    "ar": "التقرير النهائي",
+    "covers": {
+     "ar": "التقرير المكتوب الكامل (35%).",
+     "en": "The full written report (35%)."
+    }
+   },
+   {
+    "n": 3,
+    "title": "Implementation (deliverable)",
+    "ar": "التنفيذ (المنتج النهائي)",
+    "covers": {
+     "ar": "تنفيذ المشروع نفسه (25%).",
+     "en": "The working result of the project (25%)."
+    }
+   }
+  ],
+  "videos": [
+   {
+    "title": "TM471-2 - شرح متطلبات المشروع للجزء الثاني",
+    "url": "https://www.youtube.com/watch?v=qIgnDyXMhxo"
+   },
+   {
+    "title": "TM471 Part 2 | كل اللي محتاج تعرفه عن مشروع التخرج",
+    "url": "https://www.youtube.com/watch?v=m2_ottUUSHU"
+   },
+   {
+    "title": "Graduation Project AOU TM471 Part 2",
+    "url": "https://www.youtube.com/watch?v=F817o3_HB2E"
+   }
+  ],
+  "sources": [
+   {
+    "title": "AOU Kuwait ITC Student Handbook 2021",
+    "url": "https://www.aou.edu.kw/media/PublishingImages/Lists/Announcements/AllItems/ITC%20-%20Student%20Handbook%202021.pdf"
+   },
+   {
+    "title": "AOU Kuwait module specification TM471",
+    "url": "https://www.aou.edu.kw/faculties/computer/PublishingImages/Lists/Courses/AllItems/TM471.pdf"
+   },
+   {
+    "title": "AOU ITC programme specification 2021",
+    "url": "https://www.arabou.edu.kw/admission/Documents/FCS%20-Programme%20Specification%20ITC.pdf"
+   }
+  ]
+ }
+]

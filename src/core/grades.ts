@@ -3,7 +3,8 @@ import type { Course, Grade, Letter } from "./types";
 /**
  * Points, failures, rounding and classes follow the AOU Bachelor Degree Award
  * Requirements Bylaws (articles 19, 20, 23 and 29 of the Egypt edition, 2018).
- * The mark ranges are from the Saudi branch guide "How to Calculate Your GPA?".
+ * The mark ranges and classes match the university's "Undergraduate Level" AOU and GPA scales.
+ * A mark is out of 100 over the TMA, midterm and final together, and 50 passes.
  */
 export const SCALE: { letter: Letter; min: number; points: number }[] = [
   { letter: "A", min: 90, points: 4 },
@@ -77,7 +78,7 @@ export interface GpaSummary {
 
 /** A failure stands until a retake is graded, so registering for it again does not lift the GPA. */
 const stillFailed = (c: Course) =>
-  c.status === "failed" || ((c.status === "registered" || c.status === "withdrawn") && c.grade?.letter === "F");
+  c.status === "failed" || ((c.status === "registered" || c.status === "withdrawn" || c.status === "deferred") && c.grade?.letter === "F");
 
 export function gpa(courses: Course[]): GpaSummary {
   let points = 0;
@@ -134,6 +135,6 @@ export function hoursBy(courses: Course[]) {
   const sum = (list: Course[]) => list.reduce((s, c) => s + c.hours, 0);
   const total = sum(courses);
   const done = sum(courses.filter((c) => c.status === "done"));
-  const registered = sum(courses.filter((c) => c.status === "registered"));
+  const registered = sum(courses.filter((c) => c.status === "registered" || c.status === "deferred"));
   return { total, done, registered, remaining: total - done };
 }

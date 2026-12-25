@@ -11,15 +11,15 @@ export function RestoreButton() {
     if (!file) return;
     const undo = await restoreBackup(file).catch(() => null);
     if (undo) {
-      notify("success", tr("تم استرجاع النسخة", "Backup restored"), { text: tr("موادك ودرجاتك وخطتك رجعت.", "Your courses, grades and plan are back."), undo, duration: 10000 });
+      notify("success", tr("النسخة رجعت", "Backup restored"), { text: tr("موادك ودرجاتك وخطتك رجعت.", "Your courses, grades and plan are back."), undo, duration: 10000 });
     } else {
-      notify("error", tr("هذا الملف ليس نسخة احتياطية صالحة", "That file is not a valid backup"), { text: tr("بياناتك لم تتغير.", "Your data was not changed.") });
+      notify("error", tr("الملف ده مش نسخة احتياطية سليمة", "That file is not a valid backup"), { text: tr("بياناتك زي ما هي.", "Your data was not changed.") });
     }
   };
   return (
     <label className="btn btn-quiet has-focus-visible:outline-2 has-focus-visible:outline-brand">
       <UploadIcon className="size-4" aria-hidden />
-      {tr("استرجاع نسخة", "Restore a backup")}
+      {tr("رجّع نسخة", "Restore a backup")}
       <input
         type="file"
         accept="application/json,.json"

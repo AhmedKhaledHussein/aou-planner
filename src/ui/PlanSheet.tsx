@@ -6,6 +6,7 @@ import { classify, gpa, hoursBy } from "@/core/grades";
 import type { Plan, PlannedTerm } from "@/core/planner";
 import { termLabel } from "@/core/terms";
 import type { PlannerState } from "@/core/types";
+import { DeferredNote } from "./DeferredFinals";
 import { Credits } from "./Footer";
 import { CapIcon } from "./icons";
 import { CLASS, MODE } from "./labels";
@@ -36,7 +37,7 @@ export function PlanSheet({ state, plan, notes }: { state: PlannerState; plan: P
 
   const facts = [
     [tr("المعدل التراكمي", "Cumulative GPA"), cgpa === null ? "—" : cgpa.toFixed(2), cgpa === null ? "" : tr(...CLASS[classify(cgpa)])],
-    [tr("ساعات مكتملة", "Hours earned"), String(hours.done), tr(`من ${hours.total} ساعة`, `of ${hours.total}`)],
+    [tr("ساعات خلصت", "Hours earned"), String(hours.done), tr(`من ${hours.total} ساعة`, `of ${hours.total}`)],
     [tr("ساعات باقية", "Hours left"), String(hours.remaining), count(terms.length, "term")],
     [tr("التخرّج المتوقع", "Expected graduation"), plan.finish === null ? "—" : termLabel(plan.finish, lang), tr(`خطة: ${MODE[settings.mode][0]}`, `Plan: ${MODE[settings.mode][1]}`)],
   ];
@@ -49,7 +50,7 @@ export function PlanSheet({ state, plan, notes }: { state: PlannerState; plan: P
         <header className="flex items-center gap-3 rounded-2xl bg-brand px-5 py-4 text-white">
           <span className="grid size-11 place-items-center rounded-xl bg-white/20"><CapIcon className="size-7" /></span>
           <div className="flex-1">
-            <h1 className="text-[16pt] font-semibold leading-normal">{tr("خطتي الدراسية حتى التخرّج", "My study plan to graduation")}</h1>
+            <h1 className="text-[16pt] font-semibold leading-normal">{tr("خطتي الدراسية لحد التخرّج", "My study plan to graduation")}</h1>
             <p className="mt-0.5 text-[9pt]">{tr("بكالوريوس علوم الحاسب، الجامعة العربية المفتوحة", "BSc Computer Science, Arab Open University")}</p>
           </div>
           <p className="text-end text-[8.5pt]">{today}<br />{tr("نسخة تجريبية", "Demo version")}</p>
@@ -66,19 +67,21 @@ export function PlanSheet({ state, plan, notes }: { state: PlannerState; plan: P
         </dl>
         <div className="mt-3 flex items-center gap-3 text-[8.5pt] font-semibold">
           <span className="h-2 flex-1 overflow-hidden rounded-full bg-sunken"><span className="block h-full rounded-full bg-ok" style={{ width: `${percent}%` }} /></span>
-          {tr(`${percent}% مكتمل`, `${percent}% complete`)}
+          {tr(`${percent}% خلص`, `${percent}% complete`)}
         </div>
 
         {notes.map((n) => <p key={n} className="mt-2 rounded-lg bg-bad-soft px-3 py-1.5 text-[8.5pt] text-bad">{n}</p>)}
 
-        {terms.length > 0 && <h2 className="mb-2 mt-4 text-[12pt] font-semibold">{tr("الفصول القادمة", "Terms ahead")}</h2>}
+        <DeferredNote courses={courses} className="mt-2 rounded-lg px-3 py-1.5 text-[8.5pt]" />
+
+        {terms.length > 0 && <h2 className="mb-2 mt-4 text-[12pt] font-semibold">{tr("الترمات الجاية", "Terms ahead")}</h2>}
         <div className="columns-2 gap-3">
           {terms.map((t, i) => <Term key={t.term} planned={t} number={i + 1} />)}
         </div>
 
         {done.length > 0 && (
           <section>
-            <h2 className="mb-2 mt-3 break-after-avoid text-[12pt] font-semibold">{tr("المواد المكتملة", "Completed courses")}</h2>
+            <h2 className="mb-2 mt-3 break-after-avoid text-[12pt] font-semibold">{tr("المواد اللي خلصت", "Completed courses")}</h2>
             <ul className="columns-2 gap-3 text-[8.5pt]">
               {done.map((c) => (
                 <li key={c.code} className="flex break-inside-avoid items-baseline gap-2 border-b border-line py-1">
@@ -92,7 +95,7 @@ export function PlanSheet({ state, plan, notes }: { state: PlannerState; plan: P
         )}
 
         <footer className="mt-4 break-inside-avoid space-y-0.5 border-t border-line pt-2.5 text-[8pt] text-muted">
-          <p>{tr("هذه خطة استرشادية من نسخة تجريبية. راجع المتطلبات والساعات مع الجامعة قبل التسجيل.", "This is a guide made with a demo version. Check requirements and hours with the university before you register.")}</p>
+          <p>{tr("دي خطة استرشادية من نسخة تجريبية. راجع المتطلبات والساعات مع الجامعة قبل ما تسجّل.", "This is a guide made with a demo version. Check requirements and hours with the university before you register.")}</p>
           <Credits />
         </footer>
       </td></tr></tbody>
@@ -106,7 +109,7 @@ function Term({ planned: t, number }: { planned: PlannedTerm; number: number }) 
     <section className="mb-3 break-inside-avoid overflow-hidden rounded-xl border border-line">
       <h3 className={clsx("flex items-center gap-2 px-3 py-1.5 text-[10pt] font-semibold", t.registered ? "bg-brand text-white" : "bg-brand-soft")}>
         <span className={clsx("grid size-5 place-items-center rounded-full text-[8pt]", t.registered ? "bg-white/25" : "bg-brand text-white")}>{number}</span>
-        <span className="flex-1">{termLabel(t.term, lang)}{t.registered && <span className="ms-1.5 text-[8pt] font-normal">{tr("(مسجَّل)", "(registered)")}</span>}</span>
+        <span className="flex-1">{termLabel(t.term, lang)}{t.registered && <span className="ms-1.5 text-[8pt] font-normal">{tr("(مسجّل)", "(registered)")}</span>}</span>
         <span className="text-[8.5pt]">{count(t.hours, "hour")}</span>
       </h3>
       <table className="w-full text-[8.5pt]">

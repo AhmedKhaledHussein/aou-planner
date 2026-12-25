@@ -21,6 +21,9 @@ export function nextTerm(t: TermIndex, includeSummer: boolean): TermIndex {
   return isSummer(n) && !includeSummer ? n + 1 : n;
 }
 
+/** When a final deferred in term `t` can be sat: the next term, or after spring either summer or fall. */
+export const deferredExamTerms = (t: TermIndex): TermIndex[] => (seasonOf(t) === 1 ? [t + 1, t + 2] : [t + 1]);
+
 const NAMES = { ar: ["خريف", "ربيع", "صيف"], en: ["Fall", "Spring", "Summer"] };
 
 /** Labelled by calendar year: the spring of academic year 2026/27 is "Spring 2027". */

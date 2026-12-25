@@ -4,11 +4,12 @@ import type { Difficulty, Mode, Status } from "@/core/types";
 type Pair = [ar: string, en: string];
 
 export const STATUS: Record<Status, Pair> = {
-  done: ["مكتملة", "Completed"],
-  registered: ["مسجَّلة الآن", "Registered"],
-  todo: ["لم تبدأ", "Not started"],
-  failed: ["رسوب، تُعاد", "Failed, retake"],
-  withdrawn: ["منسحب", "Withdrawn"],
+  done: ["خلصتها", "Completed"],
+  registered: ["مسجّلة", "Registered"],
+  todo: ["لسه", "Not started"],
+  failed: ["سقوط، هتتعاد", "Failed, retake"],
+  withdrawn: ["انسحبت", "Withdrawn"],
+  deferred: ["فاينل مؤجّل", "Final deferred"],
 };
 
 export const DIFFICULTY: Record<Difficulty, Pair> = {
@@ -26,9 +27,9 @@ export const MODE: Record<Mode, Pair> = {
 };
 
 export const MODE_HINT: Record<Mode, Pair> = {
-  fast: ["يملأ كل فصل حتى الحد الأقصى للساعات.", "Fills every term up to your hour limit."],
-  balanced: ["حمل أخف قليلًا، ومادتان صعبتان على الأكثر في الفصل.", "A slightly lighter load, with at most two hard courses a term."],
-  gpa: ["ثلثا الحد الأقصى تقريبًا، ومادة صعبة واحدة في الفصل.", "About two thirds of the limit, with one hard course a term."],
+  fast: ["بيملا كل ترم لحد أقصى ساعات.", "Fills every term up to your hour limit."],
+  balanced: ["حمل أخف شوية، ومادتين صعبين بالكتير في الترم.", "A slightly lighter load, with at most two hard courses a term."],
+  gpa: ["حوالي تلتين الحد الأقصى، ومادة صعبة واحدة في الترم.", "About two thirds of the limit, with one hard course a term."],
 };
 
 export const CLASS: Record<Classification, Pair> = {
@@ -36,5 +37,5 @@ export const CLASS: Record<Classification, Pair> = {
   veryGood: ["جيد جدًا", "Very good"],
   good: ["جيد", "Good"],
   fair: ["مقبول", "Fair"],
-  belowMinimum: ["أقل من الحد المطلوب (2.00)", "Below the 2.00 minimum"],
+  belowMinimum: ["أقل من المطلوب (2.00)", "Below the 2.00 minimum"],
 };

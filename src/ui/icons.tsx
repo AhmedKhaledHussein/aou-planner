@@ -48,6 +48,8 @@ export const PinIcon = icon(<><path d="M12 15.5v6" strokeWidth="2.4" strokeOpaci
 export const InfoIcon = icon(<><circle {...soft} cx="12" cy="12" r="9.5" /><circle {...solid} cx="12" cy="7.7" r="1.5" /><path d="M12 11.7v5" strokeWidth="2.6" /></>);
 export const WarningIcon = icon(<><path {...soft} d="M9.9 3.9a2.4 2.4 0 0 1 4.2 0l7.5 13.2a2.4 2.4 0 0 1-2.1 3.6h-15a2.4 2.4 0 0 1-2.1-3.6z" /><path d="M12 8.8v4.4" strokeWidth="2.6" /><circle {...solid} cx="12" cy="17" r="1.5" /></>);
 
+export const GripIcon = icon(<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" strokeWidth="3" />);
+
 /* Tools */
 export const SunIcon = icon(<><path {...softLine} strokeOpacity={0.55} d="M12 2v1.5M12 20.5V22M2 12h1.5M20.5 12H22M4.9 4.9L6 6M18 18l1.1 1.1M19.1 4.9L18 6M6 18l-1.1 1.1" /><circle {...solid} cx="12" cy="12" r="5" /></>);
 export const MoonIcon = icon(<><path {...solid} d="M20.3 14.6A8.8 8.8 0 0 1 9.4 3.7a.7.7 0 0 0-.9-.9 9.8 9.8 0 1 0 12.7 12.7.7.7 0 0 0-.9-.9z" /><path {...soft} fillOpacity={0.5} d="M17 2.5l1.1 2.9L21 6.5l-2.9 1.1L17 10.5l-1.1-2.9L13 6.5l2.9-1.1z" /></>);

@@ -10,7 +10,7 @@ import type { Course, Letter } from "@/core/types";
 import { DifficultyBadge, StatusBadge } from "@/ui/bits";
 import { GradeInput, Segmented } from "@/ui/controls";
 import { useOpenCourse } from "@/ui/CourseDialog";
-import { CLASS } from "@/ui/labels";
+import { CLASS, STATUS } from "@/ui/labels";
 import { CountUp } from "@/ui/motion";
 import { useLang } from "@/ui/prefs";
 import { usePlannerState } from "@/ui/Shell";
@@ -39,20 +39,20 @@ export default function CoursesPage() {
     (!q || [c.code, c.name, courseName(c, lang)].some((s) => s.toLowerCase().includes(q))),
   );
   const groups = [...new Set(shown.map((c) => c.year * 10 + c.semester))].sort((a, b) => a - b);
-  const semester = (s: number) => [tr("الفصل الأول", "first term"), tr("الفصل الثاني", "second term"), tr("الفصل الصيفي", "summer term")][s - 1];
+  const semester = (s: number) => [tr("الترم الأول", "first term"), tr("الترم التاني", "second term"), tr("ترم الصيف", "summer term")][s - 1];
 
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold ltr:tracking-tight">{tr("موادي ودرجاتي", "Courses & grades")}</h1>
-        <button type="button" className="btn btn-main" onClick={() => open(null)}><PlusIcon className="size-4" aria-hidden />{tr("إضافة مادة", "Add course")}</button>
+        <button type="button" className="btn btn-main" onClick={() => open(null)}><PlusIcon className="size-4" aria-hidden />{tr("ضيف مادة", "Add course")}</button>
       </div>
     <div className="mt-5 space-y-5">
       <div className="grid gap-3 md:grid-cols-3">
-        <section className="panel rise p-5" style={{ "--i": 0 } as React.CSSProperties}>
+        <section className="panel rise p-4 sm:p-5" style={{ "--i": 0 } as React.CSSProperties}>
           <h2 className="text-sm font-semibold">{tr("المعدل التراكمي", "Cumulative GPA")}</h2>
           {grades.cgpa === null ? (
-            <p className="mt-2 text-sm text-muted">{tr("يظهر المعدل بعد إدخال أول درجة.", "Your GPA appears after the first grade.")}</p>
+            <p className="mt-2 text-sm text-muted">{tr("معدلك هيظهر أول ما تكتب درجة.", "Your GPA appears after the first grade.")}</p>
           ) : (
             <>
               <p className="mt-1 flex items-baseline gap-3">
@@ -62,52 +62,52 @@ export default function CoursesPage() {
               <p className="mt-1 text-sm text-muted">{tr(`محسوب على ${count(grades.hours, "hour")}.`, `Based on ${count(grades.hours, "hour")}.`)}</p>
             </>
           )}
-          {grades.missing > 0 && <p className="mt-2 text-sm text-warn-text">{tr(`${count(grades.missing, "course")} مكتملة بلا درجة، ولا تدخل في المعدل.`, `${count(grades.missing, "course")} completed without a grade, not counted.`)}</p>}
+          {grades.missing > 0 && <p className="mt-2 text-sm text-warn-text">{tr(`${count(grades.missing, "course")} خلصت من غير درجة، ومش محسوبة في المعدل.`, `${count(grades.missing, "course")} completed without a grade, not counted.`)}</p>}
         </section>
 
-        <section className="panel rise p-5" style={{ "--i": 1 } as React.CSSProperties}>
-          <h2 className="text-sm font-semibold">{tr("المعدل المستهدف", "Target GPA")}</h2>
+        <section className="panel rise p-4 sm:p-5" style={{ "--i": 1 } as React.CSSProperties}>
+          <h2 className="text-sm font-semibold">{tr("المعدل اللي عايزه", "Target GPA")}</h2>
           <div className="mt-2 flex items-center gap-4">
             <input type="range" min={2} max={4} step={0.05} value={settings.targetGpa} onChange={(e) => updateSettings({ targetGpa: Number(e.target.value) })}
-              aria-label={tr("المعدل المستهدف", "Target GPA")} className="h-11 min-w-0 flex-1 accent-brand" />
+              aria-label={tr("المعدل اللي عايزه", "Target GPA")} className="h-11 min-w-0 flex-1 accent-brand" />
             <output className="font-semibold tabular-nums">{settings.targetGpa.toFixed(2)}</output>
           </div>
           <p className="text-sm text-muted">
-            {target.kind === "needed" && tr(`تحتاج متوسط ${target.average.toFixed(2)} نقطة في كل ساعة باقية، أي تقدير ${letter(target.letter)} تقريبًا.`, `You need to average ${target.average.toFixed(2)} points per remaining hour, about a ${letter(target.letter)}.`)}
-            {target.kind === "secured" && tr("هذا المعدل مضمون بمجرد نجاحك في الباقي.", "You already have this secured if you pass the rest.")}
-            {target.kind === "impossible" && tr(`لا يمكن الوصول إليه. أعلى معدل ممكن هو ${target.best.toFixed(2)}.`, `Out of reach. The highest you can get is ${target.best.toFixed(2)}.`)}
-            {target.kind === "finished" && tr("لا توجد مواد باقية لتغيير المعدل.", "There are no courses left to change your GPA.")}
+            {target.kind === "needed" && tr(`محتاج متوسط ${target.average.toFixed(2)} نقطة في كل ساعة باقية، يعني حوالي ${letter(target.letter)}.`, `You need to average ${target.average.toFixed(2)} points per remaining hour, about a ${letter(target.letter)}.`)}
+            {target.kind === "secured" && tr("المعدل ده مضمون لو نجحت في الباقي.", "You already have this secured if you pass the rest.")}
+            {target.kind === "impossible" && tr(`صعب توصله. أعلى معدل ممكن هو ${target.best.toFixed(2)}.`, `Out of reach. The highest you can get is ${target.best.toFixed(2)}.`)}
+            {target.kind === "finished" && tr("مفيش مواد باقية تغيّر المعدل.", "There are no courses left to change your GPA.")}
           </p>
         </section>
 
-        <section aria-live="polite" className="panel rise p-5" style={{ "--i": 2 } as React.CSSProperties}>
-          <h2 className="text-sm font-semibold">{tr("ماذا لو؟", "What if?")}</h2>
+        <section aria-live="polite" className="panel rise p-4 sm:p-5" style={{ "--i": 2 } as React.CSSProperties}>
+          <h2 className="text-sm font-semibold">{tr("جرّب وشوف", "What if?")}</h2>
           {guesses.length && projected !== null ? (
             <>
               <p className="mt-1 flex items-baseline gap-3">
                 <span className="text-4xl font-semibold tabular-nums"><CountUp value={projected} digits={2} /></span>
                 <span className="text-sm text-muted">{tr(...CLASS[classify(projected)])}</span>
               </p>
-              <p className="mt-1 text-sm text-muted">{tr(`لو حصلت على التقديرات المتوقعة في ${count(guesses.length, "course")}.`, `If you get the grades you picked in ${count(guesses.length, "course")}.`)}</p>
-              <button type="button" className="btn btn-quiet mt-3" onClick={() => setExpected({})}>{tr("مسح التوقعات", "Clear")}</button>
+              <p className="mt-1 text-sm text-muted">{tr(`لو جبت التقديرات اللي اخترتها في ${count(guesses.length, "course")}.`, `If you get the grades you picked in ${count(guesses.length, "course")}.`)}</p>
+              <button type="button" className="btn btn-quiet mt-3" onClick={() => setExpected({})}>{tr("امسح التوقعات", "Clear")}</button>
             </>
           ) : (
-            <p className="mt-1 text-sm text-muted">{tr("اختر تقديرًا متوقعًا أمام أي مادة باقية لترى أثره على معدلك. لا يُحفظ.", "Pick an expected grade beside any unfinished course to see what it does to your GPA. Nothing is saved.")}</p>
+            <p className="mt-1 text-sm text-muted">{tr("اختار تقدير متوقع قدام أي مادة باقية وشوف معدلك هيبقى كام. مش هيتحفظ.", "Pick an expected grade beside any unfinished course to see what it does to your GPA. Nothing is saved.")}</p>
           )}
         </section>
       </div>
 
       <div className="min-w-0">
-        <div className="panel rise flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+        <div className="panel rise flex flex-col gap-2.5 p-3 sm:flex-row sm:gap-3 sm:p-4 sm:items-center">
           <label className="relative flex-1">
             <SearchIcon className="pointer-events-none absolute start-3 top-3.5 size-4 text-muted" aria-hidden />
-            <input type="search" className="field ps-9!" placeholder={tr("ابحث بالرمز أو الاسم", "Search by code or name")} aria-label={tr("بحث في المواد", "Search courses")} value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input type="search" className="field ps-9!" placeholder={tr("دوّر بالرمز أو الاسم", "Search by code or name")} aria-label={tr("دوّر في المواد", "Search courses")} value={query} onChange={(e) => setQuery(e.target.value)} />
           </label>
           <Segmented<Filter> label={tr("عرض", "Show")} value={filter} onChange={setFilter}
-            options={[{ value: "all", label: tr("الكل", "All") }, { value: "done", label: tr("مكتملة", "Completed") }, { value: "ahead", label: tr("باقية", "Remaining") }]} />
+            options={[{ value: "all", label: tr("الكل", "All") }, { value: "done", label: tr("خلصت", "Completed") }, { value: "ahead", label: tr("باقية", "Remaining") }]} />
         </div>
 
-        {!shown.length && <p className="py-16 text-center text-muted">{q ? tr("لا توجد مادة بهذا الاسم أو الرمز.", "No course matches that name or code.") : tr("لا توجد مواد هنا بعد.", "No courses here yet.")}</p>}
+        {!shown.length && <p className="py-16 text-center text-muted">{q ? tr("مفيش مادة بالاسم أو الرمز ده.", "No course matches that name or code.") : tr("لسه مفيش مواد هنا.", "No courses here yet.")}</p>}
 
         {groups.map((g) => {
           const year = Math.floor(g / 10);
@@ -116,48 +116,53 @@ export default function CoursesPage() {
           const all = courses.filter(inGroup);
           return (
             <details key={g} open className="group mt-5">
-              <summary className="panel flex list-none items-center gap-3 p-4 hover:bg-sunken/50 [&::-webkit-details-marker]:hidden">
+              <summary className="panel flex list-none items-center gap-3 p-3 hover:bg-sunken/50 sm:p-4 [&::-webkit-details-marker]:hidden">
                 <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-linear-to-br from-blue-500 to-indigo-500 text-white">
                   <ChevronIcon className="size-4 -rotate-90 transition-transform group-open:rotate-0 rtl:rotate-90 rtl:group-open:rotate-0" aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">
                   <h2 className="font-semibold">{tr(`السنة ${year}، ${semester(g % 10)}`, `Year ${year}, ${semester(g % 10)}`)}</h2>
                   <span className="block text-xs text-muted">
-                    {count(all.reduce((n, c) => n + c.hours, 0), "hour")} · <span className="text-ok-text">{tr(`${all.filter((c) => c.status === "done").length} من ${all.length} مكتملة`, `${all.filter((c) => c.status === "done").length} of ${all.length} completed`)}</span>
+                    {count(all.reduce((n, c) => n + c.hours, 0), "hour")} · <span className="text-ok-text">{tr(`${all.filter((c) => c.status === "done").length} من ${all.length} خلصت`, `${all.filter((c) => c.status === "done").length} of ${all.length} completed`)}</span>
                   </span>
                 </span>
                 {average !== null && <span className="text-sm text-muted">{tr("معدل", "GPA")} <b className="tabular-nums text-ink">{average.toFixed(2)}</b></span>}
               </summary>
-              <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <ul className="mt-2 grid gap-2 sm:mt-3 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3 xl:grid-cols-4">
                 {shown.filter(inGroup).map((c, i) => {
                   const waiting = missingPrereqs(c, courses);
-                  const locked = c.status !== "done" && c.status !== "registered" && waiting.length > 0;
+                  const locked = c.status !== "done" && c.status !== "registered" && c.status !== "deferred" && waiting.length > 0;
                   const name = courseName(c, lang);
                   return (
-                    <li key={c.code} style={{ "--i": i } as React.CSSProperties} className="panel lift rise relative flex flex-col overflow-hidden">
-                      <span aria-hidden className={clsx("h-1 bg-linear-to-r", c.status === "done" ? "from-emerald-500 to-emerald-400" : c.status === "registered" ? "from-blue-500 to-indigo-400" : c.status === "failed" ? "from-red-500 to-rose-400" : "from-gray-400/50 to-gray-300/50")} />
-                      <button type="button" onClick={() => open(c.code)} className="flex-1 p-4 pb-3 text-start">
-                        <span className="flex items-center justify-between gap-2">
+                    <li key={c.code} style={{ "--i": i } as React.CSSProperties} className="panel lift rise relative flex items-center overflow-hidden sm:flex-col sm:items-stretch">
+                      <span aria-hidden className={clsx("w-1 self-stretch bg-linear-to-r sm:h-1 sm:w-auto", c.status === "done" ? "from-emerald-500 to-emerald-400" : c.status === "registered" ? "from-blue-500 to-indigo-400" : c.status === "deferred" ? "from-amber-500 to-yellow-400" : c.status === "failed" ? "from-red-500 to-rose-400" : "from-gray-400/50 to-gray-300/50")} />
+                      <button type="button" onClick={() => open(c.code)} className="min-w-0 flex-1 p-3 text-start sm:p-4 sm:pb-3">
+                        <span className="flex items-center gap-2 sm:justify-between">
                           <b className="truncate text-sm font-semibold">{shortCode(c.code, lang)}</b>
                           <DifficultyBadge difficulty={c.difficulty} />
                         </span>
-                        <span className="mt-1 block text-sm text-muted">{name}</span>
-                        <span className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">
+                        <span className="mt-0.5 block text-sm max-sm:leading-snug sm:mt-1 sm:text-muted">{name}</span>
+                        <span className="mt-0.5 block truncate text-xs text-muted sm:hidden">
+                          {count(c.hours, "hour")} · {locked
+                            ? <span className="text-bad">{tr("محتاجة", "Needs")} {list(waiting.map((w) => shortCode(w, lang)))}</span>
+                            : <span className={c.status === "done" ? "text-ok-text" : c.status === "failed" ? "text-bad" : c.status === "deferred" ? "text-warn-text" : "text-brand"}>{c.status === "todo" ? tr("تقدر تسجّلها", "Ready to register") : tr(...STATUS[c.status])}</span>}
+                        </span>
+                        <span className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted max-sm:hidden">
                           <StatusBadge status={c.status} />
                           <span className="flex items-center gap-1"><ClockIcon className="size-3" aria-hidden />{count(c.hours, "hour")}</span>
                         </span>
                       </button>
-                      <div className="flex min-h-16 items-center justify-between gap-3 border-t border-line px-4 py-2.5">
-                        <span className="min-w-0 text-xs text-muted">
+                      <div className="flex items-center justify-between gap-3 border-line pe-3 sm:min-h-16 sm:border-t sm:px-4 sm:py-2.5">
+                        <span className="min-w-0 text-xs text-muted max-sm:hidden">
                           {locked ? (
-                            <span className="flex items-center gap-1.5 text-bad"><LockIcon className="size-3.5 shrink-0" aria-hidden />{tr("تحتاج", "Needs")} {list(waiting.map((w) => shortCode(w, lang)))}</span>
-                          ) : c.status === "done" ? tr("الدرجة", "Grade") : c.status === "registered" ? tr("تقدير متوقع", "Expected grade") : <span className="text-brand">{tr("متاحة للتسجيل", "Ready to register")}</span>}
+                            <span className="flex items-center gap-1.5 text-bad"><LockIcon className="size-3.5 shrink-0" aria-hidden />{tr("محتاجة", "Needs")} {list(waiting.map((w) => shortCode(w, lang)))}</span>
+                          ) : c.status === "done" ? tr("الدرجة", "Grade") : c.status === "registered" || c.status === "deferred" ? tr("تقدير متوقع", "Expected grade") : <span className="text-brand">{tr("تقدر تسجّلها", "Ready to register")}</span>}
                         </span>
                         {c.status === "done" ? (
                           <GradeInput grade={c.grade} label={`${tr("درجة", "Grade for")} ${name}`} onCommit={(grade) => setGrade(c.code, grade)} />
                         ) : (
                           <select
-                            className={clsx("field w-28! shrink-0 border-dashed! px-2!", !expected[c.code] && "text-muted!")}
+                            className={clsx("field w-24! shrink-0 sm:w-28! border-dashed! px-2!", !expected[c.code] && "text-muted!")}
                             aria-label={`${tr("التقدير المتوقع في", "Expected grade for")} ${name}`}
                             value={expected[c.code] ?? ""}
                             onChange={(e) => setExpected((x) => {
@@ -184,7 +189,7 @@ export default function CoursesPage() {
     {guesses.length > 0 && projected !== null && (
       <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 flex items-center justify-between gap-4 border-t border-line bg-sunken px-4 py-2 md:hidden">
         <p className="text-sm">{tr("المعدل المتوقع", "Projected GPA")} <b className="ms-1 text-lg tabular-nums">{projected.toFixed(2)}</b></p>
-        <button type="button" className="min-h-11 px-2 text-sm font-medium underline" onClick={() => setExpected({})}>{tr("مسح", "Clear")}</button>
+        <button type="button" className="min-h-11 px-2 text-sm font-medium underline" onClick={() => setExpected({})}>{tr("امسح", "Clear")}</button>
       </div>
     )}
     </>

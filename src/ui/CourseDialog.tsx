@@ -2,15 +2,18 @@
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { courseName, shortCode } from "@/core/catalog";
+import { contentOf } from "@/core/content";
 import { formatGrade, parseGrade } from "@/core/grades";
-import { missingPrereqs, unlocks } from "@/core/planner";
-import { deleteCourse, pinCourse, planOf, saveCourse, withGrade } from "@/core/store";
-import { nextTerm, termLabel } from "@/core/terms";
+import { metAfter, missingPrereqs, OPENS_AT, unlocks } from "@/core/planner";
+import { currentTerm, deleteCourse, pinCourse, planOf, saveCourse, withGrade } from "@/core/store";
+import { deferredExamTerms, nextTerm, termLabel } from "@/core/terms";
 import type { Course, Difficulty, PlannerState, Status } from "@/core/types";
+import { CourseAbout } from "./CourseAbout";
 import { MarkLetter, Segmented } from "./controls";
 import { DIFFICULTY, STATUS } from "./labels";
 import { notify } from "./notify";
 import { useLang } from "./prefs";
+import { IfFailed } from "./IfFailed";
 import { CloseIcon } from "./icons";
 
 /** Pass a code to open that course, or null to add a new one. */
@@ -40,6 +43,8 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
   const [grade, setGradeText] = useState(course?.status === "registered" ? "" : formatGrade(course?.grade));
   const [term, setTerm] = useState(course && state.pins[course.code] !== undefined ? String(state.pins[course.code]) : "");
   const [error, setError] = useState("");
+  const content = course && contentOf(course.code);
+  const [tab, setTab] = useState<"about" | "mine">(content ? "about" : "mine");
 
   useEffect(() => {
     ref.current?.showModal();
@@ -69,35 +74,46 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
   }, [plan, state.settings.includeSummer]);
   const earliest = useMemo(() => {
     const waiting = course ? missingPrereqs(course, state.courses) : [];
-    return Math.max(-1, ...waiting.map((p) => plan.terms.find((t) => t.courses.some((c) => c.course.code === p))?.term ?? -1));
+    return Math.max(-1, ...waiting.map((p) => metAfter(p, state.courses, plan)).filter(Number.isFinite));
   }, [course, plan, state.courses]);
+
+  // A course already registered is deferred from that term. Otherwise its final may also be the current term's.
+  const from = state.settings.registeredTerm ?? currentTerm();
+  const exams = [...new Set([
+    ...(course?.finalTerm === undefined ? [] : [course.finalTerm]),
+    ...(course?.status === "registered" ? [] : [currentTerm()]),
+    ...deferredExamTerms(from),
+  ])].sort((a, b) => a - b);
+  const exam = draft.finalTerm ?? exams[0];
 
   const save = () => {
     const code = draft.code.trim();
     if (!code) return setError(tr("اكتب رمز المادة.", "Enter a course code."));
     if (state.courses.some((c) => c.code.toLowerCase() === code.toLowerCase() && c.code !== course?.code)) {
-      return setError(tr(`المادة ${code} موجودة بالفعل.`, `${code} is already in your courses.`));
+      return setError(tr(`المادة ${code} موجودة أصلًا.`, `${code} is already in your courses.`));
     }
     let next: Course = { ...draft, code, name: draft.name.trim() || code };
     if (next.status === "done" || next.status === "failed") {
       const parsed = grade.trim() ? parseGrade(grade) : undefined;
-      if (parsed === null) return setError(tr("الدرجة رقم من 0 إلى 100 أو تقدير مثل B+‎.", "A grade is a number from 0 to 100, or a letter such as B+."));
+      if (parsed === null) return setError(tr("الدرجة رقم من 0 لـ 100 أو تقدير زي B+‎.", "A grade is a number from 0 to 100, or a letter such as B+."));
       if (next.status === "failed") next = withGrade(next, parsed?.letter === "F" ? parsed : { letter: "F" });
       else next = withGrade(next, parsed);
-    } else if (!(course?.grade?.letter === "F" && (next.status === "registered" || next.status === "withdrawn"))) {
+    } else if (!(course?.grade?.letter === "F" && (next.status === "registered" || next.status === "withdrawn" || next.status === "deferred"))) {
       // Retaking or dropping a failed course does not erase the failure.
       next = withGrade(next, undefined);
     }
+    if (next.status === "deferred") next = { ...next, finalTerm: exam };
+    else delete next.finalTerm;
     const undo = saveCourse(course?.code ?? null, next);
     if (next.status === "todo" || next.status === "failed" || next.status === "withdrawn") pinCourse(next.code, term ? Number(term) : null);
-    notify("success", course ? tr("تم حفظ المادة", "Course saved") : tr("تمت إضافة المادة", "Course added"), { text: courseName(next, lang), undo });
+    notify("success", course ? tr("المادة اتحفظت", "Course saved") : tr("المادة اتضافت", "Course added"), { text: courseName(next, lang), undo });
     leave();
   };
 
   const remove = () => {
     if (!course) return;
     const undo = deleteCourse(course.code);
-    notify("removed", tr(`تم حذف ${shortCode(course.code, lang)}`, `${shortCode(course.code, lang)} deleted`), { text: courseName(course, lang), undo, duration: 8000 });
+    notify("removed", tr(`مسحنا ${shortCode(course.code, lang)}`, `${shortCode(course.code, lang)} deleted`), { text: courseName(course, lang), undo, duration: 8000 });
     onClose();
   };
 
@@ -128,15 +144,15 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
           {[...new Set([1, 2, 3, 4, draft.year])].map((y) => <option key={y} value={y}>{y}</option>)}
         </select>
       </label>
-      <label><span className={label}>{tr("الفصل في الخطة الدراسية", "Term in the study plan")}</span>
+      <label><span className={label}>{tr("الترم في الخطة الدراسية", "Term in the study plan")}</span>
         <select className="field" value={draft.semester} onChange={(e) => patch({ semester: Number(e.target.value) })}>
           <option value={1}>{tr("الأول", "First")}</option>
-          <option value={2}>{tr("الثاني", "Second")}</option>
-          <option value={3}>{tr("الصيفي", "Summer")}</option>
+          <option value={2}>{tr("التاني", "Second")}</option>
+          <option value={3}>{tr("الصيف", "Summer")}</option>
         </select>
       </label>
       <fieldset className="sm:col-span-2">
-        <legend className={label}>{tr("المتطلبات السابقة", "Prerequisites")}</legend>
+        <legend className={label}>{tr("المتطلبات اللي قبلها", "Prerequisites")}</legend>
         <div className="max-h-44 overflow-y-auto rounded-xl border border-line p-1">
           {state.courses.filter((c) => c.code !== course?.code).map((c) => (
             <label key={c.code} className="flex min-h-10 items-center gap-2 rounded-md px-2 text-sm hover:bg-sunken">
@@ -173,10 +189,11 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
           save();
         }}
       >
-        <header className="flex items-start justify-between gap-4 border-b border-line p-5">
+        <header className="relative flex items-start justify-between gap-4 border-b border-line p-5">
+          <span aria-hidden className="absolute inset-x-0 top-2 mx-auto h-1 w-10 rounded-full bg-line sm:hidden" />
           <div className="flex-1">
             <h2 id="course-dialog-title" className="text-lg font-semibold">
-              {course ? courseName(course, lang) : tr("إضافة مادة", "Add a course")}
+              {course ? courseName(course, lang) : tr("ضيف مادة", "Add a course")}
             </h2>
             {course && (
               <p className="text-sm text-muted">
@@ -184,11 +201,21 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
               </p>
             )}
           </div>
-          <button type="button" onClick={leave} aria-label={tr("إغلاق", "Close")} className="-m-2 grid size-11 shrink-0 place-items-center rounded-xl hover:bg-sunken">
+          <button type="button" onClick={leave} aria-label={tr("اقفل", "Close")} className="-m-2 grid size-11 shrink-0 place-items-center rounded-xl hover:bg-sunken">
             <CloseIcon className="size-5" />
           </button>
         </header>
 
+        {content && (
+          <div className="border-b border-line px-5 py-3">
+            <Segmented label={tr("عرض", "Show")} value={tab} onChange={setTab}
+              options={[{ value: "about", label: tr("عن المادة", "About") }, { value: "mine", label: tr("حالتي وخطتي", "My status") }]} />
+          </div>
+        )}
+        {content && tab === "about" && (
+          <div className="overflow-y-auto p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"><CourseAbout content={content} /></div>
+        )}
+        {tab === "mine" && <>
         <div className="space-y-5 overflow-y-auto p-5">
           {!course && details}
           <div>
@@ -197,7 +224,7 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
               label={tr("الحالة", "Status")}
               value={draft.status}
               onChange={(status) => patch({ status })}
-              options={(["todo", "registered", "done", "failed", "withdrawn"] as Status[]).map((s) => ({ value: s, label: tr(...STATUS[s]) }))}
+              options={(["todo", "registered", "done", "failed", "withdrawn", "deferred"] as Status[]).map((s) => ({ value: s, label: tr(...STATUS[s]) }))}
             />
           </div>
           {(draft.status === "done" || draft.status === "failed") && (
@@ -217,16 +244,30 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
               />
               <MarkLetter text={grade} />
               </span>
+              {draft.status === "failed" && opens.length > 0 && (
+                <span className="mt-1.5 block text-xs leading-relaxed text-muted">
+                  {tr(`اكتب الدرجة كرقم: من ${OPENS_AT} تقدر تسجّل المواد اللي بعدها وتعيد دي معاها. أقل من كده لازم تنجح فيها الأول.`, `Enter the mark as a number. From ${OPENS_AT} you can take the courses after it while you retake this one. Below that you have to pass it first.`)}
+                </span>
+              )}
+            </label>
+          )}
+          {draft.status === "deferred" && (
+            <label className="block">
+              <span className={label}>{tr("هتمتحن الفاينل في", "You will sit the final in")}</span>
+              <select className="field" value={exam} onChange={(e) => patch({ finalTerm: Number(e.target.value) })}>
+                {exams.map((t) => <option key={t} value={t}>{termLabel(t, lang)}</option>)}
+              </select>
+              {opens.length > 0 && <span className="mt-1.5 block text-xs leading-relaxed text-muted">{tr("المواد اللي بعدها بتتحط في الخطة من الترم اللي بعد الامتحان.", "The courses after it are planned from the term after the exam.")}</span>}
             </label>
           )}
           {course && ahead && (
             <label className="block">
-              <span className={label}>{tr("الفصل", "Term")}</span>
+              <span className={label}>{tr("الترم", "Term")}</span>
               <select className="field" value={term} onChange={(e) => setTerm(e.target.value)}>
-                <option value="">{tr("تلقائي، حسب الخطة", "Automatic, chosen by the plan")}</option>
+                <option value="">{tr("لوحده، حسب الخطة", "Automatic, chosen by the plan")}</option>
                 {terms.map((t) => (
                   <option key={t} value={t} disabled={t <= earliest}>
-                    {termLabel(t, lang)}{t <= earliest ? tr(" (المتطلبات لم تكتمل)", " (prerequisites not finished)") : ""}
+                    {termLabel(t, lang)}{t <= earliest ? tr(" (المتطلبات لسه ماخلصتش)", " (prerequisites not finished)") : ""}
                   </option>
                 ))}
               </select>
@@ -235,35 +276,37 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
           {course && (
             <dl className="grid gap-4 text-sm sm:grid-cols-2">
               <div>
-                <dt className="font-medium">{tr("تحتاج قبلها", "Needs first")}</dt>
-                <dd className="text-muted">{course.prereqs.length ? list(course.prereqs.map(name)) : tr("لا شيء", "Nothing")}</dd>
+                <dt className="font-medium">{tr("محتاجة قبلها", "Needs first")}</dt>
+                <dd className="text-muted">{course.prereqs.length ? list(course.prereqs.map(name)) : tr("مفيش", "Nothing")}</dd>
               </div>
               <div>
                 <dt className="font-medium">{tr("تفتح بعدها", "Unlocks")}</dt>
-                <dd className="text-muted">{opens.length ? list(opens.map((c) => name(c.code))) : tr("لا شيء", "Nothing")}</dd>
+                <dd className="text-muted">{opens.length ? list(opens.map((c) => name(c.code))) : tr("مفيش", "Nothing")}</dd>
               </div>
             </dl>
           )}
+          {course && course.status !== "done" && <IfFailed state={state} course={course} />}
           {course && (
             <details className="rounded-xl border border-line">
-              <summary className="min-h-11 px-3 py-2.5 text-sm font-medium">{tr("تعديل بيانات المادة", "Edit course details")}</summary>
+              <summary className="min-h-11 px-3 py-2.5 text-sm font-medium">{tr("عدّل بيانات المادة", "Edit course details")}</summary>
               <div className="space-y-4 border-t border-line p-3">
                 {details}
                 <button type="button" onClick={remove} className="btn border border-bad text-bad hover:bg-bad-soft">
-                  {tr("حذف المادة", "Delete course")}
+                  {tr("امسح المادة", "Delete course")}
                 </button>
               </div>
             </details>
           )}
         </div>
 
-        <footer className="border-t border-line p-4">
+        <footer className="border-t border-line p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {error && <p role="alert" className="mb-3 text-sm text-bad">{error}</p>}
           <div className="flex gap-2">
-            <button type="submit" className="btn btn-main flex-1">{course ? tr("حفظ", "Save") : tr("إضافة المادة", "Add course")}</button>
+            <button type="submit" className="btn btn-main flex-1">{course ? tr("احفظ", "Save") : tr("ضيف المادة", "Add course")}</button>
             <button type="button" onClick={leave} className="btn btn-quiet">{tr("إلغاء", "Cancel")}</button>
           </div>
         </footer>
+        </>}
       </form>
     </dialog>
   );
