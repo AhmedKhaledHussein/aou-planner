@@ -11,8 +11,8 @@ export function ModeOutcome({ state, mode, className }: { state: PlannerState; m
   if (!result) return null;
   return (
     <span className={clsx("mt-2 block text-xs leading-relaxed text-ink", className)}>
-      <b className="block font-semibold">{tr(`التخرّج: ${termLabel(result.finish, lang)}`, `Graduation: ${termLabel(result.finish, lang)}`)}</b>
-      {count(result.terms, "term")} · {tr(`غالبًا ${count(result.hours, "hour")} في الترم`, `usually ${count(result.hours, "hour")} a term`)}
+      <b className="block text-sm font-semibold">{tr(`لحد ${count(result.hours, "hour")} في الترم`, `Up to ${count(result.hours, "hour")} a term`)}</b>
+      {tr(`التخرّج: ${termLabel(result.finish, lang)}`, `Graduation: ${termLabel(result.finish, lang)}`)} · {count(result.terms, "term")}
     </span>
   );
 }

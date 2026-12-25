@@ -34,7 +34,10 @@ export interface Course {
 
 export interface Settings {
   mode: Mode;
+  /** Hours a term may hold. Choosing a mode sets it (see limits.ts), and the student can change it after. */
   maxHours: number;
+  /** Set since `maxHours` means just that. Before, the mode quietly took a share of it. */
+  exact?: true;
   includeSummer: boolean;
   summerMaxHours: number;
   targetGpa: number;

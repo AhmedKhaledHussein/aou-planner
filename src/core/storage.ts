@@ -1,14 +1,14 @@
 import { z } from "zod";
 import { EXTRA, freshCourses, V1_DEFAULT_DONE } from "./catalog";
 import { letterFor, SCALE } from "./grades";
-import { LIMIT } from "./limits";
+import { LIMIT, MODE_HOURS } from "./limits";
 import type { Course, Difficulty, Grade, PlannerState, Settings, Status } from "./types";
 
 export const DEFAULT_SETTINGS: Settings = {
   mode: "balanced",
-  maxHours: LIMIT.regular,
+  ...MODE_HOURS.balanced,
+  exact: true,
   includeSummer: false,
-  summerMaxHours: LIMIT.summer,
   targetGpa: 3,
 };
 
@@ -51,9 +51,24 @@ const stateSchema = z.object({
     registeredTerm: z.number().int().optional(),
     startTerm: z.number().int().optional(),
     english: englishSchema,
+    exact: z.literal(true).optional(),
   }),
   pins: z.record(z.string(), z.number().int()),
 });
+
+/**
+ * The mode used to plan with a share of `maxHours`, which was 18 unless changed. A saved plan keeps
+ * the hours it was really made with. Someone still in the setup gets the new hours of their mode.
+ */
+const SHARE = { fast: 1, balanced: 8 / 9, gpa: 2 / 3 };
+function upgrade(s: PlannerState): PlannerState {
+  const { mode, maxHours, summerMaxHours, exact } = s.settings;
+  if (exact) return s;
+  const real = (hours: number) => Math.max(3, Math.round(hours * SHARE[mode]));
+  const hours = s.onboarded ? { maxHours: Math.max(9, real(maxHours)), summerMaxHours: real(summerMaxHours) } : MODE_HOURS[mode];
+  return { ...s, settings: { ...s.settings, ...hours, exact: true } };
+}
+const OLD_HOURS = { maxHours: 18, summerMaxHours: 8, exact: undefined };
 
 /* ---------- Data written by the first version ---------- */
 
@@ -135,19 +150,20 @@ export function fromV1(rawCourses: unknown, rawRoadmap?: unknown): PlannerState 
     V1_DEFAULT_DONE.every((code) => done.some((c) => c.code === code && !c.grade)) &&
     courses.every((c) => c.status === "done" || c.status === "todo");
 
-  return {
+  return upgrade({
     version: 2,
     onboarded: !untouched,
     courses,
     settings: {
       ...DEFAULT_SETTINGS,
+      ...OLD_HOURS,
       mode: V1_MODE[r.mode ?? ""] ?? DEFAULT_SETTINGS.mode,
-      maxHours: r.maxCredits ? clamp(r.maxCredits, 9, LIMIT.regular) : DEFAULT_SETTINGS.maxHours,
+      maxHours: r.maxCredits ? clamp(r.maxCredits, 9, LIMIT.regular) : OLD_HOURS.maxHours,
       includeSummer: r.includeSummer ?? false,
       targetGpa: r.targetGPA ?? DEFAULT_SETTINGS.targetGpa,
     },
     pins: {},
-  };
+  });
 }
 
 /** Reads a backup from this version, or a JSON export from the first one. */
@@ -159,7 +175,7 @@ export function parseBackup(text: string): PlannerState | null {
     return null;
   }
   const v2 = stateSchema.safeParse(data);
-  if (v2.success) return v2.data;
+  if (v2.success) return upgrade(v2.data);
   if (Array.isArray(data)) return fromV1(data);
   if (data && typeof data === "object" && "courses" in data && !("version" in data && data.version === 2)) {
     return fromV1(data.courses, data);
@@ -199,9 +215,9 @@ export function salvage(data: unknown): PlannerState | null {
   const pins = Object.entries(outer.data.pins).filter(([, t]) => Number.isInteger(t));
   const whole = stateSchema.safeParse({
     version: 2, onboarded: outer.data.onboarded, courses,
-    settings: { ...DEFAULT_SETTINGS, ...Object.fromEntries(settings) }, pins: Object.fromEntries(pins),
+    settings: { ...DEFAULT_SETTINGS, ...(outer.data.settings.exact !== true && OLD_HOURS), ...Object.fromEntries(settings) }, pins: Object.fromEntries(pins),
   });
-  return whole.success ? whole.data : null;
+  return whole.success ? upgrade(whole.data) : null;
 }
 
 /* ---------- Browser storage ---------- */
@@ -223,7 +239,7 @@ export function load(store: Storage): PlannerState {
   const raw = store.getItem(KEY);
   if (raw !== null) {
     const parsed = stateSchema.safeParse(readJson(store, KEY));
-    if (parsed.success) return parsed.data;
+    if (parsed.success) return upgrade(parsed.data);
     try {
       store.setItem(`${KEY}-unreadable`, raw);
     } catch {

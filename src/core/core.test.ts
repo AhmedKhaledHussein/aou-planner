@@ -56,39 +56,30 @@ describe("planner", () => {
     }
   });
 
-  it("does not add a term for a few leftover hours", () => {
-    for (const done of Object.values(starts)) {
-      for (const mode of ["fast", "balanced"] as Mode[]) {
-        expect(plan(withDone(done), { mode }).terms.at(-1)!.hours).toBeGreaterThan(6);
-      }
-    }
-  });
-
-  it("makes each style a different plan, lighter from one to the next", () => {
-    for (const done of Object.values(starts)) {
+  it("makes each style its own plan: fewer hours a term, and a later graduation", () => {
+    const students = [...Object.values(starts).map((done) => ({ ...freshState(), courses: withDone(done) })), ...([1, 2, 3] as const).map((l) => placeInEnglish(freshState(), l))];
+    for (const student of students) {
       for (const includeSummer of [false, true]) {
-        for (const maxHours of [12, 15, 18, 21]) {
-          const base = { courses: withDone(done), pins: {}, settings: { ...DEFAULT_SETTINGS, includeSummer, maxHours } };
-          const [fast, balanced, high] = (["fast", "balanced", "gpa"] as Mode[]).map((mode) => outcomeOf(base, mode, NOW)!);
-          expect(fast.finish).toBe(recommend(base, NOW, false)!.finish);
-          expect(fast.finish).toBeLessThanOrEqual(balanced.finish);
-          expect(balanced.finish).toBeLessThan(high.finish);
-          expect(fast.hours).toBeGreaterThanOrEqual(balanced.hours);
-          // Courses of 4 and 8 hours can give both the same usual term under a lower limit. The graduation still differs.
-          expect(balanced.hours).toBeGreaterThanOrEqual(high.hours);
-          if (maxHours === DEFAULT_SETTINGS.maxHours) expect(balanced.hours).toBeGreaterThan(high.hours);
-          const terms = (mode: Mode) => JSON.stringify(plan(base.courses, { includeSummer, maxHours, mode }).terms.map((t) => t.courses.map((c) => c.course.code)));
-          expect(terms("fast")).not.toBe(terms("balanced"));
-        }
+        const base = { ...student, settings: { ...student.settings, includeSummer } };
+        const outcomes = (["fast", "balanced", "gpa"] as Mode[]).map((mode) => {
+          const chosen = withMode(base, mode, NOW);
+          for (const t of buildPlan(chosen, NOW).terms) expect(t.hours).toBeLessThanOrEqual(t.capacity);
+          const outcome = outcomeOf(base, mode, NOW)!;
+          // No schedule within those hours graduates sooner, so even a short last term is needed.
+          expect(recommend(chosen, NOW, false)).toMatchObject({ finish: outcome.finish, proven: true });
+          return outcome;
+        });
+        expect(outcomes.map((o) => o.hours)).toEqual([21, 16, 12]);
+        expect(outcomes[0].finish).toBeLessThan(outcomes[1].finish);
+        expect(outcomes[1].finish).toBeLessThan(outcomes[2].finish);
       }
     }
   });
 
-  it("still shows a lighter load when prerequisites give two styles the same graduation", () => {
-    const state = placeInEnglish(freshState(), 2);
-    const [fast, balanced, high] = (["fast", "balanced", "gpa"] as Mode[]).map((mode) => outcomeOf(state, mode, NOW)!);
-    expect(balanced.finish).toBe(fast.finish);
-    expect([fast.hours, balanced.hours, high.hours]).toEqual([20, 16, 12]);
+  it("keeps hours the student changed until another style is chosen", () => {
+    const base = { ...freshState(), settings: { ...DEFAULT_SETTINGS, maxHours: 14 } };
+    expect(outcomeOf(base, "balanced", NOW)!.hours).toBe(14);
+    expect(withMode(base, "gpa", NOW).settings).toMatchObject({ mode: "gpa", maxHours: 12, summerMaxHours: 4 });
   });
 
   it("keeps a balanced plan to two hard courses a term", () => {
@@ -316,7 +307,8 @@ describe("storage", () => {
     });
     const s = load(store);
     expect(s.onboarded).toBe(true);
-    expect(s.settings).toMatchObject({ mode: "gpa", maxHours: 15, includeSummer: true, targetGpa: 3.5 });
+    // Its limit was 15, but the mode filled two thirds of it.
+    expect(s.settings).toMatchObject({ mode: "gpa", maxHours: 10, includeSummer: true, targetGpa: 3.5 });
     expect(s.courses.map((c) => [c.status, c.grade?.letter])).toEqual([["done", "B+"], ["failed", "F"], ["withdrawn", undefined], ["done", "B"]]);
     expect(store.m.has("aou-planner-courses")).toBe(true);
   });

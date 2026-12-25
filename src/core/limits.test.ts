@@ -1,23 +1,35 @@
 import { describe, expect, it } from "vitest";
 import { freshCourses } from "./catalog";
 import { recommend } from "./fastest";
-import { belowMinimum, hourLimits, LIMIT } from "./limits";
+import { belowMinimum, hourLimits, LIMIT, MODE_HOURS } from "./limits";
 import { buildPlan } from "./planner";
 import { DEFAULT_SETTINGS, freshState, parseBackup } from "./storage";
 import { isSummer } from "./terms";
-import type { Letter } from "./types";
+import type { Letter, Mode, Settings } from "./types";
 
 const NOW = new Date(2026, 11, 25);
 const graded = (letter: Letter) => freshCourses().map((c) => (["GR118", "GT101", "EL111"].includes(c.code) ? { ...c, status: "done" as const, grade: { letter } } : c));
-const settings = { ...DEFAULT_SETTINGS, mode: "fast" as const, includeSummer: true };
+const settings = { ...DEFAULT_SETTINGS, ...MODE_HOURS.fast, mode: "fast" as const, includeSummer: true };
 
 describe("hour limits", () => {
-  it("starts from the university's limits and never goes over them", () => {
-    expect([DEFAULT_SETTINGS.maxHours, DEFAULT_SETTINGS.summerMaxHours]).toEqual([21, 12]);
+  it("never goes over the university's limits", () => {
+    expect(MODE_HOURS.fast).toEqual({ maxHours: 21, summerMaxHours: 12 });
     const old = { ...freshState(), settings: { ...DEFAULT_SETTINGS, maxHours: 24, summerMaxHours: 18 } };
     expect(parseBackup(JSON.stringify(old))!.settings).toMatchObject({ maxHours: 21, summerMaxHours: 12 });
     const lighter = { ...freshState(), settings: { ...DEFAULT_SETTINGS, maxHours: 15, summerMaxHours: 6 } };
     expect(parseBackup(JSON.stringify(lighter))!.settings).toMatchObject({ maxHours: 15, summerMaxHours: 6 });
+  });
+
+  it("keeps the hours older plans were really made with, once", () => {
+    const old = (mode: Mode, onboarded = true) => {
+      const settings: Partial<Settings> = { ...DEFAULT_SETTINGS, mode, maxHours: 18, summerMaxHours: 8 };
+      delete settings.exact;
+      return parseBackup(JSON.stringify({ ...freshState(), onboarded, settings }))!;
+    };
+    expect((["fast", "balanced", "gpa"] as Mode[]).map((m) => old(m).settings.maxHours)).toEqual([18, 16, 12]);
+    expect((["fast", "balanced", "gpa"] as Mode[]).map((m) => old(m, false).settings.maxHours)).toEqual([21, 16, 12]);
+    const once = old("gpa");
+    expect(parseBackup(JSON.stringify(once))).toEqual(once);
   });
 
   it("holds the next regular term to 16 hours under a 2.00 GPA, and only that one", () => {
