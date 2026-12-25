@@ -354,28 +354,35 @@ export function Onboarding({ state }: { state: PlannerState }) {
     },
     missed: {
       title: tr("فيه مواد رسبت فيها أو أجّلت الفاينل؟", "Any courses you failed, or finals you deferred?"),
-      hint: tr("علّم على اللي لسه مانجحتش فيه بس، وحدّد سقطت كام مرة. لو مفيش، كمّل عادي.", "Mark only what you have not passed yet, and how many times you failed it. If there are none, carry on."),
+      hint: tr("علّم على اللي لسه مانجحتش فيه بس، وحدّد سقطت كام مرة ومسجّلها دلوقتي ولا لأ. لو مفيش، كمّل عادي.", "Mark only what you have not passed yet, how many times you failed it, and whether you are retaking it. If there are none, carry on."),
       body: (
         <div className="grid gap-2">
           {!reachable.length && <Empty />}
           {reachable.map((c) => {
-            const failed = c.status === "failed" || (c.status === "registered" && c.grade?.letter === "F");
+            const failed = failsOf(c) > 0;
             const deferred = c.status === "deferred";
             const pick = (status: Status) => setState((s) => ({
               ...s,
-              courses: setStatus(new Set([c.code]), c.status === status || (failed && status === "failed") ? "todo" : status)(s).courses.map((x) =>
+              courses: setStatus(new Set([c.code]), (failed ? status === "failed" : c.status === status) ? "todo" : status)(s).courses.map((x) =>
                 x.code !== c.code ? x : x.status === "failed" ? { ...x, grade: x.grade ?? { letter: "F" } } : x.status === "deferred" ? { ...x, finalTerm: exams[0] } : x),
             }));
             const chip = (on: boolean, status: Status, text: string, look: string) => (
               <button type="button" aria-pressed={on} onClick={() => pick(status)} className={clsx("min-h-11 flex-1 rounded-xl border px-3 text-sm font-medium transition-[background-color,color,scale] active:scale-95 sm:flex-none", on ? look : "border-line bg-surface text-muted hover:bg-sunken")}>{text}</button>
             );
+            // The failure stands whatever became of the retake.
+            const retake = (status: Status) => change(c.code, ({ finalTerm, ...x }) => withFails({ ...x, status, ...(status === "deferred" && { finalTerm: finalTerm ?? exams[0] }) }, failsOf(x)));
+            const retakes: [Status, string][] = [
+              ["failed", tr("لسه ماسجّلتهاش تاني", "Not retaken yet")],
+              ["registered", tr("مسجّلها الترم ده", "Retaking it this term")],
+              ["deferred", tr("سجّلتها وأجّلت الفاينل", "Retook it, final deferred")],
+            ];
             return (
               <div key={c.code} role="group" aria-label={courseName(c, lang)} className="rounded-2xl border border-line bg-surface p-3">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                   <span className="min-w-44 flex-1"><Name course={c} /></span>
                   <span className="flex gap-2 max-sm:w-full">
                     {chip(failed, "failed", tr("رسبت", "Failed"), "border-bad bg-bad-soft text-bad")}
-                    {chip(deferred, "deferred", tr("أجّلت الفاينل", "Final deferred"), "border-warn bg-warn-soft text-warn-text")}
+                    {!failed && chip(deferred, "deferred", tr("أجّلت الفاينل", "Final deferred"), "border-warn bg-warn-soft text-warn-text")}
                   </span>
                 </div>
                 {failed && !isExtra(c) && (
@@ -383,10 +390,23 @@ export function Onboarding({ state }: { state: PlannerState }) {
                     <p className="text-xs leading-relaxed text-muted">{unlocks(c.code, courses).length
                       ? tr(`جبت كام من 100؟ من ${OPENS_AT} لـ 49 تقدر تسجّل المواد اللي بعدها وإنت بتعيدها.`, `What was your mark? From ${OPENS_AT} to 49 you can take the courses after it while you retake it.`)
                       : tr("جبت كام من 100؟ (اختياري)", "What was your mark? (optional)")}</p>
-                    <GradeInput grade={c.grade?.numeric === undefined ? undefined : c.grade} label={`${tr("درجة", "Grade for")} ${courseName(c, lang)}`} onCommit={(g) => change(c.code, (x) => withFails(withGrade(x, g ?? { letter: "F" }), failsOf(x)))} />
+                    <GradeInput grade={c.grade?.numeric === undefined ? undefined : c.grade} label={`${tr("درجة", "Grade for")} ${courseName(c, lang)}`} onCommit={(g) => change(c.code, (x) => (g && g.letter !== "F" ? withGrade(x, g) : withFails({ ...x, grade: g ?? { letter: "F" } }, failsOf(x))))} />
                   </div>
                 )}
                 {(failed || deferred) && <div className="mt-3 border-t border-line pt-2">{failures(c)}</div>}
+                {failed && (
+                  <fieldset className="mt-2 border-t border-line pt-3">
+                    <legend className="float-start mb-2 w-full text-sm font-medium">{tr("وضعها إيه دلوقتي؟", "Where does it stand now?")}</legend>
+                    <div className="clear-both grid gap-2 sm:grid-cols-3">
+                      {retakes.map(([status, text]) => (
+                        <label key={status} className={clsx("flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-sm font-medium transition-colors has-focus-visible:outline-2 has-focus-visible:outline-brand", c.status === status ? "border-brand bg-brand-soft text-brand" : "border-line bg-surface hover:bg-sunken")}>
+                          <input type="radio" name={`retake-${c.code}`} className="size-4 shrink-0 accent-brand" checked={c.status === status} onChange={() => retake(status)} />
+                          {text}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
                 {deferred && (
                   <label className="mt-3 flex items-center justify-between gap-4 border-t border-line pt-3 text-xs text-muted">
                     {tr("هتمتحنه في", "You will sit it in")}
