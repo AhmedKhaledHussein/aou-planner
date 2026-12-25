@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* A phone on its side, or with its keyboard open. */
+@custom-variant short (@media (max-height: 480px));
 
 /* The original AOU Planner palette. */
 :root {
@@ -77,6 +79,8 @@
   body {
     @apply font-sans;
     line-height: 1.6;
+    /* Clear of the notch when the phone is on its side. */
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
   /* The soft blue and green glow behind every page. */
   body::before {
@@ -95,6 +99,21 @@
   }
   button, select, summary, label:has(input) {
     cursor: pointer;
+  }
+  /* Two quick taps on a stepper are two steps, not a zoom. */
+  button, a, select, summary, label, input {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (pointer: coarse) {
+    /* The page stays put behind an open dialog. */
+    html:has(dialog[open]) {
+      overflow: hidden;
+    }
+    /* The keyboard leaves little room, so the tab bar gives up its place while typing. */
+    html:has(input:not([type="checkbox"], [type="radio"], [type="range"]):focus) .layer-tabs {
+      display: none !important;
+    }
   }
   button:disabled {
     cursor: not-allowed;
@@ -119,11 +138,14 @@
   .lift {
     @apply transition-[translate,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-brand/30;
   }
-  .lift:hover {
-    box-shadow: 0 18px 40px -14px rgba(37, 99, 235, 0.28);
+  @media (hover: hover) {
+    .lift:hover {
+      box-shadow: 0 18px 40px -14px rgba(37, 99, 235, 0.28);
+    }
   }
+  /* 16px on touch screens of any width: iOS zooms the page into anything smaller. */
   .field {
-    @apply min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-base text-ink transition-[border-color,box-shadow] focus:border-brand focus:ring-4 focus:ring-brand/15 focus:outline-none sm:text-sm;
+    @apply min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-base text-ink transition-[border-color,box-shadow] focus:border-brand focus:ring-4 focus:ring-brand/15 focus:outline-none pointer-fine:sm:text-sm;
   }
   .panel {
     @apply rounded-[18px] border border-line bg-surface;
@@ -177,7 +199,7 @@
   from { opacity: 0; translate: 0 32px; scale: 0.97; }
 }
 @keyframes sheet-out {
-  to { opacity: 0; translate: 0 20px; scale: 0.98; }
+  to { opacity: 0; translate: 0 var(--out, 20px); scale: 0.98; }
 }
 @keyframes fade-in {
   from { opacity: 0; }
@@ -220,6 +242,42 @@
   animation: fade-out 0.16s ease-in forwards;
 }
 
+/* Pictures shown while a plan is prepared (PreparingArt). Without motion every shape simply rests in place. */
+@keyframes art-scene {
+  from { opacity: 0; scale: 0.9; }
+}
+@keyframes art-grow {
+  from { scale: 1 0; }
+}
+@keyframes art-pop {
+  from { opacity: 0; scale: 0.3; }
+}
+@keyframes art-draw {
+  from { stroke-dashoffset: 1; opacity: 0; }
+  1% { opacity: 1; }
+}
+@keyframes art-drop {
+  from { opacity: 0; translate: 0 -24px; }
+}
+@keyframes art-lift {
+  from { translate: 0 14px; }
+}
+@keyframes art-swing {
+  from { rotate: 12deg; }
+  to { rotate: -12deg; }
+}
+.art * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.art-scene { animation: art-scene 0.3s var(--spring); }
+.art .art-grow { transform-origin: bottom; animation: art-grow 0.6s var(--spring) var(--at) backwards; }
+.art-pop { animation: art-pop 0.5s var(--spring) var(--at) backwards; }
+.art-draw { stroke-dasharray: 1; animation: art-draw 0.35s ease-out var(--at) backwards; }
+.art-drop { animation: art-drop 0.5s var(--spring) var(--at) backwards; }
+.art-lift { animation: art-lift 0.7s var(--spring) backwards; }
+.art .art-swing { transform-origin: top; animation: art-swing 0.7s ease-in-out infinite alternate; }
+
 .mark-letter {
   animation: pop 0.3s var(--bounce);
 }
@@ -259,10 +317,95 @@ details[open]::details-content {
   opacity: 1;
 }
 
+/* The floating tab bar on phones, and how much room it takes from the bottom edge. */
+:root {
+  --dock-h: 64px;
+  --dock-gap: max(12px, calc(env(safe-area-inset-bottom) - 8px));
+  --dock-top: calc(var(--dock-h) + var(--dock-gap));
+}
+@media (max-height: 480px) {
+  :root { --dock-h: 50px; }
+}
+@media (pointer: coarse) {
+  /* Gone while typing, so whatever sits on it comes down. */
+  html:has(input:not([type="checkbox"], [type="radio"], [type="range"]):focus) { --dock-h: 0px; }
+}
+@media (min-width: 1024px) {
+  /* The sidebar takes over. */
+  :root { --dock-h: 0px; }
+}
+.layer-tabs {
+  position: fixed;
+  z-index: 20;
+  inset-inline: 12px;
+  bottom: var(--dock-gap);
+  height: var(--dock-h);
+  margin-inline: auto;
+}
+.glass-dock {
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  transition: transform 0.28s var(--spring);
+}
+/* Drawn back while reading down a page. */
+.glass-dock-back { transform: translateY(4px) scale(0.93); }
+/* Glisse makes the glass and the lens; this gives them the planner's size and colours. */
+html .glass-dock .lg-tab-bar {
+  --lg-tab-width: min(92px, calc((100vw - 34px) / 4));
+  --lg-tab-height: 56px;
+  --lg-tab-inset: 4px;
+  --lg-blur: 14px;
+  --lg-tab-bend: 0.06;
+  --lg-tab-dispersion: 0;
+  --lg-lens-grow-x: 4px;
+  --lg-lens-grow-y: 4px;
+  --lg-foreground: color-mix(in srgb, var(--ink) 78%, transparent);
+  --lg-ring: var(--brand);
+  --lg-field-glass: rgb(255 255 255 / 0.68);
+  --lg-field-outline: rgb(37 99 235 / 0.18);
+  --lg-tab-selected: #1d4ed8;
+  --lg-tab-selection: rgb(37 99 235 / 0.13);
+  --lg-lens: rgb(37 99 235 / 0.1);
+  pointer-events: auto;
+  box-shadow: 0 12px 34px rgb(15 23 42 / 0.2);
+}
+html.dark .glass-dock .lg-tab-bar {
+  --lg-field-glass: rgb(28 30 38 / 0.66);
+  --lg-field-outline: rgb(160 200 255 / 0.2);
+  --lg-tab-selected: #6cb6ff;
+  --lg-tab-selection: transparent;
+  --lg-tab-well: rgb(10 132 255 / 0.22);
+  --lg-lens: rgb(10 132 255 / 0.2);
+  box-shadow: 0 12px 34px rgb(0 0 0 / 0.5);
+}
+html .glass-dock .lg-tab-bar :is(.lg-tab, .lg-tab-copy) {
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.glass-dock .lg-tab-icon > svg {
+  width: 24px;
+  height: 24px;
+}
+@media (max-height: 480px) {
+  html .glass-dock .lg-tab-bar { --lg-tab-width: 104px; --lg-tab-height: 42px; }
+  html .glass-dock .lg-tab-bar :is(.lg-tab, .lg-tab-copy) { flex-direction: row; gap: 6px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  html .glass-dock .lg-tab-bar { --lg-field-glass: var(--surface); }
+}
+@keyframes tab-hop {
+  40% { translate: 0 -3px; scale: 1.12; }
+}
+.tab-hop { animation: tab-hop 0.4s var(--spring); }
+
 /* Fixed bars keep their own layer, so travelling courses pass beneath them. */
 .layer-side { view-transition-name: app-side; }
 .layer-head { view-transition-name: app-head; }
-.layer-tabs { view-transition-name: app-tabs; }
+/* Only while something travels: a lasting name would cut the glass off from the page behind it. */
+html:active-view-transition .layer-tabs { view-transition-name: app-tabs; }
 [data-sonner-toaster] { view-transition-name: app-notices; font-family: inherit !important; }
 ::view-transition { pointer-events: none; }
 ::view-transition-group(*) {

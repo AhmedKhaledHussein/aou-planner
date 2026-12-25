@@ -71,3 +71,8 @@ export const CheckIcon = icon(<path d="M5 12.5l4.7 4.7L19 7.3" strokeWidth="3.4"
 export const ChevronIcon = icon(<path d="M6 9.5l6 6 6-6" strokeWidth="2.6" />);
 export const UndoIcon = icon(<path {...line} d="M8.5 4.5L4 9l4.5 4.5M4.5 9H14a5.5 5.5 0 0 1 0 11h-3" />);
 export const RetakeIcon = icon(<path d="M19.5 12.5a7.5 7.5 0 1 1-2-5.5L19.5 9M19.8 4v5.2h-5.2" strokeWidth="2.8" />);
+
+/* Moving a plan */
+export const DevicesIcon = icon(<><rect {...soft} x="2" y="3.5" width="16.5" height="12.5" rx="3" /><path {...line} d="M5.5 20h6" /><rect {...solid} x="14" y="9" width="8" height="12.5" rx="2.3" /></>);
+export const CopyIcon = icon(<><rect {...soft} x="3" y="3" width="13" height="13" rx="3.5" /><rect {...solid} x="8" y="8" width="13" height="13" rx="3.5" /></>);
+export const ShareIcon = icon(<><path {...softLine} d="M7 12l10-6M7 12l10 6" /><circle {...solid} cx="6" cy="12" r="3.2" /><circle {...solid} cx="17.5" cy="5.5" r="3.2" /><circle {...solid} cx="17.5" cy="18.5" r="3.2" /></>);

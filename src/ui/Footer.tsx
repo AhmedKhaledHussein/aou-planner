@@ -16,7 +16,7 @@ export function DemoTag({ className }: { className: string }) {
   );
 }
 
-const link = "inline-block py-1 font-semibold text-brand underline decoration-brand/30 underline-offset-4 hover:decoration-brand";
+const link = "relative inline-block py-1 before:absolute before:-inset-y-2 before:inset-x-0 font-semibold text-brand underline decoration-brand/30 underline-offset-4 hover:decoration-brand";
 
 /** Where the courses come from and who built the site. Also closes the printed plan. */
 export function Credits() {

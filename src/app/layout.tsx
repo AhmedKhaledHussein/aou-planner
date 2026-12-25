@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   description: "رتّب موادك على الترمات، احسب معدلك، واعرف هتتخرّج إمتى. Study planner for Computer Science students at the Arab Open University.",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", interactiveWidget: "resizes-content" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

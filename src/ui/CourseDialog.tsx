@@ -50,6 +50,36 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
     ref.current?.showModal();
   }, []);
 
+  const [before] = useState(() => JSON.stringify([draft, grade, term]));
+  const warned = useRef(false);
+
+  /** Every way out except Cancel stops once if there are changes to lose. */
+  const close = () => {
+    if (!warned.current && JSON.stringify([draft, grade, term]) !== before) {
+      warned.current = true;
+      setTab("mine");
+      setError(tr("لسه ماحفظتش التعديلات. دوس احفظ، أو إلغاء عشان تقفل من غيرها.", "Your changes are not saved. Press Save, or Cancel to close without them."));
+      return false;
+    }
+    leave();
+    return true;
+  };
+
+  // On phones the header can be pulled down to close.
+  const pull = useRef<{ from: number; by: number } | null>(null);
+  const release = () => {
+    const sheet = ref.current;
+    if (!pull.current || !sheet) return;
+    const { by } = pull.current;
+    pull.current = null;
+    sheet.style.setProperty("--out", `${by + 80}px`);
+    if (by < 90 || !close()) {
+      sheet.style.removeProperty("--out");
+      sheet.style.transition = "translate 0.25s var(--spring)";
+      sheet.style.translate = "";
+    }
+  };
+
   /** Plays the way out before the dialog is removed. */
   const leave = () => {
     ref.current?.setAttribute("data-closing", "");
@@ -63,6 +93,7 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
   };
   const patch = (p: Partial<Course>) => {
     setDraft((d) => ({ ...d, ...p }));
+    warned.current = false;
     setError("");
   };
 
@@ -148,12 +179,12 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
         <select className="field" value={draft.semester} onChange={(e) => patch({ semester: Number(e.target.value) })}>
           <option value={1}>{tr("الأول", "First")}</option>
           <option value={2}>{tr("التاني", "Second")}</option>
-          <option value={3}>{tr("الصيف", "Summer")}</option>
+          <option value={3}>{tr("الصيفي", "Summer")}</option>
         </select>
       </label>
       <fieldset className="sm:col-span-2">
         <legend className={label}>{tr("المتطلبات اللي قبلها", "Prerequisites")}</legend>
-        <div className="max-h-44 overflow-y-auto rounded-xl border border-line p-1">
+        <div className="max-h-44 overflow-y-auto overscroll-contain rounded-xl border border-line p-1">
           {state.courses.filter((c) => c.code !== course?.code).map((c) => (
             <label key={c.code} className="flex min-h-10 items-center gap-2 rounded-md px-2 text-sm hover:bg-sunken">
               <input
@@ -176,20 +207,34 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
       onClose={onClose}
       onCancel={(e) => {
         e.preventDefault();
-        leave();
+        close();
       }}
-      onClick={(e) => e.target === ref.current && leave()}
+      onClick={(e) => e.target === ref.current && close()}
       aria-labelledby="course-dialog-title"
-      className="sheet m-auto max-h-[92dvh] w-[min(36rem,100vw)] overflow-hidden rounded-3xl bg-surface p-0 text-ink shadow-2xl max-sm:mb-0 max-sm:max-w-none max-sm:rounded-b-none"
+      className="sheet m-auto max-h-[92dvh] short:max-h-dvh w-[min(36rem,100vw)] overflow-hidden rounded-3xl bg-surface p-0 text-ink shadow-2xl max-sm:mb-0 max-sm:max-w-none max-sm:rounded-b-none"
     >
       <form
-        className="flex max-h-[92dvh] flex-col"
+        className="flex max-h-[92dvh] flex-col short:max-h-dvh"
         onSubmit={(e) => {
           e.preventDefault();
           save();
         }}
       >
-        <header className="relative flex items-start justify-between gap-4 border-b border-line p-5">
+        <header
+          className="relative flex items-start justify-between gap-4 border-b border-line p-5 max-sm:touch-none short:py-2.5"
+          onTouchStart={(e) => {
+            // The grab handle is only there on phones.
+            if (e.touches.length === 1 && innerWidth < 640) pull.current = { from: e.touches[0].clientY, by: 0 };
+          }}
+          onTouchMove={(e) => {
+            if (!pull.current || !ref.current) return;
+            pull.current.by = Math.max(0, e.touches[0].clientY - pull.current.from);
+            ref.current.style.transition = "none";
+            ref.current.style.translate = `0 ${pull.current.by}px`;
+          }}
+          onTouchEnd={release}
+          onTouchCancel={release}
+        >
           <span aria-hidden className="absolute inset-x-0 top-2 mx-auto h-1 w-10 rounded-full bg-line sm:hidden" />
           <div className="flex-1">
             <h2 id="course-dialog-title" className="text-lg font-semibold">
@@ -201,22 +246,22 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
               </p>
             )}
           </div>
-          <button type="button" onClick={leave} aria-label={tr("اقفل", "Close")} className="-m-2 grid size-11 shrink-0 place-items-center rounded-xl hover:bg-sunken">
+          <button type="button" onClick={close} aria-label={tr("اقفل", "Close")} className="-m-2 grid size-11 shrink-0 place-items-center rounded-xl hover:bg-sunken">
             <CloseIcon className="size-5" />
           </button>
         </header>
 
         {content && (
-          <div className="border-b border-line px-5 py-3">
+          <div className="border-b border-line px-5 py-3 short:py-1.5">
             <Segmented label={tr("عرض", "Show")} value={tab} onChange={setTab}
               options={[{ value: "about", label: tr("عن المادة", "About") }, { value: "mine", label: tr("حالتي وخطتي", "My status") }]} />
           </div>
         )}
         {content && tab === "about" && (
-          <div className="overflow-y-auto p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"><CourseAbout content={content} /></div>
+          <div className="overflow-y-auto overscroll-contain p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"><CourseAbout content={content} /></div>
         )}
         {tab === "mine" && <>
-        <div className="space-y-5 overflow-y-auto p-5">
+        <div className="space-y-5 overflow-y-auto overscroll-contain p-5">
           {!course && details}
           <div>
             <span className={label}>{tr("الحالة", "Status")}</span>
@@ -299,7 +344,7 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
           )}
         </div>
 
-        <footer className="border-t border-line p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <footer className="border-t border-line p-4 pb-[max(1rem,env(safe-area-inset-bottom))] short:py-2">
           {error && <p role="alert" className="mb-3 text-sm text-bad">{error}</p>}
           <div className="flex gap-2">
             <button type="submit" className="btn btn-main flex-1">{course ? tr("احفظ", "Save") : tr("ضيف المادة", "Add course")}</button>

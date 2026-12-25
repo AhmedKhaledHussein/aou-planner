@@ -10,9 +10,11 @@ import { TONES } from "@/ui/bits";
 import { notify } from "@/ui/notify";
 import { Segmented } from "@/ui/controls";
 import { setLang, setTheme, useLang, useTheme, type Lang, type Theme } from "@/ui/prefs";
+import { TransferButton } from "@/ui/Transfer";
+import { forgetPlace } from "@/ui/Onboarding";
 import { RestoreButton } from "@/ui/RestoreButton";
 import { usePlannerState } from "@/ui/Shell";
-import { AppearanceIcon, BackupIcon, CalculatorIcon, DownloadIcon, LanguageIcon, TrashIcon, type Icon } from "@/ui/icons";
+import { AppearanceIcon, BackupIcon, CalculatorIcon, DevicesIcon, DownloadIcon, LanguageIcon, TrashIcon, type Icon } from "@/ui/icons";
 
 export default function SettingsPage() {
   const state = usePlannerState();
@@ -21,6 +23,7 @@ export default function SettingsPage() {
   const router = useRouter();
 
   const reset = () => {
+    forgetPlace();
     const undo = setState(() => freshState());
     router.push("/");
     notify("removed", tr("بدأنا من الأول", "Started over"), { text: tr("مسحنا المواد والدرجات والخطة كلها.", "Your courses, grades and plan were cleared."), undo, duration: 15000 });
@@ -37,7 +40,10 @@ export default function SettingsPage() {
           <Segmented<Theme> label={tr("الشكل", "Appearance")} value={theme} onChange={setTheme}
             options={[{ value: "system", label: tr("زي الجهاز", "Match device") }, { value: "light", label: tr("فاتح", "Light") }, { value: "dark", label: tr("غامق", "Dark") }]} />
         </Row>
-        <Row icon={BackupIcon} title={tr("نسخة احتياطية", "Backup")} hint={tr("بياناتك محفوظة على المتصفح ده بس. نزّل نسخة عشان تنقلها لجهاز تاني أو ماتضيعش منك.", "Your data lives only in this browser. Download a copy to move it to another device or keep it safe.")}>
+        <Row icon={DevicesIcon} title={tr("افتح خطتك على جهاز تاني", "Open your plan on another device")} hint={tr("بياناتك على الجهاز ده بس. اللينك أو الكود بيفتحوا نفس المواد والدرجات والخطة على موبايلك أو اللاب، من غير حساب.", "Your data is only on this device. A link or code opens the same courses, grades and plan on your phone or laptop, with no account.")}>
+          <TransferButton state={state} />
+        </Row>
+        <Row icon={BackupIcon} title={tr("نسخة احتياطية", "Backup")} hint={tr("نزّل ملف فيه كل بياناتك عشان ماتضيعش لو المتصفح اتمسح.", "Download a file with all your data, in case this browser is ever cleared.")}>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn btn-quiet" onClick={() => downloadBackup(state)}><DownloadIcon className="size-4" aria-hidden />{tr("نزّل نسخة", "Download a backup")}</button>
             <RestoreButton />

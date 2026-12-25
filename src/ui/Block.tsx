@@ -38,6 +38,7 @@ export function Block({ course, pinned, problem, grip, className, style, ...rest
       className={clsx(
         "@container m-0.5 min-w-0 overflow-hidden rounded-[10px] border border-t-[3px] text-start shadow-sm transition-[translate,box-shadow,opacity] duration-200 hover:-translate-y-0.5 hover:shadow-md max-sm:m-0 max-sm:min-h-12 max-sm:rounded-xl max-sm:border-t",
         problem ? TONE.failed : TONE[course.status],
+        grip && "select-none [-webkit-touch-callout:none]",
         className,
       )}
       style={{ gridColumn: `span ${course.hours}`, ...style }}

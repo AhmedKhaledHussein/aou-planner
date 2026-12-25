@@ -3,17 +3,20 @@
 import { clsx } from "clsx";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createContext, useContext, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { Toaster } from "sonner";
 import { usePlanner, useSaveFailed } from "@/core/store";
 import type { PlannerState } from "@/core/types";
 import { CourseDialogProvider } from "./CourseDialog";
+import { Dock, type DockLink } from "./Dock";
 import { DemoTag, Footer } from "./Footer";
 import { Onboarding } from "./Onboarding";
 import { glide } from "./motion";
 import { setLang, toggleTheme, useCollapsed, useLang } from "./prefs";
-import { CoursesIcon, HomeIcon, MoonIcon, PlanIcon, SettingsIcon, SunIcon, type Icon } from "./icons";
-import { Logo, Sidebar } from "./Sidebar";
+import { CoursesIcon, HomeIcon, MoonIcon, PlanIcon, SettingsIcon, SunIcon } from "./icons";
+import { Logo } from "./Logo";
+import { Sidebar } from "./Sidebar";
+import { PlanFromLink } from "./Transfer";
 
 const State = createContext<PlannerState | null>(null);
 
@@ -24,7 +27,7 @@ export function usePlannerState(): PlannerState {
   return s;
 }
 
-const LINKS: { href: string; icon: Icon; ar: string; en: string; short?: [string, string] }[] = [
+const LINKS: DockLink[] = [
   { href: "/", icon: HomeIcon, ar: "الرئيسية", en: "Home" },
   { href: "/plan", icon: PlanIcon, ar: "خطتي", en: "My plan" },
   { href: "/courses", icon: CoursesIcon, ar: "موادي ودرجاتي", en: "Courses & grades", short: ["موادي", "Courses"] },
@@ -38,7 +41,6 @@ export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { lang, tr } = useLang();
   const ready = !!state?.onboarded;
-  const active = LINKS.findIndex((l) => l.href === path);
 
   return (
     <>
@@ -57,7 +59,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <div role="group" aria-label={tr("اللغة", "Language")} className="ms-auto hidden rounded-full border sm:flex border-line bg-sunken/70 p-1 shadow-sm">
               {([["en", "English"], ["ar", "العربية"]] as const).map(([code, label]) => (
                 <button key={code} type="button" lang={code} aria-pressed={lang === code} onClick={() => setLang(code)}
-                  className={clsx("min-h-8 rounded-full px-3 text-xs font-semibold transition-colors", lang === code ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink")}>
+                  className={clsx("relative min-h-8 rounded-full px-3 before:absolute before:-inset-y-1.5 before:inset-x-0 text-xs font-semibold transition-colors", lang === code ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink")}>
                   {label}
                 </button>
               ))}
@@ -94,24 +96,17 @@ export function Shell({ children }: { children: ReactNode }) {
           </State>
         )}
         {state && <Footer />}
+        {state && <PlanFromLink state={state} />}
       </div>
 
       {ready && (
-        <nav aria-label={tr("الرئيسي", "Main")} className="layer-tabs fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden print:hidden">
-          {active >= 0 && <span aria-hidden className="absolute start-(--at) top-[9px] grid w-1/4 place-items-center transition-[inset-inline-start] duration-400 ease-(--spring)" style={{ "--at": `${active * 25}%` } as CSSProperties}><span className="h-7 w-14 rounded-full bg-brand-soft" /></span>}
-          {LINKS.map(({ href, icon: Icon, ar, en, short = [ar, en] }) => (
-            <Link key={href} href={href} aria-current={path === href ? "page" : undefined} aria-label={tr(ar, en)}
-              className={clsx("relative flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium", path === href ? "text-brand" : "text-muted")}>
-              <span className="grid h-7 w-12 place-items-center"><Icon className="size-5" aria-hidden /></span>
-              {tr(...short)}
-            </Link>
-          ))}
-        </nav>
+        <Dock links={LINKS} path={path} />
       )}
       <Toaster
         dir={lang === "ar" ? "rtl" : "ltr"}
         position="bottom-center"
-        mobileOffset={{ bottom: 88 }}
+        offset={{ bottom: "calc(var(--dock-top) + 12px)" }}
+        mobileOffset={{ bottom: "calc(var(--dock-top) + 12px)" }}
         gap={10}
       />
     </>

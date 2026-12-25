@@ -76,7 +76,7 @@ function Advice({ state, advice }: { state: PlannerState; advice: Recommendation
                 ? tr("الترم الجاي زي خطتك، والفرق في الترمات اللي بعده.", "Next term matches your plan. The later terms differ.")
                 : !sooner
                   ? tr(`خطتك الحالية بتوصل لنفس المعاد بمواد تانية: ${names(planned.courses.map((c) => c.course))}.`, `Your plan reaches the same date with other courses: ${names(planned.courses.map((c) => c.course))}.`)
-                  : tr(`في خطتك دلوقتي لـ ${termLabel(planned.term, lang)}: ${names(planned.courses.map((c) => c.course))}.`, `Your plan now has ${names(planned.courses.map((c) => c.course))} in ${termLabel(planned.term, lang)}.`)}
+                  : tr(`خطتك دلوقتي في ${termLabel(planned.term, lang)}: ${names(planned.courses.map((c) => c.course))}.`, `Your plan now has ${names(planned.courses.map((c) => c.course))} in ${termLabel(planned.term, lang)}.`)}
             </p>
             <button type="button" className="btn btn-main shrink-0" onClick={apply}>{tr("امشي على الترشيح", "Use this in my plan")}</button>
           </div>
