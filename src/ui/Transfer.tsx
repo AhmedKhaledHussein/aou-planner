@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { isExtra } from "@/core/english";
+import { majorOf } from "@/core/major";
 import { gpa, hoursBy } from "@/core/grades";
 import { setState } from "@/core/store";
 import { pack, unpack } from "@/core/transfer";
 import type { PlannerState } from "@/core/types";
 import { CopyIcon, DevicesIcon, InfoIcon, ShareIcon } from "./icons";
+import { MAJOR } from "./labels";
 import { notify } from "./notify";
 import { useLang } from "./prefs";
 import { Sheet } from "./Sheet";
@@ -126,6 +128,7 @@ export function PlanFromLink({ state }: { state: PlannerState }) {
   };
   return (
     <Sheet title={tr("فيه خطة جاية من جهاز تاني", "A plan from another device")} onClose={() => setArrived(null)}>
+      <p className="mt-1 text-sm text-muted">{tr(...MAJOR[majorOf(arrived)])}</p>
       <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
         {[
           [tr("خلصت", "Completed"), count(arrived.courses.filter((c) => c.status === "done" && !isExtra(c)).length, "course")],

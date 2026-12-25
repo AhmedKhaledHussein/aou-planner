@@ -9,8 +9,8 @@ import "./globals.css";
 const readex = Readex_Pro({ subsets: ["arabic", "latin"], variable: "--font-readex", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "مخطِّط AOU | خطة علوم الحاسب في الجامعة العربية المفتوحة",
-  description: "رتّب موادك على الترمات، احسب معدلك، واعرف هتتخرّج إمتى. Study planner for Computer Science students at the Arab Open University.",
+  title: "مخطِّط AOU | خطتك الدراسية في الجامعة العربية المفتوحة",
+  description: "رتّب موادك على الترمات، احسب معدلك، واعرف هتتخرّج إمتى. Study planner for Computer Science, AI, Data Science, Cyber Security and Web Development students at the Arab Open University.",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", interactiveWidget: "resizes-content" };

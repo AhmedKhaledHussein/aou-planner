@@ -6,6 +6,7 @@ import { courseName, shortCode } from "@/core/catalog";
 import { contentOf } from "@/core/content";
 import { isOpenSlot, slotOf } from "@/core/electives";
 import { formatGrade, parseGrade } from "@/core/grades";
+import { asksFor, choices, swap } from "@/core/prereqs";
 import { metAfter, missingPrereqs, OPENS_AT, unlocks } from "@/core/planner";
 import { currentTerm, deleteCourse, pinCourse, planOf, saveCourse, withGrade } from "@/core/store";
 import { deferredExamTerms, nextExamTerm, nextTerm, termLabel } from "@/core/terms";
@@ -91,8 +92,11 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
 
   const plan = planOf(state);
   const name = (code: string) => {
-    const c = state.courses.find((x) => x.code === code);
-    return c ? `${shortCode(code, lang)} ${courseName(c, lang)}` : code;
+    const named = choices(code).map((one) => {
+      const c = state.courses.find((x) => x.code === one);
+      return c ? `${shortCode(one, lang)} ${courseName(c, lang)}` : one;
+    });
+    return named.join(tr(" أو ", " or "));
   };
   const patch = (p: Partial<Course>) => {
     setDraft((d) => {
@@ -203,8 +207,8 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
               <input
                 type="checkbox"
                 className="size-4 accent-brand"
-                checked={draft.prereqs.includes(c.code)}
-                onChange={(e) => patch({ prereqs: e.target.checked ? [...draft.prereqs, c.code] : draft.prereqs.filter((p) => p !== c.code) })}
+                checked={asksFor(draft.prereqs, c.code)}
+                onChange={(e) => patch({ prereqs: e.target.checked ? [...draft.prereqs, c.code] : swap(draft.prereqs, c.code, null) })}
               />
               {name(c.code)}
             </label>

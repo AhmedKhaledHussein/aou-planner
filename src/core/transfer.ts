@@ -1,7 +1,7 @@
 import { EXTRA, freshCourses } from "./catalog";
 import { letterFor } from "./grades";
 import { parseBackup } from "./storage";
-import type { Course, Grade, PlannerState } from "./types";
+import type { Course, Grade, Major, PlannerState } from "./types";
 
 /**
  * A whole planner as text short enough for a link or a QR code.
@@ -10,7 +10,7 @@ import type { Course, Grade, PlannerState } from "./types";
 
 type Short = [code: string, status: Course["status"], grade?: number | string | null, finalTerm?: number];
 
-const official = () => new Map([...EXTRA, ...freshCourses()].map((c) => [c.code, c]));
+const official = (major?: Major) => new Map([...EXTRA, ...freshCourses(major)].map((c) => [c.code, c]));
 /** Everything the student did not change about a course, for comparing it with the study plan. */
 const shape = (c: Course) => JSON.stringify([c.name, c.hours, c.difficulty, c.prereqs, c.year, c.semester, c.credit]);
 
@@ -39,8 +39,8 @@ const toBytes = (text: string) =>
   Uint8Array.from(atob(text.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
 
 export async function pack(state: PlannerState): Promise<string> {
-  const plan = official();
-  const json = JSON.stringify({ c: state.courses.map((c) => shorten(c, plan.get(c.code))), s: state.settings, p: state.pins });
+  const plan = official(state.settings.major);
+  const json = JSON.stringify({ c: state.courses.map((c) => shorten(c, plan.get(c.code))), s: state.settings, p: state.pins, a: state.aside });
   return toText(await through(new TextEncoder().encode(json), new CompressionStream("deflate-raw")));
 }
 
@@ -49,9 +49,9 @@ export async function unpack(text: string): Promise<PlannerState | null> {
   if (!text || text.length > 50_000) return null;
   try {
     const data = JSON.parse(new TextDecoder().decode(await through(toBytes(text), new DecompressionStream("deflate-raw"))));
-    const plan = official();
+    const plan = official(data.s.major);
     const courses = data.c.map((c: Short | Course) => lengthen(c, plan));
-    return parseBackup(JSON.stringify({ version: 2, onboarded: true, courses, settings: data.s, pins: data.p }));
+    return parseBackup(JSON.stringify({ version: 2, onboarded: true, courses, settings: data.s, pins: data.p, aside: data.a }));
   } catch {
     return null;
   }

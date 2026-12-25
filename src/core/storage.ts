@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EXTRA, freshCourses, V1_DEFAULT_DONE } from "./catalog";
+import { EXTRA, freshCourses, MAJORS, V1_DEFAULT_DONE } from "./catalog";
 import { letterFor, SCALE } from "./grades";
 import { LIMIT, MODE_HOURS } from "./limits";
 import type { Course, Difficulty, Grade, PlannerState, Settings, Status } from "./types";
@@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mode: "balanced",
   ...MODE_HOURS.balanced,
   exact: true,
+  rules: 2021,
   includeSummer: false,
   targetGpa: 3,
 };
@@ -42,6 +43,7 @@ const stateSchema = z.object({
   onboarded: z.boolean(),
   courses: z.array(courseSchema).max(300).refine(uniqueCodes, "duplicate course codes"),
   settings: z.object({
+    major: z.enum(MAJORS).optional(),
     mode: z.enum(["fast", "balanced", "gpa"]),
     // Higher values could be chosen before the university's limits were known here.
     maxHours: z.number().int().min(3).max(40).transform((n) => Math.min(n, LIMIT.regular)),
@@ -52,8 +54,10 @@ const stateSchema = z.object({
     startTerm: z.number().int().optional(),
     english: englishSchema,
     exact: z.literal(true).optional(),
+    rules: z.literal(2021).optional(),
   }),
   pins: z.record(z.string(), z.number().int()),
+  aside: z.array(courseSchema).max(300).optional(),
 });
 
 /**
@@ -62,8 +66,7 @@ const stateSchema = z.object({
  */
 const SHARE = { fast: 1, balanced: 8 / 9, gpa: 2 / 3 };
 function upgrade(saved: PlannerState): PlannerState {
-  // Plans saved before MST129 was opened to every English level still hold its old prerequisite.
-  const s = { ...saved, courses: saved.courses.map((c) => (c.code === "MST129" && c.prereqs.join() === "EL099" ? { ...c, prereqs: [] } : c)) };
+  const s = matchPlan(saved);
   const { mode, maxHours, summerMaxHours, exact } = s.settings;
   if (exact) return s;
   const real = (hours: number) => Math.max(3, Math.round(hours * SHARE[mode]));
@@ -71,6 +74,15 @@ function upgrade(saved: PlannerState): PlannerState {
   return { ...s, settings: { ...s.settings, ...hours, exact: true } };
 }
 const OLD_HOURS = { maxHours: 18, summerMaxHours: 8, exact: undefined };
+
+/** Prerequisites as they were before they were matched to the 2021 study plan. Changed once, so what a student sets later stays. */
+const BEFORE_2021: Record<string, string> = { MST129: "EL099", TM351: "M269", TM471A: "TM351" };
+function matchPlan(s: PlannerState): PlannerState {
+  if (s.settings.rules) return s;
+  const plan = new Map(freshCourses().map((c) => [c.code, c.prereqs]));
+  const courses = s.courses.map((c) => (BEFORE_2021[c.code] === c.prereqs.join() ? { ...c, prereqs: plan.get(c.code)! } : c));
+  return { ...s, courses, settings: { ...s.settings, rules: 2021 } };
+}
 
 /* ---------- Data written by the first version ---------- */
 
@@ -159,6 +171,7 @@ export function fromV1(rawCourses: unknown, rawRoadmap?: unknown): PlannerState 
     settings: {
       ...DEFAULT_SETTINGS,
       ...OLD_HOURS,
+      rules: undefined,
       mode: V1_MODE[r.mode ?? ""] ?? DEFAULT_SETTINGS.mode,
       maxHours: r.maxCredits ? clamp(r.maxCredits, 9, LIMIT.regular) : OLD_HOURS.maxHours,
       includeSummer: r.includeSummer ?? false,
@@ -192,9 +205,11 @@ export function salvage(data: unknown): PlannerState | null {
     courses: z.array(z.unknown()),
     settings: z.record(z.string(), z.unknown()).catch({}),
     pins: z.record(z.string(), z.unknown()).catch({}),
+    aside: stateSchema.shape.aside.catch(undefined),
   }).safeParse(data);
   if (!outer.success) return null;
-  const official = new Map([...EXTRA, ...freshCourses()].map((c) => [c.code, c]));
+  const major = z.enum(MAJORS).safeParse(outer.data.settings.major).data;
+  const official = new Map([...EXTRA, ...freshCourses(major)].map((c) => [c.code, c]));
   const seen = new Set<string>();
   const courses = outer.data.courses.flatMap((raw): Course[] => {
     if (!raw || typeof raw !== "object" || !("code" in raw) || typeof raw.code !== "string" || seen.has(raw.code)) return [];
@@ -217,7 +232,7 @@ export function salvage(data: unknown): PlannerState | null {
   const pins = Object.entries(outer.data.pins).filter(([, t]) => Number.isInteger(t));
   const whole = stateSchema.safeParse({
     version: 2, onboarded: outer.data.onboarded, courses,
-    settings: { ...DEFAULT_SETTINGS, ...(outer.data.settings.exact !== true && OLD_HOURS), ...Object.fromEntries(settings) }, pins: Object.fromEntries(pins),
+    settings: { ...DEFAULT_SETTINGS, ...(outer.data.settings.exact !== true && OLD_HOURS), rules: undefined, ...Object.fromEntries(settings) }, pins: Object.fromEntries(pins), aside: outer.data.aside,
   });
   return whole.success ? upgrade(whole.data) : null;
 }

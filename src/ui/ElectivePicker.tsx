@@ -3,7 +3,7 @@
 import { clsx } from "clsx";
 import { useEffect, useRef, useState } from "react";
 import { courseName, shortCode } from "@/core/catalog";
-import { choose, electiveOf, electivesFor, isOpenSlot, slotOf, type Elective } from "@/core/electives";
+import { choose, electiveOf, electivesFor, isOpenSlot, outsideNeeds, slotOf, type Elective } from "@/core/electives";
 import { missingPrereqs } from "@/core/planner";
 import type { Course } from "@/core/types";
 import { CloseIcon } from "./icons";
@@ -27,7 +27,8 @@ export function ElectivePicker({ courses, course, draft, ready, required, onChan
   const option = (e: Elective) => {
     const taken = courses.some((c) => c.code === e.code && c.code !== course.code);
     const waiting = missingPrereqs({ code: e.code, prereqs: e.prereqs ?? [] } as Course, courses);
-    const off = taken || (ready && waiting.length > 0);
+    const outside = outsideNeeds(e, courses);
+    const off = taken || outside.length > 0 || (ready && waiting.length > 0);
     const on = !other && draft.code === e.code;
     return (
       <label key={e.code} className={clsx("flex gap-3 rounded-xl border p-3 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-brand", off ? "opacity-55" : "cursor-pointer", on ? "border-brand bg-brand-soft" : "border-line hover:bg-sunken")}>
@@ -41,6 +42,7 @@ export function ElectivePicker({ courses, course, draft, ready, required, onChan
           <span className="block text-xs text-muted"><bdi>{e.code}</bdi>{lang === "ar" && <> · <bdi>{e.name}</bdi></>}</span>
           {e.about && <span className="mt-1 block text-xs leading-relaxed text-muted">{e.about[lang]}</span>}
           {taken ? <span className="mt-1 block text-xs font-medium">{tr("موجودة في موادك", "Already in your courses")}</span>
+            : outside.length > 0 ? <span className="mt-1 block text-xs font-medium text-warn-text">{tr("محتاجة", "Needs")} {list(outside.map((w) => shortCode(w, lang)))}{tr("، ومش في خطة تخصصك", ", which your major does not include")}</span>
             : !e.prereqs ? <span className="mt-1 block text-xs font-medium text-warn-text">{tr("متطلباتها مش منشورة، اسأل عنها", "Its prerequisites are not published, so ask")}</span>
             : waiting.length > 0 && <span className="mt-1 block text-xs font-medium text-warn-text">{tr("محتاجة قبلها", "Needs first")} {list(waiting.map((w) => shortCode(w, lang)))}</span>}
         </span>

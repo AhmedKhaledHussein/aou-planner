@@ -4,13 +4,14 @@ import { isExempt, isExtra } from "@/core/english";
 import { clsx } from "clsx";
 import { courseName, shortCode } from "@/core/catalog";
 import { classify, gpa, hoursBy } from "@/core/grades";
+import { majorOf } from "@/core/major";
 import type { Plan, PlannedTerm } from "@/core/planner";
 import { termLabel } from "@/core/terms";
 import type { PlannerState } from "@/core/types";
 import { DeferredNote } from "./DeferredFinals";
 import { Credits } from "./Footer";
 import { LogoMark } from "./Logo";
-import { CLASS, MODE } from "./labels";
+import { CLASS, MAJOR, MODE } from "./labels";
 import { useLang } from "./prefs";
 
 /** Prints the page under a name that makes a good PDF file name. */
@@ -52,7 +53,7 @@ export function PlanSheet({ state, plan, notes }: { state: PlannerState; plan: P
           <span className="grid size-11 place-items-center rounded-xl bg-white/20"><LogoMark className="size-7" /></span>
           <div className="flex-1">
             <h1 className="text-[16pt] font-semibold leading-normal">{tr("خطتي الدراسية لحد التخرّج", "My study plan to graduation")}</h1>
-            <p className="mt-0.5 text-[9pt]">{tr("بكالوريوس علوم الحاسب، الجامعة العربية المفتوحة", "BSc Computer Science, Arab Open University")}</p>
+            <p className="mt-0.5 text-[9pt]">{tr(`بكالوريوس ${MAJOR[majorOf(state)][0]}، الجامعة العربية المفتوحة`, `BSc ${MAJOR[majorOf(state)][1]}, Arab Open University`)}</p>
           </div>
           <p className="text-end text-[8.5pt]">{today}<br />{tr("نسخة تجريبية", "Demo version")}</p>
         </header>

@@ -1,3 +1,5 @@
+import { missingPrereqs } from "./planner";
+import { choices } from "./prereqs";
 import type { Course, Difficulty, ElectiveSlot } from "./types";
 
 /**
@@ -68,6 +70,13 @@ export const slotOf = (c: Pick<Course, "code" | "slot">): ElectiveSlot | undefin
 export const isOpenSlot = (c: Pick<Course, "code">) => BLANK.has(c.code);
 export const electivesFor = (slot: ElectiveSlot) => (slot === "University Elective" ? UNIVERSITY : FACULTY);
 export const electiveOf = (c: Pick<Course, "code" | "slot">) => (c.slot ? electivesFor(c.slot).find((e) => e.code === c.code) : undefined);
+
+/** What an elective needs that is not among the student's courses at all, since some belong to other majors. */
+export const outsideNeeds = (e: Elective, courses: Course[]) =>
+  (e.prereqs ?? []).filter((p) => !choices(p).some((code) => courses.some((c) => c.code === code)));
+/** Whether an elective can be taken now. */
+export const isOpenElective = (e: Elective, courses: Course[]) =>
+  !outsideNeeds(e, courses).length && !missingPrereqs({ code: e.code, prereqs: e.prereqs ?? [] }, courses).length;
 
 /** Puts a course in an elective place, or empties it. Status, grade and place in the plan stay. */
 export function choose(course: Course, elective: Elective | null): Course {

@@ -1,6 +1,6 @@
 # AOU Planner
 
-A study planner for Computer Science students at the Arab Open University. It answers three questions: which courses to register for next, when you will graduate, and what your GPA is and could be.
+A study planner for students of the Faculty of Computer Studies at the Arab Open University in Egypt: Computer Science, Artificial Intelligence, Data Science, Cyber Security and Web Development. It answers three questions: which courses to register for next, when you will graduate, and what your GPA is and could be.
 
 [Live application](https://aou-planner.vercel.app) · [العربية](README_AR.md)
 
@@ -34,7 +34,8 @@ npm run build
 
 | Path | Contents |
 | --- | --- |
-| `src/core/catalog.ts` | The study plan: courses, hours, prerequisites |
+| `src/core/catalog.ts` | The five study plans: courses, hours, prerequisites |
+| `src/core/major.ts` | Moving a student from one major to another |
 | `src/core/planner.ts` | Arranging courses over terms |
 | `src/core/grades.ts` | Grade scale, GPA, targets, projections |
 | `src/core/storage.ts` | Saving, backups, and reading data from the first version |

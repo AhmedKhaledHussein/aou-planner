@@ -4,10 +4,12 @@ import { clsx } from "clsx";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { gpa, hoursBy } from "@/core/grades";
+import { majorOf } from "@/core/major";
 import { planOf } from "@/core/store";
 import { termLabel } from "@/core/terms";
 import type { PlannerState } from "@/core/types";
 import { CapIcon, ChevronIcon, type Icon } from "./icons";
+import { MAJOR } from "./labels";
 import { Logo } from "./Logo";
 import { setCollapsed, useCollapsed, useLang } from "./prefs";
 
@@ -31,7 +33,7 @@ export function Sidebar({ state, links, path }: { state: PlannerState; links: Na
         <Logo />
         <span className={clsx("leading-tight", collapsed && "sr-only")}>
           <b className="block text-[15px] font-semibold">{tr("مخطِّط AOU", "AOU Planner")}</b>
-          <span className="block text-xs text-muted">{tr("علوم الحاسب", "Computer Science")}</span>
+          <span className="block text-xs text-muted">{tr(...MAJOR[majorOf(state)])}</span>
         </span>
       </Link>
       <button type="button" onClick={() => setCollapsed(!collapsed)} aria-expanded={!collapsed} aria-label={collapsed ? tr("افتح القايمة", "Expand menu") : tr("اطوي القايمة", "Collapse menu")} title={collapsed ? tr("افتح القايمة", "Expand menu") : tr("اطوي القايمة", "Collapse menu")}
