@@ -12,7 +12,7 @@ import { adviceOf, askToKeep, currentTerm, planOf, setGrade, setState, updateSet
 import { deferredExamTerms, termLabel } from "@/core/terms";
 import type { Course, Mode, PlannerState, Status } from "@/core/types";
 import { GradeInput, Stepper } from "./controls";
-import { slotOf } from "@/core/electives";
+import { electivesFor, isOpenSlot, slotOf } from "@/core/electives";
 import { ElectiveSelect } from "./ElectivePicker";
 import { NoGrade, useLevels } from "./EnglishLevel";
 import { CapIcon, CheckIcon, CoursesIcon, DevicesIcon, GpaIcon, HourglassIcon, LockIcon, RocketIcon, ScalesIcon, SparkIcon, TargetIcon, type Icon } from "./icons";
@@ -33,13 +33,18 @@ const PLACE = "aou-planner-setup";
 const PREPARING_MS = 7000;
 const MODES: { id: Mode; icon: Icon }[] = [{ id: "fast", icon: RocketIcon }, { id: "balanced", icon: ScalesIcon }, { id: "gpa", icon: TargetIcon }];
 
-/** `level` is year × 10 + term of the study plan, zero until it is chosen. `filled` is the one already ticked up to. `english` says that question was answered. */
-interface Place { step: Step; level: number; filled: number; english?: boolean }
+/** `level` is year × 10 + term of the study plan, zero until it is chosen. `filled` is the one already ticked up to. `english` says that question was answered.
+ * `past` is for a student in their first term who has finished courses all the same. */
+interface Place { step: Step; level: number; filled: number; english?: boolean; past?: boolean }
+
+/** Questions that make no sense to someone who has only just joined. */
+const PAST: Step[] = ["done", "missed"];
+const FIRST_TERM = 11;
 
 function savedPlace(): Place {
   try {
     const p = JSON.parse(localStorage.getItem(PLACE) ?? "null");
-    if (p && STEPS.includes(p.step)) return { step: p.step, level: Number(p.level) || 0, filled: Number(p.filled) || 0, english: p.english === true };
+    if (p && STEPS.includes(p.step)) return { step: p.step, level: Number(p.level) || 0, filled: Number(p.filled) || 0, english: p.english === true, past: p.past === true };
     // Answers without a place were left behind by a version that forgot it. They are all still there, so carry on from them.
     const known = JSON.parse(localStorage.getItem(KEY) ?? "null");
     if (known?.courses?.some((c: Course) => c.status !== "todo")) return { step: "done", level: 0, filled: 0 };
@@ -91,7 +96,7 @@ const settle = (s: PlannerState): PlannerState => {
 };
 
 export function Onboarding({ state }: { state: PlannerState }) {
-  const { lang, tr, count } = useLang();
+  const { lang, tr, count, list } = useLang();
   const router = useRouter();
   const [place, setPlace] = useState(savedPlace);
   const { step, level } = place;
@@ -116,11 +121,17 @@ export function Onboarding({ state }: { state: PlannerState }) {
   }, [answered]);
   const levels = useLevels();
 
+  // Someone in their first term has nothing behind them, unless they say so or a grade already does.
+  const isNew = (s: PlannerState) => level === FIRST_TERM && !place.past && !s.courses.some((c) => c.grade || c.status === "failed" || c.status === "deferred");
+  const asking = ASKING.filter((s) => !(PAST.includes(s) && isNew(state)));
+
   const go = (by: number) => {
     // Only when the answer is new, or the student's own corrections would be undone.
     if (by > 0 && step === "level" && level !== place.filled) setState(reach(level));
-    if (by > 0 && (step === "done" || step === "missed")) setState(settle);
-    setPlace((p) => ({ ...p, step: STEPS[STEPS.indexOf(p.step) + by], filled: step === "level" && by > 0 ? level : p.filled }));
+    if (by > 0 && step !== "now") setState(settle);
+    let to = STEPS.indexOf(step) + by;
+    while (PAST.includes(STEPS[to]) && isNew(state)) to += by;
+    setPlace((p) => ({ ...p, step: STEPS[to], filled: step === "level" && by > 0 ? level : p.filled }));
     window.scrollTo(0, 0);
   };
   const enter = (path: string) => {
@@ -137,7 +148,18 @@ export function Onboarding({ state }: { state: PlannerState }) {
 
   const extra = courses.filter(isExtra);
   const years = [...new Set(courses.filter((c) => !isExtra(c)).map((c) => c.year))].sort((a, b) => a - b);
-  const reachable = courses.filter((c) => c.status !== "done" && !missingPrereqs(c, courses).length);
+  const ready = (c: Pick<Course, "prereqs">) => !missingPrereqs(c as Course, courses).length;
+  // An elective place with nothing to put in it yet is not open either.
+  const reachable = courses.filter((c) => c.status !== "done" && ready(c) &&
+    (!isOpenSlot(c) || c.status !== "todo" || electivesFor(slotOf(c)!).some((e) => e.listed && ready({ prereqs: e.prereqs ?? [] }))));
+  const fresh = isNew(state);
+  const open = reachable.filter((c) => c.status !== "deferred");
+  const own = (c: Course) => !fresh || at(c) === FIRST_TERM;
+  const openGroups = [
+    { title: tr("مواد الترم الأول", "First term courses"), courses: open.filter(own) },
+    { title: tr("تقدر تسجّلها كمان", "Also open to you"), courses: open.filter((c) => !own(c)) },
+  ].filter((g) => g.courses.length);
+  const later = fresh ? courses.filter((c) => c.year === 1 && !isExtra(c) && c.status !== "done" && !ready(c)) : [];
   const registered = courses.filter((c) => c.status === "registered");
   const exams = [now, ...deferredExamTerms(now)];
 
@@ -187,7 +209,7 @@ export function Onboarding({ state }: { state: PlannerState }) {
               {[1, 2].map((s) => {
                 const on = level === y * 10 + s;
                 return (
-                  <button key={s} type="button" aria-pressed={on} onClick={() => setPlace((p) => ({ ...p, level: y * 10 + s }))}
+                  <button key={s} type="button" aria-pressed={on} onClick={() => setPlace((p) => (p.level === y * 10 + s ? p : { ...p, level: y * 10 + s, past: false }))}
                     className={clsx("min-h-11 flex-1 rounded-xl border px-2 text-sm font-medium transition-[background-color,color,border-color,scale] active:scale-95", on ? "border-brand bg-brand text-brand-ink" : "border-line bg-surface hover:bg-sunken")}>
                     {s === 1 ? tr("الترم الأول", "Term 1") : tr("الترم التاني", "Term 2")}
                   </button>
@@ -294,22 +316,43 @@ export function Onboarding({ state }: { state: PlannerState }) {
       ),
     },
     now: {
-      title: tr("مسجّل أنهي مواد دلوقتي؟", "Which courses are you taking now?"),
-      hint: tr(`دي المواد المفتوحة ليك في ${term}. لو مش مسجّل حاجة، كمّل عادي.`, `These are open to you in ${term}. If you are not registered, carry on.`),
+      title: fresh ? tr("هتسجّل إيه في أول ترم؟", "What are you taking in your first term?") : tr("مسجّل أنهي مواد دلوقتي؟", "Which courses are you taking now?"),
+      hint: fresh ? tr("دي المواد اللي تقدر تسجّلها وإنت لسه بادئ. لو لسه ماسجّلتش، كمّل عادي وهنرشّحلك.", "These are open to you as a new student. If you have not registered yet, carry on and we will suggest some.") : tr(`دي المواد المفتوحة ليك في ${term}. لو مش مسجّل حاجة، كمّل عادي.`, `These are open to you in ${term}. If you are not registered, carry on.`),
       body: (
         <>
           <p aria-live="polite" className={clsx("mb-3 text-sm font-medium", registered.length ? "text-brand" : "text-muted")}>
             {registered.length ? `${count(registered.length, "course")} · ${count(registered.reduce((n, c) => n + c.hours, 0), "hour")}` : tr("لسه ماخترتش حاجة", "Nothing chosen yet")}
           </p>
-          <div className="grid gap-2 md:grid-cols-2">
-            {!reachable.some((c) => c.status !== "deferred") && <Empty />}
-            {reachable.filter((c) => c.status !== "deferred").map((c) => (
-              <Row key={slotOf(c) ?? c.code} course={c} on={c.status === "registered"} text={c.grade?.letter === "F" ? tr("بتعيدها", "Retake") : undefined}
-                onChange={(on) => setState(setStatus(new Set([c.code]), on ? "registered" : c.grade?.letter === "F" ? "failed" : "todo"))}>
-                {c.status === "registered" && <ElectiveSelect ready courses={courses} course={c} />}
-              </Row>
+          {!open.length && <Empty />}
+          <div className="space-y-6">
+            {openGroups.map((g) => (
+              <section key={g.title}>
+                {fresh && <h2 className="mb-2.5 text-lg font-semibold">{g.title}</h2>}
+                <div className="grid gap-2 md:grid-cols-2">
+                  {g.courses.map((c) => (
+                    <Row key={slotOf(c) ?? c.code} course={c} on={c.status === "registered"} text={c.grade?.letter === "F" ? tr("بتعيدها", "Retake") : undefined}
+                      onChange={(on) => setState(setStatus(new Set([c.code]), on ? "registered" : c.grade?.letter === "F" ? "failed" : "todo"))}>
+                      {c.status === "registered" && <ElectiveSelect ready courses={courses} course={c} />}
+                    </Row>
+                  ))}
+                </div>
+              </section>
             ))}
           </div>
+          {later.length > 0 && (
+            <div className="mt-6 rounded-xl bg-sunken p-3.5 text-sm text-muted">
+              <p className="font-medium text-ink">{tr("باقي مواد السنة الأولى بتفتح بعدين", "The rest of year 1 opens later")}</p>
+              <ul className="mt-1.5 space-y-1">
+                {later.map((c) => <li key={c.code}>{courseName(c, lang)} (<bdi>{c.code}</bdi>){tr("، بعد", ", after")} {list(missingPrereqs(c, courses))}</li>)}
+              </ul>
+            </div>
+          )}
+          {fresh && (
+            <button type="button" className="mt-4 min-h-11 text-sm font-medium text-brand underline" onClick={() => {
+              setPlace((p) => ({ ...p, past: true, step: "done" }));
+              window.scrollTo(0, 0);
+            }}>{tr("خلصت مواد قبل كده؟ ضيفها", "Already finished some courses? Add them")}</button>
+          )}
         </>
       ),
     },
@@ -348,13 +391,13 @@ export function Onboarding({ state }: { state: PlannerState }) {
   };
 
   const { title, hint, body } = page[step];
-  const number = ASKING.indexOf(step);
+  const number = asking.indexOf(step);
   const hours = hoursBy(courses);
   return (
     <main className="mx-auto max-w-3xl px-4 pb-32 pt-6 sm:pt-12">
-      <p className="text-sm text-muted">{tr(`خطوة ${number + 1} من ${ASKING.length}`, `Step ${number + 1} of ${ASKING.length}`)}</p>
+      <p className="text-sm text-muted">{tr(`خطوة ${number + 1} من ${asking.length}`, `Step ${number + 1} of ${asking.length}`)}</p>
       <div aria-hidden className="mt-2 flex gap-1.5">
-        {ASKING.map((s, i) => <span key={s} className={clsx("h-1.5 rounded-full transition-all duration-500 ease-(--spring)", i === number ? "w-10 bg-brand" : i < number ? "w-5 bg-brand/50" : "w-5 bg-line")} />)}
+        {asking.map((s, i) => <span key={s} className={clsx("h-1.5 rounded-full transition-all duration-500 ease-(--spring)", i === number ? "w-10 bg-brand" : i < number ? "w-5 bg-brand/50" : "w-5 bg-line")} />)}
       </div>
       <div key={step} className="rise mt-4">
         <h1 className="text-2xl font-bold sm:text-4xl">{title}</h1>
@@ -365,7 +408,7 @@ export function Onboarding({ state }: { state: PlannerState }) {
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
           <p className="flex-1 text-sm font-medium" aria-live="polite">
-            {number >= 3 && tr(`${hours.done} من ${hours.total} ساعة خلصت`, `${hours.done} of ${hours.total} hours done`)}
+            {number >= 3 && !fresh && tr(`${hours.done} من ${hours.total} ساعة خلصت`, `${hours.done} of ${hours.total} hours done`)}
           </p>
           <button type="button" className="btn btn-quiet" onClick={() => go(-1)}>{tr("رجوع", "Back")}</button>
           <button type="button" className="btn btn-main" disabled={(step === "level" && !level) || (step === "english" && !place.english)} onClick={() => go(1)}>
