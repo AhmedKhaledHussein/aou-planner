@@ -8,7 +8,7 @@ import { checkExempt, ENGLISH, isExempt, isExtra, placeInEnglish, type EnglishLe
 import { classify, gpa, hoursBy } from "@/core/grades";
 import { belowMinimum, LIMIT, officialLimit } from "@/core/limits";
 import { changeMajor } from "@/core/major";
-import { missingPrereqs, OPENS_AT, unlocks } from "@/core/planner";
+import { examHours, examTerm, missingPrereqs, OPENS_AT, unlocks } from "@/core/planner";
 import { KEY } from "@/core/storage";
 import { adviceOf, askToKeep, currentTerm, saveCourse, planOf, setGrade, setMode, setState, updateSettings } from "@/core/store";
 import { deferredExamTerms, termLabel } from "@/core/terms";
@@ -16,6 +16,7 @@ import type { Course, Mode, PlannerState, Status } from "@/core/types";
 import { GradeInput, Stepper } from "./controls";
 import { choices } from "@/core/prereqs";
 import { electivesFor, isOpenElective, isOpenSlot, slotOf } from "@/core/electives";
+import { DeferredHours } from "./DeferredFinals";
 import { ElectiveDialog } from "./ElectivePicker";
 import { NoGrade, useLevels } from "./EnglishLevel";
 import { HourLimit } from "./HourLimit";
@@ -39,17 +40,20 @@ const PREPARING_MS = 7000;
 const MODES: { id: Mode; icon: Icon }[] = [{ id: "fast", icon: RocketIcon }, { id: "balanced", icon: ScalesIcon }, { id: "gpa", icon: TargetIcon }];
 
 /** `level` is year × 10 + term of the study plan, zero until it is chosen. `filled` is the one already ticked up to. `english` says that question was answered.
+ * `own` is for a student whose courses did not follow the study plan: they tick each one, and `filled` is then OWN.
  * `past` is for a student in their first term who has finished courses all the same. */
-interface Place { step: Step; level: number; filled: number; english?: boolean; past?: boolean }
+interface Place { step: Step; level: number; filled: number; english?: boolean; own?: boolean; past?: boolean }
+const OWN = -1;
 
 /** Questions that make no sense to someone who has only just joined. */
 const PAST: Step[] = ["done", "missed"];
 const FIRST_TERM = 11;
+const YEARS = ["الأولى", "التانية", "التالتة", "الرابعة"];
 
 function savedPlace(): Place {
   try {
     const p = JSON.parse(localStorage.getItem(PLACE) ?? "null");
-    if (p && STEPS.includes(p.step)) return { step: p.step, level: Number(p.level) || 0, filled: Number(p.filled) || 0, english: p.english === true, past: p.past === true };
+    if (p && STEPS.includes(p.step)) return { step: p.step, level: Number(p.level) || 0, filled: Number(p.filled) || 0, english: p.english === true, own: typeof p.own === "boolean" ? p.own : undefined, past: p.past === true };
     // Answers without a place were left behind by a version that forgot it. They are all still there, so carry on from them.
     const known = JSON.parse(localStorage.getItem(KEY) ?? "null");
     if (known?.courses?.some((c: Course) => c.status !== "todo")) return { step: "done", level: 0, filled: 0 };
@@ -155,13 +159,15 @@ export function Onboarding({ state }: { state: PlannerState }) {
   const forStep: Partial<Record<Step, Status[]>> = { done: ["done"], missed: ["failed", "deferred"], now: ["registered"] };
   const unnamed = courses.filter((c) => isOpenSlot(c) && forStep[step]?.includes(c.status));
 
+  /** Up to which term the courses are ticked for them. */
+  const fill = place.own && level !== FIRST_TERM ? OWN : level;
   const go = (by: number) => {
     // Only when the answer is new, or the student's own corrections would be undone.
-    if (by > 0 && step === "level" && level !== place.filled) setState((s) => reach(level)(unregister(s)));
+    if (by > 0 && step === "level" && fill !== place.filled) setState((s) => reach(fill)(unregister(s)));
     if (by > 0 && step !== "now") setState(settle);
     let to = STEPS.indexOf(step) + by;
     while (PAST.includes(STEPS[to]) && isNew(state)) to += by;
-    setPlace((p) => ({ ...p, step: STEPS[to], filled: step === "level" && by > 0 ? level : p.filled }));
+    setPlace((p) => ({ ...p, step: STEPS[to], filled: step === "level" && by > 0 ? fill : p.filled }));
     window.scrollTo(0, 0);
   };
   const enter = (path: string) => {
@@ -177,7 +183,7 @@ export function Onboarding({ state }: { state: PlannerState }) {
   if (step === "welcome") return <Welcome onStart={() => go(1)} />;
 
   const extra = courses.filter(isExtra);
-  const years = [...new Set(courses.filter((c) => !isExtra(c)).map((c) => c.year))].sort((a, b) => a - b);
+  const terms = [...new Set(courses.filter((c) => !isExtra(c)).map(at))].sort((a, b) => a - b);
   const ready = (c: Pick<Course, "prereqs">) => !missingPrereqs(c as Course, courses).length;
   // An elective place with nothing to put in it yet is not open either.
   const reachable = courses.filter((c) => c.status !== "done" && ready(c) &&
@@ -202,7 +208,9 @@ export function Onboarding({ state }: { state: PlannerState }) {
   ].filter((g) => g.courses.length);
   const later = fresh ? courses.filter((c) => c.year === 1 && !isExtra(c) && c.status !== "done" && !ready(c)) : [];
   const registered = courses.filter((c) => c.status === "registered");
-  const taking = registered.reduce((n, c) => n + c.hours, 0);
+  // A final deferred to this term is part of its courses and hours.
+  const sitting = courses.filter((c) => c.status === "deferred" && examTerm(c) === now);
+  const taking = registered.reduce((n, c) => n + c.hours, examHours(courses, now));
   const most = officialLimit(now, belowMinimum(courses));
   const exams = [now, ...deferredExamTerms(now)];
 
@@ -222,7 +230,7 @@ export function Onboarding({ state }: { state: PlannerState }) {
                   onPick={() => {
                     setState((s) => changeMajor(unregister(s), id));
                     // The terms before the student's own have to be ticked again in the new plan.
-                    setPlace((p) => ({ ...p, filled: 0 }));
+                    setPlace((p) => ({ ...p, filled: Math.min(p.filled, 0) }));
                   }} />
               ))}
             </div>
@@ -242,7 +250,7 @@ export function Onboarding({ state }: { state: PlannerState }) {
                 onPick={() => {
                   setState((s) => placeInEnglish(unregister(s), value as EnglishLevel | undefined));
                   // The terms before the student's own have to be ticked again for the levels just added.
-                  setPlace((p) => ({ ...p, english: true, filled: 0 }));
+                  setPlace((p) => ({ ...p, english: true, filled: Math.min(p.filled, 0) }));
                 }} />
             ))}
           </div>
@@ -252,12 +260,12 @@ export function Onboarding({ state }: { state: PlannerState }) {
     },
     level: {
       title: tr("إنت في الترم الكام فعليًا؟", "Which term are you actually in?"),
-      hint: tr("اختار مكانك في خطة الكلية، وهنعلّملك على مواد الترمات اللي قبله. الخطوة الجاية تعدّل اللي مش مظبوط.", "Choose where you are in the study plan and we will tick the terms before it. You can correct them in the next step."),
+      hint: tr("اختار سنتك وترمك دلوقتي. ومش شرط تكون ماشي على ترتيب الخطة.", "Choose your year and term now. You do not have to be following the study plan."),
       body: (
         <div className="space-y-3">
           {[1, 2, 3, 4].map((y) => (
             <div key={y} role="group" aria-label={tr(`السنة ${y}`, `Year ${y}`)} className="panel flex flex-wrap items-center gap-2 p-3 ps-4">
-              <span className="min-w-20 flex-1 text-sm font-semibold">{tr(`السنة ${["الأولى", "التانية", "التالتة", "الرابعة"][y - 1]}`, `Year ${y}`)}</span>
+              <span className="min-w-20 flex-1 text-sm font-semibold">{tr(`السنة ${YEARS[y - 1]}`, `Year ${y}`)}</span>
               {[1, 2].map((s) => {
                 const on = level === y * 10 + s;
                 return (
@@ -269,13 +277,20 @@ export function Onboarding({ state }: { state: PlannerState }) {
               })}
             </div>
           ))}
-          <p className="text-sm text-muted">{tr("لو متأخر أو سابق الخطة، اختار أقرب ترم ليك.", "If you are behind or ahead of the plan, pick the closest term.")}</p>
+          {level > FIRST_TERM && (
+            <Group title={tr("سجّلت موادك إزاي لحد دلوقتي؟", "How have you taken your courses so far?")}>
+              <div role="radiogroup" aria-label={tr("ترتيب المواد", "Course order")} className="grid gap-2 sm:grid-cols-2">
+                <Choice name="order" checked={place.own === true} onPick={() => setPlace((p) => ({ ...p, own: true }))} icon={CoursesIcon} title={tr("هحدّد موادي بنفسي", "I will pick my courses")} text={tr("خلّصت مواد من ترمات مختلفة. هتعلّم على اللي أخدته في كل ترم.", "I passed courses from different terms. You tick what you took in each one.")} />
+                <Choice name="order" checked={place.own === false} onPick={() => setPlace((p) => ({ ...p, own: false }))} icon={CapIcon} title={tr("ماشي على الخطة", "I followed the plan")} text={tr("هنعلّم على كل مواد الترمات اللي قبلك، وتعدّل عليها.", "We tick every course before your term, and you correct them.")} />
+              </div>
+            </Group>
+          )}
         </div>
       ),
     },
     done: {
       title: tr("خلصت أنهي مواد، وجبت فيها كام؟", "Which courses have you passed, and with what grade?"),
-      hint: tr("علّم على اللي نجحت فيه واكتب الدرجة من 100 أو التقدير زي B+‎. ممكن تسيب الدرجة فاضية وتكمّلها بعدين.", "Tick what you passed and enter a mark out of 100 or a letter such as B+. You can leave a grade blank and add it later."),
+      hint: tr("علّم على اللي نجحت فيه من أي سنة وأي ترم، واكتب الدرجة من 100 أو التقدير زي B+‎. ممكن تسيب الدرجة فاضية وتكمّلها بعدين.", "Tick what you passed, from any year and term, and enter a mark out of 100 or a letter such as B+. You can leave a grade blank and add it later."),
       body: (
         <div className="space-y-8">
           {extra.length > 0 && (
@@ -289,14 +304,19 @@ export function Onboarding({ state }: { state: PlannerState }) {
               </div>
             </section>
           )}
-          {years.map((y) => {
-            const list = courses.filter((c) => c.year === y && !isExtra(c));
-            const all = list.every((c) => c.status === "done");
+          {terms.map((term) => {
+            const list = courses.filter((c) => at(c) === term && !isExtra(c));
+            const passed = list.filter((c) => c.status === "done").length;
+            const all = passed === list.length;
+            const [y, s] = [Math.floor(term / 10), term % 10];
             return (
-              <section key={y}>
+              <section key={term} aria-labelledby={`term-${term}`}>
                 <div className="mb-3 flex items-center justify-between gap-3">
-                  <h2 className="text-lg font-semibold">{tr(`السنة ${y}`, `Year ${y}`)}</h2>
-                  <button type="button" className="btn btn-quiet" onClick={() => setState(all ? setStatus(new Set(list.filter((c) => !isExempt(c)).map((c) => c.code)), "todo") : finish(list.map((c) => c.code)))}>
+                  <div>
+                    <h2 id={`term-${term}`} className="text-lg font-semibold">{tr(`السنة ${YEARS[y - 1]}، ${s === 1 ? "الترم الأول" : "الترم التاني"}`, `Year ${y}, term ${s}`)}</h2>
+                    <p className="text-sm text-muted">{tr(`${passed} من ${list.length} خلصت`, `${passed} of ${list.length} passed`)}</p>
+                  </div>
+                  <button type="button" className="btn btn-quiet shrink-0" onClick={() => setState(all ? setStatus(new Set(list.filter((c) => !isExempt(c)).map((c) => c.code)), "todo") : finish(list.map((c) => c.code)))}>
                     {all ? tr("شيل الكل", "Untick all") : tr("علّم الكل", "Tick all")}
                   </button>
                 </div>
@@ -373,13 +393,21 @@ export function Onboarding({ state }: { state: PlannerState }) {
       hint: fresh ? placed ? tr("مستواك في الإنجليزي متحدد لوحده. علّم على باقي المواد اللي هتسجّلها معاه.", "Your English level is already chosen. Tick the other courses you are taking with it.") : tr("دي المواد اللي تقدر تسجّلها وإنت لسه بادئ. علّم على اللي هتسجّله.", "These are open to you as a new student. Tick the ones you are taking.") : tr(`دي المواد المفتوحة ليك في ${term}. لو مش مسجّل حاجة، كمّل عادي.`, `These are open to you in ${term}. If you are not registered, carry on.`),
       body: (
         <>
-          <p aria-live="polite" className={clsx("mb-3 text-sm font-medium", registered.length ? "text-brand" : "text-muted")}>
-            {registered.length ? `${count(registered.length, "course")} · ${count(taking, "hour")}` : tr("لسه ماخترتش حاجة", "Nothing chosen yet")}
+          <p aria-live="polite" className={clsx("mb-3 text-sm font-medium", taking ? "text-brand" : "text-muted")}>
+            {taking ? <>{count(registered.length + sitting.length, "course")} · {count(taking, "hour")}<DeferredHours courses={courses} term={now} /></> : tr("لسه ماخترتش حاجة", "Nothing chosen yet")}
           </p>
           {taking > most && (
             <p role="alert" className="mb-3 rounded-xl bg-warn-soft px-3.5 py-3 text-sm text-warn-text">
               {tr(`ده أكتر من حد الجامعة، ${count(most, "hour")}. الزيادة مسموحة في ترم التخرّج بس، وبموافقة.`, `This is over the university's limit of ${count(most, "hour")}. More is only allowed in your graduating term, with approval.`)}
             </p>
+          )}
+          {sitting.length > 0 && (
+            <section className="mb-6">
+              <h2 className="mb-2.5 text-lg font-semibold">{tr("مؤجّلة وهتدخلها الترم ده", "Deferred, with the final this term")}</h2>
+              <div className="grid gap-2 md:grid-cols-2">
+                {sitting.map((c) => <Row key={c.code} course={c} on locked text={tr("محسوبة من ساعات الترم", "Counted in this term's hours")} onChange={() => {}} />)}
+              </div>
+            </section>
           )}
           {!open.length && <Empty />}
           <div className="space-y-6">
@@ -470,7 +498,7 @@ export function Onboarding({ state }: { state: PlannerState }) {
             {unnamed.length > 0 ? <span className="text-warn-text">{tr("حدّد مادتك الاختيارية الأول", "Choose your elective first")}</span> : number >= 3 && !fresh && tr(`${hours.done} من ${hours.total} ساعة خلصت`, `${hours.done} of ${hours.total} hours done`)}
           </p>
           <button type="button" className="btn btn-quiet" onClick={() => go(-1)}>{tr("رجوع", "Back")}</button>
-          <button type="button" className="btn btn-main" disabled={unnamed.length > 0 || (step === "faculty" && !settings.major) || (step === "level" && !level) || (step === "english" && !place.english)} onClick={() => go(1)}>
+          <button type="button" className="btn btn-main" disabled={unnamed.length > 0 || (step === "faculty" && !settings.major) || (step === "level" && (!level || (level !== FIRST_TERM && place.own === undefined))) || (step === "english" && !place.english)} onClick={() => go(1)}>
             {step === "taste" ? tr("جهّز خطتي", "Prepare my plan") : tr("اللي بعده", "Next")}
           </button>
         </div>

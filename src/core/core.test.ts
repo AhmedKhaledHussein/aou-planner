@@ -172,11 +172,25 @@ describe("planner", () => {
     const deferred = (finalTerm: number) => freshCourses().map((c) => (c.code === "GT101" ? { ...c, status: "deferred" as const, finalTerm } : c));
     const summer = termsWithExams(plan(deferred(SPRING_27 + 1)), deferred(SPRING_27 + 1));
     expect(summer.map((t) => t.term).slice(0, 3)).toEqual([SPRING_27, SPRING_27 + 1, SPRING_27 + 2]);
-    expect(summer[1]).toMatchObject({ courses: [], hours: 0, exams: [{ code: "GT101" }] });
+    expect(summer[1]).toMatchObject({ courses: [], hours: 3, exams: [{ code: "GT101" }] });
     const regular = termsWithExams(plan(deferred(SPRING_27)), deferred(SPRING_27));
     expect(regular[0].exams.map((c) => c.code)).toEqual(["GT101"]);
     expect(regular[0].courses.length).toBeGreaterThan(0);
     expect(regular.slice(1).every((t) => !t.exams.length)).toBe(true);
+  });
+
+  it("counts a deferred course in the hours of its exam term, and leaves that much less room", () => {
+    const deferred = withDone(["EL111"]).map((c) => (c.code === "TM112" ? { ...c, status: "deferred" as const, finalTerm: SPRING_27 } : c));
+    for (const mode of ["fast", "balanced", "gpa"] as Mode[]) {
+      const p = buildPlan(withMode({ ...freshState(), courses: deferred }, mode, NOW), NOW);
+      const own = (t: (typeof p.terms)[number]) => t.courses.reduce((n, c) => n + c.course.hours, 0);
+      expect(p.terms[0]).toMatchObject({ term: SPRING_27, hours: own(p.terms[0]) + 8 });
+      for (const t of p.terms) expect(t.hours).toBeLessThanOrEqual(t.capacity);
+      expect(p.terms.slice(1).every((t) => t.hours === own(t))).toBe(true);
+    }
+    // Registered now, with the final of an earlier course in the same term.
+    const now = deferred.map((c) => (c.code === "TM112" ? { ...c, finalTerm: SPRING_27 - 1 } : c.code === "MT131" ? { ...c, status: "registered" as const } : c));
+    expect(plan(now).terms[0]).toMatchObject({ registered: true, hours: 12 });
   });
 
   it("has nothing to plan after the last course", () => {

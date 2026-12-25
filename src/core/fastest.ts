@@ -1,4 +1,4 @@
-import { buildPlan, examTerm, missingPrereqs, OPENS_AT, opensNext, type Plan, type PlanInput } from "./planner";
+import { buildPlan, examHours, examTerm, missingPrereqs, OPENS_AT, opensNext, type Plan, type PlanInput } from "./planner";
 import { isLadder } from "./english";
 import { belowMinimum, hourLimits } from "./limits";
 import { choices } from "./prereqs";
@@ -31,6 +31,7 @@ export interface Suggestion {
 export interface Recommendation {
   term: TermIndex;
   courses: Suggestion[];
+  /** With the deferred courses examined in that term. */
   hours: number;
   capacity: number;
   finish: TermIndex;
@@ -71,7 +72,7 @@ class Search {
   private readonly packs = new Map<string, boolean>();
   private steps = 0;
 
-  constructor(private readonly courses: Course[], private readonly capacity: (t: number) => number, private readonly summer: (t: number) => boolean, private readonly release: number[], exams: Map<string, number>) {
+  constructor(private readonly courses: Course[], private readonly capacity: (t: number) => number, /** Terms in which a course bigger than the room left cannot be taken even alone. */ private readonly strict: (t: number) => boolean, private readonly release: number[], exams: Map<string, number>) {
     const index = new Map(courses.map((c, i) => [c.code, i]));
     this.all = 2 ** courses.length - 1;
     this.pre = courses.map((c) => c.prereqs.reduce((m, p) => (index.has(p) && !opensNext(courses[index.get(p)!]) ? m | (1 << index.get(p)!) : m), 0));
@@ -182,15 +183,15 @@ class Search {
       }
       return false;
     };
-    const alone = () => !this.summer(t) && this.sizes.some((size, k) => size > cap && counts[k] > 0 && this.pack(counts.map((c, i) => (i === k ? c - 1 : c)), t + 1, end));
+    const alone = () => !this.strict(t) && this.sizes.some((size, k) => size > cap && counts[k] > 0 && this.pack(counts.map((c, i) => (i === k ? c - 1 : c)), t + 1, end));
     const fits = fill(0, cap, counts) || alone();
     this.packs.set(key, fits);
     return fits;
   }
 
-  /** Hours a term can hold. A course bigger than the limit may still be taken alone, outside summer. */
+  /** Hours a term can hold. A course bigger than the limit may still be taken alone, outside summer and with no deferred final. */
   private slot(t: number, size: number) {
-    const biggest = this.summer(t) ? 0 : Math.max(size, ...this.sizes.filter((s) => s > this.capacity(t)));
+    const biggest = this.strict(t) ? 0 : Math.max(size, ...this.sizes.filter((s) => s > this.capacity(t)));
     return size === 1 ? Math.max(this.capacity(t), biggest) : Math.max(this.capacity(t), biggest >= size && size > this.capacity(t) ? size : 0);
   }
 
@@ -213,7 +214,7 @@ class Search {
       if (!(must & (1 << i))) walk(k + 1, set, room, [...skipped, i]);
     };
     walk(0, 0, cap, []);
-    if (!this.summer(t)) {
+    if (!this.strict(t)) {
       for (const i of open) if (this.courses[i].hours > cap && !(must & ~(1 << i))) sets.push(1 << i);
     }
     return sets.filter(Boolean).map((set) => ({ set, rank: this.rank(set) })).sort((a, b) => compare(b.rank, a.rank)).map((s) => s.set);
@@ -320,7 +321,8 @@ export function recommend(state: Omit<PlanInput, "pins">, now: Date, waits = tru
   const terms: TermIndex[] = [quick.start];
   while (terms.length < 60) terms.push(nextTerm(terms.at(-1)!, settings.includeSummer));
   const limitOf = hourLimits(settings, quick.start, state.low ?? belowMinimum(state.courses));
-  const capacity = (t: number) => limitOf(terms[t]);
+  const held = (term: TermIndex) => examHours(state.courses, term);
+  const capacity = (t: number) => Math.max(0, limitOf(terms[t]) - held(terms[t]));
   const known = terms.indexOf(quick.terms.findLast((t) => !t.registered && t.courses.length)!.term) + 1;
   /** First term after the deferred finals a course depends on. */
   const release = left.map((c) => {
@@ -339,14 +341,14 @@ export function recommend(state: Omit<PlanInput, "pins">, now: Date, waits = tru
     const { term, codes } = schedule[0];
     return {
       term, courses, proven, schedule,
-      hours: courses.reduce((s, c) => s + c.course.hours, 0),
+      hours: courses.reduce((s, c) => s + c.course.hours, held(term)),
       capacity: limitOf(term),
       finish: Math.max(schedule.at(-1)!.term, ...exams.values()),
       waiting: open.filter((c) => !codes.includes(c.code)),
     };
   };
 
-  const search = left.length <= MAX_COURSES ? new Search(settled, capacity, (t) => isSummer(terms[t]), release, sat) : null;
+  const search = left.length <= MAX_COURSES ? new Search(settled, capacity, (t) => isSummer(terms[t]) || held(terms[t]) > 0, release, sat) : null;
   const best = search?.solve(known);
   if (!search || !best) {
     const schedule = quick.terms.filter((t) => !t.registered && t.courses.length).map((t) => ({ term: t.term, codes: t.courses.map((c) => c.course.code) }));

@@ -2,7 +2,7 @@
 
 import { clsx } from "clsx";
 import { courseName, shortCode } from "@/core/catalog";
-import { examTerm } from "@/core/planner";
+import { examHours, examTerm } from "@/core/planner";
 import { setGrade } from "@/core/store";
 import { termLabel } from "@/core/terms";
 import type { Course } from "@/core/types";
@@ -16,7 +16,7 @@ const deferredIn = (courses: Course[]) => courses.filter((c) => c.status === "de
 
 /** Deferred finals, each waiting for its grade. */
 export function DeferredFinals({ courses }: { courses: Course[] }) {
-  const { lang, tr } = useLang();
+  const { lang, tr, count } = useLang();
   const open = useOpenCourse();
   const deferred = deferredIn(courses);
   if (!deferred.length) return null;
@@ -29,7 +29,7 @@ export function DeferredFinals({ courses }: { courses: Course[] }) {
             <button type="button" onClick={() => open(c.code)} className="min-w-0 flex-1 text-start">
               <b className="text-sm font-semibold">{shortCode(c.code, lang)}</b>
               <span className="mt-1 block text-sm leading-snug">{courseName(c, lang)}</span>
-              <span className="block text-xs text-warn-text">{tr("الامتحان في", "Exam in")} {termLabel(examTerm(c)!, lang)}</span>
+              <span className="block text-xs text-warn-text">{count(c.hours, "hour")} · {tr("الامتحان في", "Exam in")} {termLabel(examTerm(c)!, lang)}</span>
             </button>
             <GradeInput label={`${tr("درجة", "Grade for")} ${courseName(c, lang)}`} onCommit={(g) => g && setGrade(c.code, g)} />
           </li>
@@ -37,6 +37,13 @@ export function DeferredFinals({ courses }: { courses: Course[] }) {
       </ul>
     </section>
   );
+}
+
+/** How much of a term's hours belongs to deferred finals, to follow the total. */
+export function DeferredHours({ courses, term }: { courses: Course[]; term: number }) {
+  const { tr, count } = useLang();
+  const hours = examHours(courses, term);
+  return hours > 0 && <span className="text-warn-text"> · {tr(`منهم ${count(hours, "hour")} لفاينل مؤجّل`, `including ${count(hours, "hour")} with a deferred final`)}</span>;
 }
 
 /** The same in one line, for the plan and its printed sheet. */

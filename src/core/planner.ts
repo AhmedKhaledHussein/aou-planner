@@ -15,6 +15,7 @@ export interface PlannedTerm {
   term: TermIndex;
   registered: boolean;
   courses: PlannedCourse[];
+  /** Deferred courses examined in this term are counted too. */
   hours: number;
   capacity: number;
 }
@@ -41,6 +42,10 @@ export const opensNext = (c: Course) =>
 
 /** The term a deferred final is sat in. The course counts as passed from the term after. */
 export const examTerm = (c: Course): TermIndex | null => (c.status === "deferred" ? (c.finalTerm ?? 0) : null);
+
+/** Hours of the courses whose deferred final is in a term. They are part of that term's load, and leave less room for others. */
+export const examHours = (courses: Course[], term: TermIndex) =>
+  courses.reduce((sum, c) => (examTerm(c) === term ? sum + c.hours : sum), 0);
 
 /**
  * A prerequisite counts as met when it is finished, or failed with a mark that opens the next courses, or when it is not one of the
@@ -182,7 +187,7 @@ export function withMode<S extends PlanInput>(state: S, mode: Mode, now: Date): 
 export function termsWithExams(plan: Plan, courses: Course[]): (PlannedTerm & { exams: Course[] })[] {
   const deferred = courses.filter((c) => c.status === "deferred");
   const empty = [...new Set(deferred.map((c) => examTerm(c)!))].filter((term) => !plan.terms.some((t) => t.term === term));
-  return [...plan.terms, ...empty.map((term) => ({ term, registered: false, courses: [], hours: 0, capacity: 0 }))]
+  return [...plan.terms, ...empty.map((term) => ({ term, registered: false, courses: [], hours: examHours(courses, term), capacity: 0 }))]
     .sort((a, b) => a.term - b.term)
     .map((t) => ({ ...t, exams: deferred.filter((c) => examTerm(c) === t.term) }));
 }
@@ -233,7 +238,7 @@ function schedule(state: PlanInput, now: Date, pick: Picker, hurry: Hurry, maxHa
       courses: registered.map((course) => ({
         course, pinned: false, missing: missingPrereqs(course, courses, finished),
       })),
-      hours: registered.reduce((s, c) => s + c.hours, 0),
+      hours: registered.reduce((s, c) => s + c.hours, examHours(courses, registeredTerm)),
       capacity: officialLimit(registeredTerm, low),
     });
     registered.forEach((c) => finished.add(c.code));
@@ -250,7 +255,8 @@ function schedule(state: PlanInput, now: Date, pick: Picker, hurry: Hurry, maxHa
   const limitOf = hourLimits(settings, start, low);
   // The bound only matters for pins set absurdly far away.
   for (let term = start, i = 0; left.length && i < 90; term = nextTerm(term, includeSummer), i++) {
-    const capacity = limitOf(term);
+    const held = examHours(courses, term);
+    const capacity = Math.max(0, limitOf(term) - held);
     deferred.forEach((c) => examTerm(c)! < term && finished.add(c.code));
     const picked: PlannedCourse[] = left
       .filter((c) => pinOf(c) === term)
@@ -276,16 +282,16 @@ function schedule(state: PlanInput, now: Date, pick: Picker, hurry: Hurry, maxHa
     // Courses fixed to this term may have left no room for the next English level, but it cannot wait.
     const level = ready.find((c) => isLadder(c) && c.hours <= capacity);
     if (level && !picked.some((p) => p.course === level)) add(level);
-    // A single course can be bigger than the limit.
+    // A single course can be bigger than the limit, but not on top of a deferred one.
     if (!picked.length && ready.length) {
-      const fits = ready.find((c) => c.hours <= capacity) ?? (isSummer(term) ? undefined : ready[0]);
+      const fits = ready.find((c) => c.hours <= capacity) ?? (isSummer(term) || held ? undefined : ready[0]);
       if (fits) add(fits);
     }
 
     const pinsAhead = left.some((c) => (pinOf(c) ?? -1) > term);
     const examsAhead = deferred.some((c) => examTerm(c)! >= term);
     if (!picked.length && !ready.length && !pinsAhead && !examsAhead) break;
-    if (picked.length || !isSummer(term)) terms.push({ term, registered: false, courses: picked, hours, capacity });
+    if (picked.length || !isSummer(term)) terms.push({ term, registered: false, courses: picked, hours: hours + held, capacity: limitOf(term) });
 
     const codes = new Set(picked.map((p) => p.course.code));
     codes.forEach((c) => finished.add(c));
@@ -315,7 +321,7 @@ function absorbTail(terms: PlannedTerm[], courses: Course[], maxHard: number) {
       const list = load(t);
       return (
         !t.registered &&
-        list.reduce((s, c) => s + c.hours, 0) + course.hours <= t.capacity &&
+        (extra.get(t) ?? []).reduce((s, c) => s + c.course.hours, t.hours) + course.hours <= t.capacity &&
         !(isHard(course) && list.filter(isHard).length >= maxHard) &&
         course.prereqs.every((p) => {
           const known = choices(p).flatMap((code) => byCode.get(code) ?? []);
