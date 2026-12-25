@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { courseName, shortCode } from "@/core/catalog";
 import { contentOf } from "@/core/content";
 import { isOpenSlot, slotOf } from "@/core/electives";
-import { formatGrade, parseGrade } from "@/core/grades";
+import { failsOf, formatGrade, parseGrade, withFails } from "@/core/grades";
 import { asksFor, choices, swap } from "@/core/prereqs";
 import { metAfter, missingPrereqs, OPENS_AT, unlocks } from "@/core/planner";
 import { currentTerm, deleteCourse, pinCourse, planOf, saveCourse, withGrade } from "@/core/store";
@@ -16,6 +16,7 @@ import { MarkLetter, Segmented } from "./controls";
 import { DIFFICULTY, STATUS } from "./labels";
 import { notify } from "./notify";
 import { useLang } from "./prefs";
+import { Failures } from "./Failures";
 import { IfFailed } from "./IfFailed";
 import { ElectivePicker } from "./ElectivePicker";
 import { CloseIcon } from "./icons";
@@ -45,6 +46,8 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
   const ref = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState<Course>(course ?? BLANK);
   const [grade, setGradeText] = useState(course?.status === "registered" ? "" : formatGrade(course?.grade));
+  /** Null until the student says otherwise, so it can follow the status. */
+  const [fails, setFails] = useState<number | null>(null);
   const [term, setTerm] = useState(course && state.pins[course.code] !== undefined ? String(state.pins[course.code]) : "");
   const [error, setError] = useState("");
   const content = course && contentOf(course.code);
@@ -54,12 +57,12 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
     ref.current?.showModal();
   }, []);
 
-  const [before] = useState(() => JSON.stringify([draft, grade, term]));
+  const [before] = useState(() => JSON.stringify([draft, grade, term, fails]));
   const warned = useRef(false);
 
   /** Every way out except Cancel stops once if there are changes to lose. */
   const close = () => {
-    if (!warned.current && JSON.stringify([draft, grade, term]) !== before) {
+    if (!warned.current && JSON.stringify([draft, grade, term, fails]) !== before) {
       warned.current = true;
       setTab("mine");
       setError(tr("لسه ماحفظتش التعديلات. دوس احفظ، أو إلغاء عشان تقفل من غيرها.", "Your changes are not saved. Press Save, or Cancel to close without them."));
@@ -131,6 +134,10 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
   ])].sort((a, b) => a - b);
   const exam = draft.finalTerm ?? nextExam;
 
+  // Failing what was registered is one more failure than before.
+  const retaken = draft.status === "failed" && (course?.status === "registered" || course?.status === "deferred");
+  const failed = fails ?? (course ? failsOf(course) : 0) + (retaken ? 1 : 0);
+
   const save = () => {
     const code = draft.code.trim();
     if (!code) return setError(tr("اكتب رمز المادة.", "Enter a course code."));
@@ -150,6 +157,7 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
       // Retaking or dropping a failed course does not erase the failure.
       next = withGrade(next, undefined);
     }
+    next = withFails(next, failed);
     if (next.status === "deferred") next = { ...next, finalTerm: exam };
     else delete next.finalTerm;
     const undo = saveCourse(course?.code ?? null, next);
@@ -315,6 +323,20 @@ function CourseDialog({ state, course, onClose }: { state: PlannerState; course?
                 </span>
               )}
             </label>
+          )}
+          {draft.status !== "todo" && !(isExempt(draft) && draft.status === "done") && (
+            <div>
+              <Failures course={withFails(draft, failed)} onChange={(n) => {
+                setFails(n);
+                warned.current = false;
+                setError("");
+              }} />
+              {(failed > 0 || draft.status === "failed") && !isExtra(draft) && (
+                <p className="mt-1.5 text-xs leading-relaxed text-muted">{draft.status === "done"
+                  ? tr("مش بتأثر على معدلك. درجة النجاح بس هي اللي محسوبة.", "This does not change your GPA. Only the passing grade counts.")
+                  : tr("السقوط محسوب في معدلك مرة واحدة لحد ما تنجح، وساعتها درجة النجاح بتاخد مكانه.", "The failure counts once in your GPA until you pass. The passing grade then replaces it.")}</p>
+              )}
+            </div>
           )}
           {draft.status === "deferred" && (
             <label className="block">

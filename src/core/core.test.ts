@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { freshCourses, V1_DEFAULT_DONE } from "./catalog";
 import { placeInEnglish } from "./english";
 import { recommend } from "./fastest";
-import { classify, gpa, letterFor, neededFor, parseGrade, projectGpa } from "./grades";
+import { classify, failsOf, gpa, letterFor, neededFor, parseGrade, projectGpa, withFails } from "./grades";
 import { buildPlan, missingPrereqs, outcomeOf, termsWithExams, withMode, type Plan } from "./planner";
 import { choices } from "./prereqs";
 import { DEFAULT_SETTINGS, freshState, fromV1, KEY, load, parseBackup } from "./storage";
@@ -285,6 +285,27 @@ describe("grades", () => {
     expect(passed.status).toBe("done");
     expect(gpa([other, passed])).toEqual(gpa([other, { ...graded(8, "B"), grade: mark("75") }]));
     expect(gpa([other, passed])).toMatchObject({ cgpa: 3.33, hours: 12 });
+  });
+
+  it("remembers how often a course was failed, without counting it twice", () => {
+    const F = { letter: "F" as const };
+    const other = graded(4, "A");
+    const once = withGrade({ ...graded(8, "A"), status: "registered", grade: undefined }, F);
+    expect([failsOf(once), once.fails]).toEqual([1, undefined]);
+    expect(failsOf(withGrade(once, parseGrade("40")!))).toBe(1); // only the mark is corrected
+    const twice = withGrade({ ...once, status: "registered" }, F);
+    expect(failsOf(twice)).toBe(2);
+    expect(gpa([other, twice])).toEqual(gpa([other, once]));
+    const passed = withGrade({ ...twice, status: "deferred" }, { letter: "B" });
+    expect(passed).toMatchObject({ status: "done", fails: 2 });
+    expect(gpa([other, passed])).toEqual(gpa([other, graded(8, "B")]));
+    expect(withFails(passed, 0)).not.toHaveProperty("fails");
+    // Told afterwards, for a course under way: the failure stands until it is passed.
+    const now = { ...graded(8, "A", "registered"), grade: undefined };
+    expect(gpa([other, withFails(now, 3)])).toMatchObject({ cgpa: 1.33, hours: 12 });
+    expect(withFails(withFails(now, 3), 0).grade).toBeUndefined();
+    expect(failsOf(withFails(once, 0))).toBe(1);
+    expect(failsOf(withFails({ ...twice, status: "todo" }, 2))).toBe(0);
   });
 
   it("replaces a failure when projecting its retake", () => {

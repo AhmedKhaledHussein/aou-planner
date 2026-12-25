@@ -11,6 +11,7 @@ import { setGrade, updateSettings } from "@/core/store";
 import type { Course, Letter } from "@/core/types";
 import { DifficultyBadge, StatusBadge } from "@/ui/bits";
 import { GradeInput, Segmented } from "@/ui/controls";
+import { FailedBefore } from "@/ui/Failures";
 import { NoGrade } from "@/ui/EnglishLevel";
 import { useOpenCourse } from "@/ui/CourseDialog";
 import { CLASS, STATUS } from "@/ui/labels";
@@ -154,6 +155,7 @@ export default function CoursesPage() {
                             ? <span className="text-bad">{tr("محتاجة", "Needs")} {list(waiting.map((w) => shortCode(w, lang)))}</span>
                             : <span className={c.status === "done" ? "text-ok-text" : c.status === "failed" ? "text-bad" : c.status === "deferred" ? "text-warn-text" : "text-brand"}>{c.status === "todo" ? tr("تقدر تسجّلها", "Ready to register") : tr(...STATUS[c.status])}</span>}
                         </span>
+                        <FailedBefore course={c} className="mt-0.5 block text-xs text-bad sm:mt-1.5" />
                         <span className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted max-sm:hidden">
                           <StatusBadge status={c.status} />
                           <span className="flex items-center gap-1"><ClockIcon className="size-3" aria-hidden />{count(c.hours, "hour")}</span>

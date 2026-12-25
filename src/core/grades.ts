@@ -68,6 +68,24 @@ export function formatGrade(grade?: Grade): string {
   return grade.numeric === undefined ? grade.letter : String(grade.numeric);
 }
 
+/** How many times a course was failed, the failure that still stands included. */
+export const failsOf = (c: Pick<Course, "fails" | "grade">) => Math.max(c.fails ?? 0, c.grade?.letter === "F" ? 1 : 0);
+
+/**
+ * Sets how many times a course was failed. Until it is passed the last failure stands, so the F stays with it.
+ * Once passed, the earlier attempts are only remembered: the passing grade replaces them in the GPA.
+ */
+export function withFails(course: Course, times: number): Course {
+  const next = { ...course };
+  delete next.fails;
+  const n = course.status === "todo" ? 0 : Math.max(times, course.status === "failed" ? 1 : 0);
+  if (course.status !== "done") {
+    if (n && next.grade?.letter !== "F") next.grade = { letter: "F" };
+    if (!n && next.grade?.letter === "F") delete next.grade;
+  }
+  return n > failsOf(next) ? { ...next, fails: n } : next;
+}
+
 export interface GpaSummary {
   /** Null until there is at least one grade: "no grades" is not a GPA of zero. */
   cgpa: number | null;

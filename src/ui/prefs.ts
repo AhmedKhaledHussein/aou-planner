@@ -73,6 +73,7 @@ const FORMS = {
   hour: { ar: ["ساعة واحدة", "ساعتين", "ساعات", "ساعة"], en: ["hour", "hours"] },
   term: { ar: ["ترم واحد", "ترمين", "ترمات", "ترم"], en: ["term", "terms"] },
   course: { ar: ["مادة واحدة", "مادتين", "مواد", "مادة"], en: ["course", "courses"] },
+  time: { ar: ["مرة", "مرتين", "مرات", "مرة"], en: ["time", "times"] },
 };
 
 export function useLang() {

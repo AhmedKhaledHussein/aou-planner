@@ -8,7 +8,7 @@ import type { Course, Grade, Major, PlannerState } from "./types";
  * Courses that still match the study plan are sent as code, status and grade only.
  */
 
-type Short = [code: string, status: Course["status"], grade?: number | string | null, finalTerm?: number];
+type Short = [code: string, status: Course["status"], grade?: number | string | null, finalTerm?: number | null, fails?: number];
 
 const official = (major?: Major) => new Map([...EXTRA, ...freshCourses(major)].map((c) => [c.code, c]));
 /** Everything the student did not change about a course, for comparing it with the study plan. */
@@ -18,16 +18,17 @@ function shorten(c: Course, known?: Course): Short | Course {
   const { grade } = c;
   if (!known || shape(known) !== shape(c) || (grade?.numeric !== undefined && letterFor(grade.numeric) !== grade.letter)) return c;
   const short: Short = [c.code, c.status];
-  if (grade || c.finalTerm !== undefined) short.push(grade ? (grade.numeric ?? grade.letter) : null);
-  if (c.finalTerm !== undefined) short.push(c.finalTerm);
+  if (grade || c.finalTerm !== undefined || c.fails) short.push(grade ? (grade.numeric ?? grade.letter) : null);
+  if (c.finalTerm !== undefined || c.fails) short.push(c.finalTerm ?? null);
+  if (c.fails) short.push(c.fails);
   return short;
 }
 
 function lengthen(c: Short | Course, plan: Map<string, Course>) {
   if (!Array.isArray(c)) return c;
-  const [code, status, mark, finalTerm] = c;
+  const [code, status, mark, finalTerm, fails] = c;
   const grade = typeof mark === "number" ? { numeric: mark, letter: letterFor(mark) } : mark ? { letter: mark as Grade["letter"] } : undefined;
-  return { ...plan.get(code), code, status, ...(grade && { grade }), ...(finalTerm !== undefined && { finalTerm }) };
+  return { ...plan.get(code), code, status, ...(grade && { grade }), ...(typeof finalTerm === "number" && { finalTerm }), ...(fails && { fails }) };
 }
 
 const through = async (bytes: Uint8Array<ArrayBuffer>, stream: CompressionStream | DecompressionStream) =>
