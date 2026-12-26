@@ -8,11 +8,11 @@ import { isExempt, isExtra } from "@/core/english";
 import { classify, gpa, hoursBy, neededFor, projectGpa } from "@/core/grades";
 import { missingPrereqs } from "@/core/planner";
 import { setGrade, updateSettings } from "@/core/store";
-import type { Course, Letter } from "@/core/types";
+import type { Course, Grade } from "@/core/types";
 import { DifficultyBadge, StatusBadge } from "@/ui/bits";
 import { GradeInput, Segmented } from "@/ui/controls";
 import { FailedBefore } from "@/ui/Failures";
-import { Forecast, GuessSelect, NO_GUESSES, savedGuesses, saveGuesses, type Guesses } from "@/ui/Forecast";
+import { Forecast, GuessInput, lettersOf, NO_GUESSES, savedGuesses, saveGuesses, type Guesses } from "@/ui/Forecast";
 import { NoGrade } from "@/ui/EnglishLevel";
 import { useOpenCourse } from "@/ui/CourseDialog";
 import { CLASS, STATUS } from "@/ui/labels";
@@ -41,15 +41,15 @@ export default function CoursesPage() {
     setGuesses(next);
     saveGuesses(next);
   };
-  const guess = (code: string, l: Letter | undefined) => {
+  const guess = (code: string, g: Grade | undefined) => {
     const rest = { ...expected };
     delete rest[code];
-    update({ ...guesses, expected: l ? { ...rest, [code]: l } : rest });
+    update({ ...guesses, expected: g ? { ...rest, [code]: g } : rest });
   };
 
   const grades = gpa(courses);
   const guessed = courses.some((c) => c.status !== "done" && expected[c.code]);
-  const projected = projectGpa(courses, expected);
+  const projected = projectGpa(courses, lettersOf(expected));
   const target = neededFor(courses, settings.targetGpa);
 
   const q = digits(query.trim().toLowerCase());
@@ -163,12 +163,12 @@ export default function CoursesPage() {
                         <span className="min-w-0 text-xs text-muted max-sm:hidden">
                           {locked ? (
                             <span className="flex items-center gap-1.5 text-bad"><LockIcon className="size-3.5 shrink-0" aria-hidden />{tr("محتاجة", "Needs")} {list(waiting.map((w) => shortCode(w, lang)))}</span>
-                          ) : isExtra(c) && c.status !== "todo" ? tr(...STATUS[c.status]) : c.status === "done" ? tr("الدرجة", "Grade") : c.status === "registered" || c.status === "deferred" ? tr("تقدير متوقع", "Expected grade") : <span className="text-brand">{tr("تقدر تسجّلها", "Ready to register")}</span>}
+                          ) : isExtra(c) && c.status !== "todo" ? tr(...STATUS[c.status]) : c.status === "done" ? tr("الدرجة", "Grade") : c.status === "registered" || c.status === "deferred" ? tr("درجة متوقعة", "Expected grade") : <span className="text-brand">{tr("تقدر تسجّلها", "Ready to register")}</span>}
                         </span>
                         {isExtra(c) || isExempt(c) ? <NoGrade course={c} /> : c.status === "done" ? (
                           <GradeInput grade={c.grade} label={`${tr("درجة", "Grade for")} ${name}`} onCommit={(grade) => setGrade(c.code, grade)} />
                         ) : (
-                          <GuessSelect course={c} value={expected[c.code]} onChange={(l) => guess(c.code, l)} className="w-24! sm:w-28!" />
+                          <GuessInput course={c} value={expected[c.code]} onChange={(g) => guess(c.code, g)} />
                         )}
                       </div>
                     </li>

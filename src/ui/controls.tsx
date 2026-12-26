@@ -1,7 +1,7 @@
 "use client";
 
 import { clsx } from "clsx";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { formatGrade, parseGrade } from "@/core/grades";
 import type { Grade, Letter } from "@/core/types";
 import { TONES, type Tone } from "./bits";
@@ -67,30 +67,42 @@ export function MarkLetter({ text }: { text: string }) {
 }
 
 /** Takes a mark or a letter, and saves on Enter or when the field is left. */
-export function GradeInput({ grade, label, onCommit }: {
+export function GradeInput({ grade, label, guess, passing, placeholder, className = "w-24 sm:w-28", onCommit }: {
   grade?: Grade;
   label: string;
+  /** For a grade that is only expected. It looks the part, and is taken as soon as the typing stops. */
+  guess?: boolean;
+  /** Refuses an F. */
+  passing?: boolean;
+  placeholder?: string;
+  className?: string;
   onCommit: (grade: Grade | undefined) => void;
 }) {
   const { tr } = useLang();
   const saved = formatGrade(grade);
   const [draft, setDraft] = useState({ from: saved, text: saved });
   const text = draft.from === saved ? draft.text : saved;
-  const invalid = text.trim() !== "" && !parseGrade(text);
+  const parsed = parseGrade(text);
+  const invalid = text.trim() !== "" && (!parsed || (!!passing && parsed.letter === "F"));
 
   const commit = () => {
     if (invalid || text.trim() === saved) return;
-    onCommit(text.trim() ? parseGrade(text)! : undefined);
+    onCommit(parsed ?? undefined);
   };
+  useEffect(() => {
+    if (!guess) return;
+    const timer = setTimeout(commit, 700);
+    return () => clearTimeout(timer);
+  });
 
   return (
-    <span className="block w-24 shrink-0 sm:w-28">
+    <span className={clsx("block shrink-0", className)}>
       <span className="relative block">
       <input
-        className={clsx("field", parseGrade(text)?.numeric === undefined ? "text-center" : "pr-10!", invalid && "border-bad!")}
+        className={clsx("field", guess && "border-dashed!", parsed?.numeric === undefined ? "text-center" : "pr-10!", invalid && "border-bad!")}
         dir="ltr"
         autoComplete="off"
-        placeholder={tr("الدرجة", "Grade")}
+        placeholder={placeholder ?? (guess ? tr("متوقع", "Expect") : tr("الدرجة", "Grade"))}
         aria-label={label}
         aria-invalid={invalid}
         value={text}
@@ -102,7 +114,7 @@ export function GradeInput({ grade, label, onCommit }: {
       />
       <MarkLetter text={text} />
       </span>
-      {invalid && <span role="alert" className="mt-1 block text-center text-xs text-bad">{tr("0–100 أو B+‎", "0–100 or B+")}</span>}
+      {invalid && <span role="alert" className="mt-1 block text-center text-xs text-bad">{passing ? tr("50–100 أو B+‎", "50–100 or B+") : tr("0–100 أو B+‎", "0–100 or B+")}</span>}
     </span>
   );
 }
