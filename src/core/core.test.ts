@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { freshCourses, V1_DEFAULT_DONE } from "./catalog";
 import { placeInEnglish } from "./english";
 import { recommend } from "./fastest";
-import { classify, failsOf, gpa, letterFor, neededFor, parseGrade, projectGpa, withFails } from "./grades";
+import { classify, failsOf, forecast, gpa, letterFor, neededFor, parseGrade, projectGpa, withFails } from "./grades";
 import { buildPlan, missingPrereqs, outcomeOf, termsWithExams, withMode, type Plan } from "./planner";
 import { choices } from "./prereqs";
 import { DEFAULT_SETTINGS, freshState, fromV1, KEY, load, parseBackup } from "./storage";
@@ -306,6 +306,22 @@ describe("grades", () => {
     expect(withFails(withFails(now, 3), 0).grade).toBeUndefined();
     expect(failsOf(withFails(once, 0))).toBe(1);
     expect(failsOf(withFails({ ...twice, status: "todo" }, 2))).toBe(0);
+  });
+
+  it("forecasts the GPA after this term and at graduation", () => {
+    const c = (code: string, hours: number, status: Course["status"], letter?: "A" | "B" | "C" | "F"): Course => ({ ...graded(hours, letter ?? "A"), code, status, grade: letter && { letter } });
+    const all = [c("done", 8, "done", "B"), c("now", 4, "registered"), c("again", 4, "registered", "F"), c("later", 8, "todo")];
+    const term = ["now", "again"];
+    expect(gpa(all).cgpa).toBe(2);
+    expect(forecast(all, term, {}, null)).toEqual({ term: null, after: null, final: 3, best: 3.67 });
+    // The other failure still stands after the term until it has a guess too.
+    expect(forecast(all, term, { now: "A" }, null)).toMatchObject({ term: 4, after: 2.5 });
+    expect(forecast(all, term, { now: "A", again: "C" }, null)).toEqual({ term: 3, after: 3, final: 3, best: 3.33 });
+    expect(forecast(all, term, { now: "A", again: "C" }, "A").final).toBe(3.33);
+    // A guess for a later course changes graduation only, and one for a finished course nothing.
+    expect(forecast(all, term, { now: "A", again: "C", later: "C", done: "A" }, "A")).toMatchObject({ after: 3, final: 2.67 });
+    expect(forecast([c("a", 4, "todo")], [], {}, null)).toMatchObject({ final: null, best: 4 });
+    expect(forecast([c("a", 4, "todo")], [], {}, "B").final).toBe(3);
   });
 
   it("replaces a failure when projecting its retake", () => {

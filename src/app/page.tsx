@@ -120,7 +120,7 @@ export default function Home() {
             <h2 className="flex items-center gap-2 font-semibold"><CoursesIcon className="size-5 text-brand" aria-hidden />{now ? tr(`مواد ${termLabel(shown.term, lang)}`, `${termLabel(shown.term, lang)} courses`) : tr(`المقترح في ${termLabel(shown.term, lang)}`, `Recommended for ${termLabel(shown.term, lang)}`)}</h2>
             <span className="text-sm text-muted">{count(shown.courses.length, "course")} · {count(shown.hours, "hour")}<DeferredHours courses={courses} term={shown.term} /></span>
           </div>
-          {now && <p className="mb-3 text-sm text-muted">{tr("لما النتيجة تظهر اكتب الدرجة هنا، والخطة والمعدل هيتحدّثوا لوحدهم. ولو أجّلت فاينل، هننقله للترم اللي بعده.", "When results are out, enter each grade here and the plan and GPA update. A deferred final moves to the next term.")}</p>}
+          {now && <p className="mb-3 text-sm text-muted">{tr("لما النتيجة تظهر اكتب الدرجة هنا، والخطة والمعدل هيتحدّثوا لوحدهم. ولو أجّلت فاينل، هننقله للترم اللي بعده.", "When results are out, enter each grade here and the plan and GPA update. A deferred final moves to the next term.")} <Link href="/courses#forecast" className="font-medium text-brand underline underline-offset-4">{tr("توقّع معدلك بعد الترم ده", "Forecast your GPA after this term")}</Link></p>}
           <ul className="grid gap-3 sm:grid-cols-2">
             {shown.courses.map(({ course: c }, i) => {
               const opens = unlocks(c.code, courses).filter((u) => u.status !== "done");

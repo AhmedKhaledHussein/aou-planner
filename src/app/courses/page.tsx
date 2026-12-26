@@ -5,13 +5,14 @@ import { useState } from "react";
 import { courseName, shortCode } from "@/core/catalog";
 import { isOpenSlot } from "@/core/electives";
 import { isExempt, isExtra } from "@/core/english";
-import { classify, gpa, hoursBy, neededFor, projectGpa, SCALE } from "@/core/grades";
+import { classify, gpa, hoursBy, neededFor, projectGpa } from "@/core/grades";
 import { missingPrereqs } from "@/core/planner";
 import { setGrade, updateSettings } from "@/core/store";
 import type { Course, Letter } from "@/core/types";
 import { DifficultyBadge, StatusBadge } from "@/ui/bits";
 import { GradeInput, Segmented } from "@/ui/controls";
 import { FailedBefore } from "@/ui/Failures";
+import { Forecast, GuessSelect, NO_GUESSES, savedGuesses, saveGuesses, type Guesses } from "@/ui/Forecast";
 import { NoGrade } from "@/ui/EnglishLevel";
 import { useOpenCourse } from "@/ui/CourseDialog";
 import { CLASS, STATUS } from "@/ui/labels";
@@ -28,15 +29,26 @@ const groupOf = (c: Course) => (isExtra(c) ? 0 : c.year * 10 + c.semester);
 const digits = (s: string) => s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
 
 export default function CoursesPage() {
-  const { courses, settings } = usePlannerState();
+  const state = usePlannerState();
+  const { courses, settings } = state;
   const { lang, tr, count, list, letter } = useLang();
   const open = useOpenCourse();
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
-  const [expected, setExpected] = useState<Record<string, Letter>>({});
+  const [guesses, setGuesses] = useState(savedGuesses);
+  const { expected } = guesses;
+  const update = (next: Guesses) => {
+    setGuesses(next);
+    saveGuesses(next);
+  };
+  const guess = (code: string, l: Letter | undefined) => {
+    const rest = { ...expected };
+    delete rest[code];
+    update({ ...guesses, expected: l ? { ...rest, [code]: l } : rest });
+  };
 
   const grades = gpa(courses);
-  const guesses = courses.filter((c) => c.status !== "done" && expected[c.code]);
+  const guessed = courses.some((c) => c.status !== "done" && expected[c.code]);
   const projected = projectGpa(courses, expected);
   const target = neededFor(courses, settings.targetGpa);
 
@@ -55,7 +67,7 @@ export default function CoursesPage() {
         <button type="button" className="btn btn-main" onClick={() => open(null)}><PlusIcon className="size-4" aria-hidden />{tr("ضيف مادة", "Add course")}</button>
       </div>
     <div className="mt-5 space-y-5">
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid gap-3 md:grid-cols-2">
         <section className="panel rise p-4 sm:p-5" style={{ "--i": 0 } as React.CSSProperties}>
           <h2 className="text-sm font-semibold">{tr("المعدل التراكمي", "Cumulative GPA")}</h2>
           {grades.cgpa === null ? (
@@ -86,23 +98,9 @@ export default function CoursesPage() {
             {target.kind === "finished" && tr("مفيش مواد باقية تغيّر المعدل.", "There are no courses left to change your GPA.")}
           </p>
         </section>
-
-        <section aria-live="polite" className="panel rise p-4 sm:p-5" style={{ "--i": 2 } as React.CSSProperties}>
-          <h2 className="text-sm font-semibold">{tr("جرّب وشوف", "What if?")}</h2>
-          {guesses.length && projected !== null ? (
-            <>
-              <p className="mt-1 flex items-baseline gap-3">
-                <span className="text-4xl font-semibold tabular-nums"><CountUp value={projected} digits={2} /></span>
-                <span className="text-sm text-muted">{tr(...CLASS[classify(projected)])}</span>
-              </p>
-              <p className="mt-1 text-sm text-muted">{tr(`لو جبت التقديرات اللي اخترتها في ${count(guesses.length, "course")}.`, `If you get the grades you picked in ${count(guesses.length, "course")}.`)}</p>
-              <button type="button" className="btn btn-quiet mt-3" onClick={() => setExpected({})}>{tr("امسح التوقعات", "Clear")}</button>
-            </>
-          ) : (
-            <p className="mt-1 text-sm text-muted">{tr("اختار تقدير متوقع قدام أي مادة باقية وشوف معدلك هيبقى كام. مش هيتحفظ.", "Pick an expected grade beside any unfinished course to see what it does to your GPA. Nothing is saved.")}</p>
-          )}
-        </section>
       </div>
+
+      <Forecast state={state} guesses={guesses} onGuess={guess} onRest={(rest) => update({ ...guesses, rest })} onClear={() => update(NO_GUESSES)} />
 
       <div className="min-w-0">
         <div className="panel rise flex flex-col gap-2.5 p-3 sm:flex-row sm:gap-3 sm:p-4 sm:items-center">
@@ -170,19 +168,7 @@ export default function CoursesPage() {
                         {isExtra(c) || isExempt(c) ? <NoGrade course={c} /> : c.status === "done" ? (
                           <GradeInput grade={c.grade} label={`${tr("درجة", "Grade for")} ${name}`} onCommit={(grade) => setGrade(c.code, grade)} />
                         ) : (
-                          <select
-                            className={clsx("field w-24! shrink-0 sm:w-28! border-dashed! ps-2.5! pe-7!", !expected[c.code] && "text-muted!")}
-                            aria-label={`${tr("التقدير المتوقع في", "Expected grade for")} ${name}`}
-                            value={expected[c.code] ?? ""}
-                            onChange={(e) => setExpected((x) => {
-                              const rest = { ...x };
-                              delete rest[c.code];
-                              return e.target.value ? { ...rest, [c.code]: e.target.value as Letter } : rest;
-                            })}
-                          >
-                            <option value="">{tr("متوقع", "Expect")}</option>
-                            {SCALE.map((s) => <option key={s.letter} value={s.letter}>{letter(s.letter)}</option>)}
-                          </select>
+                          <GuessSelect course={c} value={expected[c.code]} onChange={(l) => guess(c.code, l)} className="w-24! sm:w-28!" />
                         )}
                       </div>
                     </li>
@@ -195,10 +181,10 @@ export default function CoursesPage() {
       </div>
     </div>
     {/* On small screens the result sits far above the course being tried, so it is repeated here. */}
-    {guesses.length > 0 && projected !== null && (
+    {guessed && projected !== null && (
       <div className="fixed inset-x-3 bottom-[calc(var(--dock-top)+8px)] z-10 mx-auto flex max-w-md items-center justify-between gap-4 rounded-2xl border border-line bg-surface px-4 py-2 shadow-lg shadow-ink/5 md:hidden">
         <p className="text-sm">{tr("المعدل المتوقع", "Projected GPA")} <b className="ms-1 text-lg tabular-nums">{projected.toFixed(2)}</b></p>
-        <button type="button" className="min-h-11 px-2 text-sm font-medium underline" onClick={() => setExpected({})}>{tr("امسح", "Clear")}</button>
+        <button type="button" className="min-h-11 px-2 text-sm font-medium underline" onClick={() => update(NO_GUESSES)}>{tr("امسح", "Clear")}</button>
       </div>
     )}
     </>
