@@ -6,6 +6,7 @@ import { placeInEnglish, type EnglishLevel } from "@/core/english";
 import { SCALE } from "@/core/grades";
 import { freshState } from "@/core/storage";
 import { setState } from "@/core/store";
+import { NO_GUESSES, saveGuesses } from "@/ui/Forecast";
 import { downloadBackup } from "@/ui/backup";
 import { TONES } from "@/ui/bits";
 import { notify } from "@/ui/notify";
@@ -33,6 +34,7 @@ export default function SettingsPage() {
 
   const reset = () => {
     forgetPlace();
+    saveGuesses(NO_GUESSES);
     const undo = setState(() => freshState());
     router.push("/");
     notify("removed", tr("بدأنا من الأول", "Started over"), { text: tr("مسحنا المواد والدرجات والخطة كلها.", "Your courses, grades and plan were cleared."), undo, duration: 15000 });

@@ -132,6 +132,39 @@ export function projectGpa(courses: Course[], expected: Record<string, Letter>):
   ).cgpa;
 }
 
+export interface GpaForecast {
+  /** Average of the guesses made for the term alone. Null until there is one. */
+  term: number | null;
+  /** CGPA once the term is over. Null until there is a guess for it. */
+  after: number | null;
+  /** CGPA at graduation. Null when nothing says what the other courses may bring. */
+  final: number | null;
+  /** CGPA at graduation with an A in every course without a guess. */
+  best: number | null;
+}
+
+/**
+ * Where the GPA is heading. `term` lists the courses being taken, `expected` the grades guessed for single courses, and
+ * `rest` the average hoped for in all the others: null means the same average as in what was passed or guessed.
+ */
+export function forecast(courses: Course[], term: string[], expected: Record<string, Letter>, rest: Letter | null): GpaForecast {
+  const guess = (c: Course): Course => ({ ...c, status: "done", grade: { letter: expected[c.code] } });
+  const guessed = courses.filter((c) => isAhead(c) && !isExtra(c) && expected[c.code]);
+  const now = guessed.filter((c) => term.includes(c.code));
+
+  // Every failure is retaken before graduation, so none of them is left to count.
+  const settled = gpa([...courses.filter((c) => !isAhead(c)), ...guessed.map(guess)]);
+  const left = courses.filter((c) => isAhead(c) && !isExtra(c) && !expected[c.code]).reduce((s, c) => s + c.hours, 0);
+  const finish = (average: number) => (settled.hours + left ? round2((settled.points + average * left) / (settled.hours + left)) : null);
+  const average = rest ? pointsFor(rest) : settled.hours ? settled.points / settled.hours : null;
+  return {
+    term: gpa(now.map(guess)).cgpa,
+    after: now.length ? projectGpa(courses, Object.fromEntries(now.map((c) => [c.code, expected[c.code]]))) : null,
+    final: average === null ? null : finish(average),
+    best: finish(4),
+  };
+}
+
 export type TargetResult =
   | { kind: "needed"; average: number; letter: Letter }
   | { kind: "secured" }
